@@ -5,7 +5,7 @@ window.Opslag = (() => {
   const db = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('arcade', 1); r.onupgradeneeded = () => { const s = r.result.createObjectStore('dingen', {keyPath: 'id'}); s.createIndex('soort', 'soort'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   const tx = (mode, fn) => db().then(d => new Promise((ok, no) => { const t = d.transaction('dingen', mode), s = t.objectStore('dingen'); const res = fn(s); t.oncomplete = () => ok(res && res.result !== undefined ? res.result : res); t.onerror = () => no(t.error); }));
   return {
-    put(soort, data) { const item = Object.assign({id: data.id || (soort + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)), soort, t: Date.now()}, data); return tx('readwrite', s => s.put(item)).then(() => item); },
+    put(soort, data) { const item = Object.assign({soort, t: Date.now()}, data); if (!item.id) item.id = soort + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); return tx('readwrite', s => s.put(item)).then(() => item); },
     list(soort) { return tx('readonly', s => soort ? s.index('soort').getAll(soort) : s.getAll()).then(a => (a || []).sort((x, y) => y.t - x.t)); },
     get(id) { return tx('readonly', s => s.get(id)); },
     del(id) { return tx('readwrite', s => s.delete(id)); },

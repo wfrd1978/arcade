@@ -6,7 +6,7 @@
 <title>Tekenstudio</title>
 <meta name="claude:search" content="Tekenen en kleuren met neonpennen, regenboogkwast, spuitbus, stempels en spiegelmodus voor caleidoscoop-tekeningen. Bewaar je tekeningen in je eigen galerij of download ze.">
 <link rel="stylesheet" href="../common/fonts.css">
-<script src="../common/gezin.js"></script>
+<script src="../common/gezin.js"></script><script src="../common/opslag.js"></script>
 <style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -35,7 +35,7 @@ h1{font:400 clamp(42px,13vw,66px)/.92 'Russo One',sans-serif;margin:8px 0 0;text
 :root{--g1:#3a0a3a;--g2:#0a2a4a;--acc:#ff2e88}
 
 main{max-width:640px;padding-top:calc(env(safe-area-inset-top) + 56px)}
-.top{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.top{display:flex;gap:6px;align-items:center;margin:10px 0 8px;flex-wrap:wrap;justify-content:flex-end}
 .top h1{font-size:clamp(17px,5vw,26px);white-space:nowrap;margin:0;flex:1;text-align:left;text-shadow:0 0 12px var(--pink)}
 .ib{min-width:44px;min-height:44px;border-radius:12px;background:var(--glass);border:1px solid rgba(255,255,255,.16);font-size:20px;display:grid;place-items:center;padding:0 10px}
 .ib[aria-pressed=true]{background:var(--acc);color:#06101c;box-shadow:0 0 18px var(--acc)}
@@ -54,18 +54,22 @@ canvas{display:block;width:100%;aspect-ratio:3/4;touch-action:none}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gal figure{margin:0;position:relative}.gal img{width:100%;border-radius:10px;display:block;aspect-ratio:3/4;object-fit:cover;border:1px solid rgba(255,255,255,.2)}
 .gal button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);font-size:14px}
+.gal .sh{position:absolute;bottom:4px;left:4px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);font-size:14px;top:auto;right:auto}
+.gal canvas{width:100%;border-radius:10px;background:#fff;display:block}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:40;background:#1a1030;border:2px solid var(--pink);border-radius:14px;padding:8px 16px;font-weight:700}
 .gal a{position:absolute;bottom:4px;right:4px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;text-decoration:none;font-size:14px}</style>
 </head>
 <body>
 <main>
-<div class="top"><h1>TEKENSTUDIO</h1><button class="ib" id="undo" aria-label="Ongedaan maken">↶</button><button class="ib" id="bg" aria-label="Achtergrond wisselen">◐</button><button class="ib" id="clear" aria-label="Alles wissen">🗑</button><button class="ib" id="save" aria-label="Bewaren">💾</button><button class="ib" id="galB" aria-label="Galerij">🖼</button></div>
+<div class="top"><span style="flex:1"></span><button class="ib" id="undo" aria-label="Ongedaan maken">↶</button><button class="ib" id="bg" aria-label="Achtergrond wisselen">◐</button><button class="ib" id="clear" aria-label="Nieuw vel">🗑</button><button class="ib" id="kp" aria-label="Kleurplaat">📄</button><button class="ib" id="save" aria-label="Bewaren">💾</button><button class="ib" id="share" aria-label="Delen">📤</button><button class="ib" id="galB" aria-label="Mijn tekeningen">🖼</button></div>
 <div class="wrap"><canvas id="cv"></canvas><canvas id="guide"></canvas></div>
 <div class="tools" id="tools"></div>
 <div class="cols" id="cols"></div>
-<div class="stamps" id="stamps" hidden></div>
+<div class="stamps" id="stamps" hidden></div><div class="stamps" id="shapes" hidden></div>
 <div class="size"><span>Dikte</span><input type="range" id="sz" min="2" max="60" value="10" aria-label="Dikte"><span>Spiegel</span><button class="ib" id="sym" style="min-width:58px">uit</button></div>
 </main>
-<div class="modal" id="gal" hidden><div><h2>GALERIJ</h2><div class="gal" id="galL"></div><p class="center" id="galE"></p><button class="btn g" id="galX">Sluiten</button></div></div>
+<div class="modal" id="kpm" hidden><div><h2>KLEURPLAAT</h2><div class="gal" id="kpL"></div><button class="btn g" id="kpX">Sluiten</button></div></div>
+<div class="modal" id="gal" hidden><div><h2>MIJN TEKENINGEN</h2><div class="gal" id="galL"></div><p class="center" id="galE"></p><button class="btn g" id="galX">Sluiten</button></div></div>
 <script>
 {
 'use strict';
@@ -80,9 +84,11 @@ const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) 
 
 const S = store('teken.'), cv = $('cv'), g = cv.getContext('2d', {willReadFrequently: true}), gd = $('guide'), gg = gd.getContext('2d');
 const W = 900, H = 1200; cv.width = W; cv.height = H; gd.width = W; gd.height = H;
-const TOOLS = [['pen', '✏️', 'Pen'], ['neon', '💡', 'Neon'], ['rainbow', '🌈', 'Regenboog'], ['spray', '💨', 'Spuitbus'], ['stars', '✨', 'Sterren'], ['stamp', '⭐', 'Stempel'], ['fill', '🪣', 'Vullen'], ['erase', '🧽', 'Gum']];
+const TOOLS = [['pen', '✏️', 'Pen'], ['neon', '💡', 'Neon'], ['rainbow', '🌈', 'Regenboog'], ['glitter', '💎', 'Glitter'], ['spray', '💨', 'Spuitbus'], ['stars', '✨', 'Sterren'], ['vorm', '🔷', 'Vormen'], ['stamp', '⭐', 'Stempel'], ['fill', '🪣', 'Vullen'], ['erase', '🧽', 'Gum']];
 const COLS = ['#ffffff', '#ff2e88', '#ff4a6a', '#ff9a3a', '#ffc23a', '#fff36e', '#9dff3a', '#3ee88a', '#22e6ff', '#3a7bff', '#9b5cff', '#c46bff', '#8a5a3a', '#7a7f9a', '#000000'];
-const STAMPS = ['⭐', '❤️', '🌸', '🦄', '🐱', '🐶', '🦖', '🚀', '⚽', '🌈', '🍕', '👑', '🦋', '🌵', '🐟', '😎', '👻', '🔥'];
+const STAMPS = ['⭐', '❤️', '🌸', '🦄', '🐱', '🐶', '🦖', '🚀', '⚽', '🌈', '🍕', '👑', '🦋', '🌵', '🐟', '😎', '👻', '🔥', '🐼', '🦊', '🐸', '🐙', '🦁', '🐝', '🍦', '🍩', '🍓', '🌻', '🌙', '☀️', '⚡', '💎', '🎈', '🎁', '🚗', '✈️', '🏰', '🌳', '🐬', '🦕'];
+const SHAPES = [['cirkel', '⚪'], ['vierkant', '⬜'], ['lijn', '➖'], ['ster', '⭐'], ['hart', '💗'], ['driehoek', '🔺']];
+let shape = 'cirkel', shapeStart = null, curId = null;
 let tool = 'neon', col = '#22e6ff', stamp = '⭐', sym = 0, dark = S.get('dark', true), hist = [], drawing = false, last = null, hue = 0;
 const SYMS = [0, 2, 4, 8];
 function bgFill() { g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = dark ? '#05060f' : '#ffffff'; g.fillRect(0, 0, W, H); g.restore(); }
@@ -90,13 +96,14 @@ function push() { try { hist.push(g.getImageData(0, 0, W, H)); if (hist.length >
 function ui() {
   $('tools').innerHTML = TOOLS.map(([k, i, n]) => `<button class="ib" data-t="${k}" aria-pressed="${k === tool}"><i>${i}</i>${n}</button>`).join('');
   $('cols').innerHTML = COLS.map(c => `<button data-c="${c}" style="background:${c};--c:${c}" aria-pressed="${c === col}" aria-label="Kleur"></button>`).join('');
-  $('stamps').hidden = tool !== 'stamp'; $('cols').hidden = tool === 'rainbow' || tool === 'erase' || tool === 'stamp';
+  $('stamps').hidden = tool !== 'stamp'; $('shapes').hidden = tool !== 'vorm'; $('shapes').innerHTML = SHAPES.map(([k, i]) => `<button data-v="${k}" aria-pressed="${k === shape}">${i}</button>`).join(''); $('cols').hidden = tool === 'rainbow' || tool === 'erase' || tool === 'stamp';
   $('stamps').innerHTML = STAMPS.map(s => `<button data-s="${s}" aria-pressed="${s === stamp}">${s}</button>`).join('');
   $('sym').textContent = sym ? '×' + SYMS[sym] : 'uit'; $('sym').setAttribute('aria-pressed', !!sym); guide();
 }
 function guide() { gg.clearRect(0, 0, W, H); const n = SYMS[sym]; if (!n) return; gg.strokeStyle = 'rgba(255,255,255,.15)'; gg.setLineDash([12, 12]); gg.lineWidth = 2; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 - Math.PI / 2; gg.beginPath(); gg.moveTo(W / 2, H / 2); gg.lineTo(W / 2 + Math.cos(a) * 1000, H / 2 + Math.sin(a) * 1000); gg.stroke(); } }
 $('tools').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tool = b.dataset.t; AU.tap(); ui(); } };
 $('cols').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { col = b.dataset.c; if (tool === 'erase' || tool === 'rainbow') tool = 'pen'; AU.tap(); ui(); } };
+$('shapes').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { shape = b.dataset.v; AU.tap(); ui(); } };
 $('stamps').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stamp = b.dataset.s; AU.tap(); ui(); } };
 $('sym').onclick = () => { sym = (sym + 1) % SYMS.length; AU.tap(); ui(); };
 function pts(x, y) { // alle spiegelpunten
@@ -121,6 +128,7 @@ function dab(p) {
   const s = size();
   pts(p[0], p[1]).forEach(([x, y]) => {
     if (tool === 'spray') { g.fillStyle = col; for (let k = 0; k < 18; k++) { const a = Math.random() * 6.28, r = Math.random() * s * 1.6; g.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 2.2, 2.2); } }
+    else if (tool === 'glitter') { g.save(); for (let k = 0; k < 5; k++) { const c = ['#fff', '#ffd23a', col, '#ff8ad8', '#8af0ff'][k]; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 10; const a = Math.random() * 6.28, rr = Math.random() * s * 1.4; star(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 2 + Math.random() * 5); } g.restore(); }
     else if (tool === 'stars') { if (Math.random() < .5) return; g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 14; star(x + (Math.random() - .5) * s * 2, y + (Math.random() - .5) * s * 2, 3 + Math.random() * s * .5); g.restore(); }
     else if (tool === 'stamp') { g.save(); g.font = `${Math.max(70, s * 5)}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(stamp, x, y); g.restore(); }
   });
@@ -135,24 +143,57 @@ function fill(x, y) {
   while (st.length) { const i = st.pop(); if (seen[i]) continue; seen[i] = 1; if (!near(d[i])) continue; d[i] = nc; const px = i % W; if (px > 0) st.push(i - 1); if (px < W - 1) st.push(i + 1); if (i >= W) st.push(i - W); if (i < W * (H - 1)) st.push(i + W); }
   g.putImageData(img, 0, 0);
 }
+function shapePath(c, a, b) {
+  const [x0, y0] = a, [x1, y1] = b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2, R = Math.max(rx, ry);
+  c.beginPath();
+  if (shape === 'cirkel') c.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, 7);
+  else if (shape === 'vierkant') c.rect(Math.min(x0, x1), Math.min(y0, y1), rx * 2, ry * 2);
+  else if (shape === 'lijn') { c.moveTo(x0, y0); c.lineTo(x1, y1); }
+  else if (shape === 'driehoek') { c.moveTo(cx, cy - ry); c.lineTo(cx + rx, cy + ry); c.lineTo(cx - rx, cy + ry); c.closePath(); }
+  else if (shape === 'ster') { for (let k = 0; k < 10; k++) { const an = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? R * .45 : R; c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } c.closePath(); }
+  else if (shape === 'hart') { const w = rx || R, h = ry || R; c.moveTo(cx, cy + h); c.bezierCurveTo(cx - w * 1.6, cy - h * .2, cx - w * .6, cy - h * 1.3, cx, cy - h * .4); c.bezierCurveTo(cx + w * .6, cy - h * 1.3, cx + w * 1.6, cy - h * .2, cx, cy + h); }
+}
+function drawShape(c, a, b) { c.save(); c.lineWidth = size() * .8; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = col; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = dark ? 14 : 0; shapePath(c, a, b); if (shape === 'ster' || shape === 'hart') c.fill(); else c.stroke(); c.restore(); }
 function xy(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); AU.a(); cv.setPointerCapture(e.pointerId); push(); const p = xy(e); if (tool === 'fill') { fill(p[0], p[1]); AU.t(400, .15, 'sine', .06, 800); return; } drawing = true; last = p; if (['spray', 'stars', 'stamp'].includes(tool)) dab(p); else seg(p, [p[0] + .1, p[1]]); if (tool === 'stamp') { AU.t(700, .08, 'triangle', .06); drawing = false; } });
-cv.addEventListener('pointermove', e => { if (!drawing) return; const p = xy(e); if (['spray', 'stars'].includes(tool)) dab(p); else seg(last, p); last = p; });
-['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { drawing = false; }));
+cv.addEventListener('pointerdown', e => { e.preventDefault(); AU.a(); cv.setPointerCapture(e.pointerId); push(); const p = xy(e); if (tool === 'fill') { fill(p[0], p[1]); AU.t(400, .15, 'sine', .06, 800); return; } drawing = true; last = p; if (tool === 'vorm') { shapeStart = p; return; } if (['spray', 'stars', 'stamp', 'glitter'].includes(tool)) dab(p); else seg(p, [p[0] + .1, p[1]]); if (tool === 'stamp') { AU.t(700, .08, 'triangle', .06); drawing = false; } });
+cv.addEventListener('pointermove', e => { if (!drawing) return; const p = xy(e); if (tool === 'vorm') { guide(); drawShape(gg, shapeStart, p); last = p; return; } if (['spray', 'stars', 'glitter'].includes(tool)) dab(p); else seg(last, p); last = p; });
+['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { if (drawing && tool === 'vorm' && shapeStart && last) { guide(); drawShape(g, shapeStart, last); AU.t(600, .1, 'triangle', .06); shapeStart = null; } drawing = false; }));
 $('undo').onclick = () => { const h = hist.pop(); if (h) { g.putImageData(h, 0, 0); AU.tap(); } };
-$('clear').onclick = () => { push(); bgFill(); AU.n(.3, .08, 2000); };
+$('clear').onclick = () => { push(); bgFill(); curId = null; AU.n(.3, .08, 2000); };
 $('bg').onclick = () => { push(); dark = !dark; S.set('dark', dark); bgFill(); if (col === (dark ? '#000000' : '#ffffff')) col = dark ? '#ffffff' : '#000000'; ui(); };
-function gallery() { return S.get('gal', []); }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1600); }
+function snapshot() { const t = document.createElement('canvas'); t.width = 300; t.height = 400; t.getContext('2d').drawImage(cv, 0, 0, 300, 400); return {img: t.toDataURL('image/jpeg', .8), full: cv.toDataURL('image/jpeg', .9)}; }
 $('save').onclick = () => {
-  const t = document.createElement('canvas'); t.width = 450; t.height = 600; t.getContext('2d').drawImage(cv, 0, 0, 450, 600);
-  const list = gallery(); list.unshift(t.toDataURL('image/jpeg', .82)); while (list.length > 9) list.pop();
-  try { localStorage.setItem('teken.gal', JSON.stringify(list)); AU.good(); $('save').animate([{transform: 'scale(1.4)'}, {transform: 'scale(1)'}], 300); } catch (e) { list.pop(); S.set('gal', list); alert('De galerij is vol. Verwijder eerst een tekening.'); }
+  const sn = snapshot(), d = new Date();
+  Opslag.put('tekening', {id: curId || undefined, img: sn.img, full: sn.full, dark, naam: 'Tekening ' + d.getDate() + '/' + (d.getMonth() + 1)}).then(it => { curId = it.id; AU.good(); toast('💾 Bewaard in Mijn tekeningen'); $('save').animate([{transform: 'scale(1.4)'}, {transform: 'scale(1)'}], 300); }).catch(() => toast('Bewaren lukte niet'));
 };
+$('share').onclick = () => { AU.tap(); Opslag.share(cv.toDataURL('image/png'), 'tekening.png', 'Mijn tekening').then(r => { if (r === 'download') toast('⬇ Gedownload'); }); };
 $('galB').onclick = () => { showGal(); $('gal').hidden = false; };
-function showGal() { const L = gallery(); $('galE').textContent = L.length ? 'Tik op ⬇ om een tekening te downloaden.' : 'Nog geen tekeningen bewaard. Tik op 💾 om je tekening te bewaren.'; $('galL').innerHTML = L.map((u, i) => `<figure><img src="${u}" alt="Tekening ${i + 1}"><button data-d="${i}" aria-label="Verwijderen">✕</button><a href="${u}" download="tekening-${i + 1}.jpg" aria-label="Downloaden">⬇</a></figure>`).join(''); }
-$('galL').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const L = gallery(); L.splice(+b.dataset.d, 1); S.set('gal', L); showGal(); };
+let galItems = [];
+function showGal() { Opslag.list('tekening').then(L => { galItems = L; $('galE').textContent = L.length ? 'Tik op een tekening om verder te tekenen.' : 'Nog geen tekeningen. Tik op 💾 om te bewaren.'; $('galL').innerHTML = L.map((it, i) => `<figure><img src="${it.img}" alt="" data-o="${i}"><button data-d="${i}" aria-label="Weg">✕</button><button class="sh" data-s="${i}" aria-label="Delen">📤</button></figure>`).join(''); }); }
+function openItem(it) { const im = new Image(); im.onload = () => { push(); dark = !!it.dark; g.drawImage(im, 0, 0, W, H); curId = it.id; ui(); }; im.src = it.full || it.img; }
+$('galL').onclick = e => { const d = e.target.closest('[data-d]'), o = e.target.closest('[data-o]'), sh = e.target.closest('[data-s]');
+  if (d) { if (confirm('Tekening weggooien?')) Opslag.del(galItems[+d.dataset.d].id).then(showGal); return; }
+  if (sh) { const it = galItems[+sh.dataset.s]; Opslag.share(it.full || it.img, 'tekening.jpg', 'Mijn tekening'); return; }
+  if (o) { openItem(galItems[+o.dataset.o]); $('gal').hidden = true; } };
+// oude galerij (localStorage) overzetten
+try { const old = JSON.parse(localStorage.getItem('teken.gal') || 'null'); if (old && old.length) { Promise.all(old.map((u, i) => Opslag.put('tekening', {img: u, full: u, dark: true, naam: 'Tekening', t: Date.now() - i * 1000}))).then(() => localStorage.removeItem('teken.gal')); } } catch (e) {}
+// kleurplaten
+const KP = {
+  Huis(c) { c.rect(250, 600, 400, 380); c.moveTo(200, 620); c.lineTo(450, 380); c.lineTo(700, 620); c.closePath(); c.rect(400, 780, 100, 200); c.rect(290, 680, 80, 80); c.rect(530, 680, 80, 80); c.rect(560, 420, 60, 120); c.moveTo(80, 980); c.lineTo(820, 980); c.moveTo(760, 200); c.arc(700, 200, 60, 0, 7); },
+  Auto(c) { c.moveTo(120, 720); c.lineTo(120, 600); c.lineTo(260, 600); c.lineTo(340, 480); c.lineTo(560, 480); c.lineTo(660, 600); c.lineTo(780, 610); c.lineTo(790, 720); c.closePath(); c.moveTo(380, 520); c.lineTo(380, 600); c.moveTo(480, 520); c.lineTo(480, 600); c.moveTo(355, 520); c.lineTo(600, 520); c.moveTo(340, 720); c.arc(270, 720, 70, 0, 7); c.moveTo(720, 720); c.arc(650, 720, 70, 0, 7); c.moveTo(60, 800); c.lineTo(840, 800); },
+  Raket(c) { c.moveTo(450, 160); c.quadraticCurveTo(620, 380, 560, 760); c.lineTo(340, 760); c.quadraticCurveTo(280, 380, 450, 160); c.moveTo(500, 420); c.arc(450, 420, 50, 0, 7); c.moveTo(340, 640); c.lineTo(240, 840); c.lineTo(350, 760); c.moveTo(560, 640); c.lineTo(660, 840); c.lineTo(550, 760); c.moveTo(380, 760); c.quadraticCurveTo(450, 980, 520, 760); c.moveTo(150, 200); c.lineTo(170, 230); c.moveTo(750, 300); c.lineTo(770, 330); },
+  Bloem(c) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, x = 450 + Math.cos(a) * 130, y = 420 + Math.sin(a) * 130; c.moveTo(x + 80, y); c.arc(x, y, 80, 0, 7); } c.moveTo(530, 420); c.arc(450, 420, 80, 0, 7); c.moveTo(450, 630); c.lineTo(450, 1050); c.moveTo(450, 850); c.quadraticCurveTo(600, 760, 650, 860); c.quadraticCurveTo(560, 900, 450, 850); c.moveTo(450, 900); c.quadraticCurveTo(300, 820, 250, 920); c.quadraticCurveTo(350, 960, 450, 900); },
+  Vis(c) { c.moveTo(200, 600); c.quadraticCurveTo(420, 380, 640, 600); c.quadraticCurveTo(420, 820, 200, 600); c.moveTo(640, 600); c.lineTo(800, 480); c.lineTo(800, 720); c.closePath(); c.moveTo(330, 570); c.arc(310, 570, 20, 0, 7); c.moveTo(420, 480); c.quadraticCurveTo(450, 600, 420, 720); c.moveTo(500, 500); c.quadraticCurveTo(530, 600, 500, 700); c.moveTo(170, 400); c.arc(150, 400, 20, 0, 7); c.moveTo(140, 300); c.arc(120, 300, 14, 0, 7); },
+  Kasteel(c) { c.rect(200, 500, 500, 480); c.rect(120, 380, 160, 600); c.rect(620, 380, 160, 600); for (const x of [120, 620]) for (let k = 0; k < 3; k++) c.rect(x + k * 56, 340, 40, 40); for (let k = 0; k < 5; k++) c.rect(220 + k * 100, 460, 60, 40); c.moveTo(380, 980); c.lineTo(380, 820); c.arc(450, 820, 70, Math.PI, 0); c.lineTo(520, 980); c.moveTo(200, 380); c.lineTo(200, 240); c.lineTo(280, 270); c.lineTo(200, 300); }
+};
+function drawKP(c, name, w, h) { c.save(); c.scale(w / W, h / H); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 10; c.lineJoin = c.lineCap = 'round'; c.beginPath(); KP[name](c); c.stroke(); c.restore(); }
+$('kp').onclick = () => { $('kpL').innerHTML = Object.keys(KP).map(k => `<figure data-k="${k}"><canvas width="150" height="200"></canvas><figcaption style="text-align:center;font-weight:700">${k}</figcaption></figure>`).join(''); $('kpL').querySelectorAll('figure').forEach(f => drawKP(f.querySelector('canvas').getContext('2d'), f.dataset.k, 150, 200)); $('kpm').hidden = false; };
+$('kpL').onclick = e => { const f = e.target.closest('[data-k]'); if (!f) return; push(); dark = false; drawKP(g, f.dataset.k, W, H); curId = null; tool = 'fill'; if (col === '#ffffff') col = '#ff2e88'; ui(); $('kpm').hidden = true; AU.good(); toast('🪣 Kies een kleur en tik om in te kleuren'); };
+$('kpX').onclick = () => $('kpm').hidden = true;
 $('galX').onclick = () => $('gal').hidden = true;
 bgFill(); ui();
+{ const m = location.hash.match(/open=([^&]+)/); if (m) Opslag.get(decodeURIComponent(m[1])).then(it => it && openItem(it)); if (location.hash === '#gallery') $('galB').click(); }
 
 }
 </script>

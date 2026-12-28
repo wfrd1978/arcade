@@ -6,7 +6,7 @@
 <title>Monstermaker</title>
 <meta name="claude:search" content="Bouw je eigen monster: kies lijf, kleur, patroon, ogen, mond, hoorns, armen, benen en accessoires. Het monster kijkt je na, praat terug als je erop tikt en je bewaart je monsters in je eigen verzameling.">
 <link rel="stylesheet" href="../common/fonts.css">
-<script src="../common/gezin.js"></script>
+<script src="../common/gezin.js"></script><script src="../common/opslag.js"></script>
 <style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -93,13 +93,15 @@ const BODY = {
 const T = {
   lijf: {n: 'Lijf', o: Object.keys(BODY).map(k => [k, {rond: '⚪', lang: '💊', blob: '🫧', blok: '⬜', peer: '🍐', spook: '👻'}[k], k[0].toUpperCase() + k.slice(1)])},
   kleur: {n: 'Kleur', o: COLS.map(c => [c])},
-  patroon: {n: 'Patroon', o: [['geen', '◻️', 'Geen'], ['vlekken', '🐆', 'Vlekken'], ['strepen', '🦓', 'Strepen'], ['buik', '🥚', 'Buik'], ['sterren', '✨', 'Sterren'], ['harig', '🦁', 'Harig']]},
-  ogen: {n: 'Ogen', o: [['1', '👁', '1 oog'], ['2', '👀', '2 ogen'], ['3', '🔺', '3 ogen'], ['5', '🕷', '5 ogen'], ['slaap', '😴', 'Slaperig'], ['boos', '😠', 'Boos']]},
-  mond: {n: 'Mond', o: [['lach', '🙂', 'Lach'], ['tanden', '🧛', 'Tanden'], ['brul', '😮', 'Brul'], ['tong', '😛', 'Tong'], ['zigzag', '⚡', 'Zigzag'], ['snor', '🥸', 'Snor']]},
-  hoofd: {n: 'Hoofd', o: [['geen', '◻️', 'Niks'], ['hoorns', '😈', 'Hoorns'], ['voelsprieten', '🐜', 'Sprieten'], ['stekels', '🦔', 'Stekels'], ['oren', '🐰', 'Oren'], ['kuif', '🌀', 'Kuif']]},
+  patroon: {n: 'Patroon', o: [['geen', '◻️', 'Geen'], ['vlekken', '🐆', 'Vlekken'], ['strepen', '🦓', 'Strepen'], ['buik', '🥚', 'Buik'], ['sterren', '✨', 'Sterren'], ['harig', '🦁', 'Harig'], ['hartjes', '💗', 'Hartjes'], ['regenboog', '🌈', 'Regenboog']]},
+  ogen: {n: 'Ogen', o: [['1', '👁', '1 oog'], ['2', '👀', '2 ogen'], ['3', '🔺', '3 ogen'], ['5', '🕷', '5 ogen'], ['slaap', '😴', 'Slaperig'], ['boos', '😠', 'Boos'], ['hart', '😍', 'Hartjes'], ['ster', '🤩', 'Sterren'], ['robot', '🤖', 'Robot']]},
+  mond: {n: 'Mond', o: [['lach', '🙂', 'Lach'], ['tanden', '🧛', 'Tanden'], ['brul', '😮', 'Brul'], ['tong', '😛', 'Tong'], ['zigzag', '⚡', 'Zigzag'], ['snor', '🥸', 'Snor'], ['beugel', '😁', 'Beugel'], ['kus', '😘', 'Kus']]},
+  hoofd: {n: 'Hoofd', o: [['geen', '◻️', 'Niks'], ['hoorns', '😈', 'Hoorns'], ['voelsprieten', '🐜', 'Sprieten'], ['stekels', '🦔', 'Stekels'], ['oren', '🐰', 'Oren'], ['kuif', '🌀', 'Kuif'], ['bloem', '🌼', 'Bloem'], ['eenhoorn', '🦄', 'Hoorn'], ['vlam', '🔥', 'Vlammen']]},
   armen: {n: 'Armen', o: [['geen', '◻️', 'Geen'], ['kort', '🙌', 'Kort'], ['lang', '🙆', 'Lang'], ['tentakels', '🐙', 'Tentakels'], ['vleugels', '🦇', 'Vleugels'], ['scharen', '🦀', 'Scharen']]},
   benen: {n: 'Benen', o: [['twee', '🦵', 'Twee'], ['vier', '🐾', 'Vier'], ['tentakels', '🐙', 'Slierten'], ['wiel', '🛞', 'Wiel'], ['zweef', '🛸', 'Zweven']]},
-  extra: {n: 'Extra', o: [['geen', '◻️', 'Niks'], ['hoed', '🎩', 'Hoed'], ['kroon', '👑', 'Kroon'], ['bril', '🕶', 'Zonnebril'], ['strik', '🎀', 'Strik'], ['koptelefoon', '🎧', 'Koptelefoon'], ['pet', '🧢', 'Pet']]}
+  staart: {n: 'Staart', o: [['geen', '◻️', 'Geen'], ['pluim', '🦊', 'Pluim'], ['bliksem', '⚡', 'Bliksem'], ['draak', '🐉', 'Draak'], ['krul', '🐷', 'Krul'], ['vis', '🐟', 'Vis']]},
+  achtergrond: {n: 'Wereld', o: [['geen', '⬛', 'Geen'], ['bos', '🌲', 'Bos'], ['ruimte', '🪐', 'Ruimte'], ['zee', '🌊', 'Zee'], ['snoep', '🍭', 'Snoep'], ['stad', '🏙', 'Stad'], ['vulkaan', '🌋', 'Vulkaan']]},
+  extra: {n: 'Extra', o: [['geen', '◻️', 'Niks'], ['hoed', '🎩', 'Hoed'], ['kroon', '👑', 'Kroon'], ['bril', '🕶', 'Zonnebril'], ['strik', '🎀', 'Strik'], ['koptelefoon', '🎧', 'Koptelefoon'], ['pet', '🧢', 'Pet'], ['cape', '🦸', 'Cape'], ['ketting', '📿', 'Ketting'], ['ballon', '🎈', 'Ballon'], ['bril2', '👓', 'Brilletje'], ['muts', '🧶', 'Muts']]}
 };
 const keys = Object.keys(T);
 let tab = 'lijf', M = S.get('cur', null) || rand(), dancing = false;
@@ -107,12 +109,26 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function rand() { const m = {}; keys.forEach(k => m[k] = pick(T[k].o)[0]); m.naam = name(); return m; }
 function name() { return pick(['Grom', 'Blub', 'Zork', 'Fliep', 'Knor', 'Wobbel', 'Snoek', 'Brr', 'Plop', 'Zwiep', 'Mork', 'Gnaf']) + pick(['ie', 'o', 'tje', 'dor', 'ix', 'us', 'el', 'a', '']) + pick(['', '', ' de Grote', ' Junior', ' III', ' de Snelle', ' van Zolder']); }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const m = x => Math.max(0, Math.min(255, Math.round(f > 0 ? x + (255 - x) * f : x * (1 + f)))); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+function scene(k, id) {
+  const R = (a, b) => `<defs><linearGradient id="bg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="-60" y="-40" width="420" height="420" fill="url(#bg${id})"/>`;
+  if (k === 'bos') return R('#7ad0ff', '#d8f0c0') + `<g fill="#2a8a4a">${[-30, 40, 230, 300, 100].map((x, i) => `<path d="M${x} ${300 - i % 2 * 20} l40 -${140 + i * 10} l40 ${140 + i * 10}z" opacity="${.7 + i * .05}"/>`).join('')}</g><rect x="-60" y="330" width="420" height="60" fill="#5ab04a"/>`;
+  if (k === 'ruimte') return R('#05061a', '#2a1060') + Array.from({length: 40}, (_, i) => `<circle cx="${(i * 73) % 360 - 30}" cy="${(i * 47) % 360 - 30}" r="${1 + i % 3 * .6}" fill="#fff"/>`).join('') + `<circle cx="250" cy="40" r="40" fill="#ff9a5a"/><ellipse cx="250" cy="40" rx="62" ry="12" fill="none" stroke="#ffd0a0" stroke-width="4"/><rect x="-60" y="335" width="420" height="60" fill="#6a6a8a"/>`;
+  if (k === 'zee') return R('#3ab0ff', '#0a3a8a') + [40, 90, 260, 220].map((x, i) => `<circle cx="${x}" cy="${120 + i * 50}" r="${5 + i * 2}" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>`).join('') + `<path d="M-60 340 q20 -30 30 0 M260 340 q20 -40 30 0" stroke="#2ab07a" stroke-width="8" fill="none"/><rect x="-60" y="330" width="420" height="60" fill="#e8d08a"/>`;
+  if (k === 'snoep') return R('#ffb0e0', '#fff0f8') + [[20, 200, '#ff3a8a'], [270, 170, '#3ac0ff'], [240, 250, '#ffd23a']].map(([x, y, c]) => `<rect x="${x - 3}" y="${y}" width="6" height="${340 - y}" fill="#fff"/><circle cx="${x}" cy="${y}" r="26" fill="${c}"/><path d="M${x - 16} ${y} a16 16 0 0 1 32 0 a10 10 0 0 1 -20 0" fill="none" stroke="#fff" stroke-width="5"/>`).join('') + `<rect x="-60" y="330" width="420" height="60" fill="#ff8ac8"/>`;
+  if (k === 'stad') return R('#2a1050', '#ff6a8a') + `<g fill="#1a0a2a">${[[-40, 120], [20, 70], [70, 160], [220, 90], [270, 140], [320, 60]].map(([x, h]) => `<rect x="${x}" y="${200 - h}" width="54" height="${130 + h}"/>`).join('')}</g>` + Array.from({length: 26}, (_, i) => `<rect x="${[-30, 30, 80, 230, 280][i % 5] + (i * 7) % 30}" y="${200 + (i * 37) % 120}" width="6" height="8" fill="#ffd86a"/>`).join('') + `<rect x="-60" y="330" width="420" height="60" fill="#3a3a4a"/>`;
+  if (k === 'vulkaan') return R('#ff7a3a', '#ffd08a') + `<path d="M-40 330 L90 120 L130 140 L170 120 L330 330Z" fill="#5a2a1a"/><path d="M90 120 Q130 90 170 120 L150 170 L130 150 L110 175Z" fill="#ff3a1a"/><circle cx="110" cy="60" r="18" fill="#7a6a6a" opacity=".6"/><circle cx="140" cy="30" r="24" fill="#7a6a6a" opacity=".5"/><rect x="-60" y="330" width="420" height="60" fill="#3a1a10"/>`;
+  return '';
+}
 function draw(m, mini) {
   const B = BODY[m.lijf], c = m.kleur, top = B.top, sd = B.side, id = mini ? 'm' + Math.random().toString(36).slice(2, 7) : 'x', dk = shade(c, -.45), lt = shade(c, .35);
   const eyeY = top + 55, mouthY = Math.min(top + 120, 250);
   let h = `<defs><radialGradient id="g${id}" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="${lt}"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="${dk}"/></radialGradient><clipPath id="c${id}">${B.p}</clipPath></defs>`;
+  h += scene(m.achtergrond, id);
   h += `<ellipse cx="150" cy="352" rx="${m.benen === 'zweef' ? 60 : 95}" ry="10" fill="rgba(0,0,0,.45)"/>`;
   h += `<g id="${mini ? '' : 'mon'}">`;
+  if (m.extra === 'cape') h += `<path d="M${sd + 20} ${top + 70} Q150 ${top + 50} ${300 - sd - 20} ${top + 70} L${300 - sd + 25} 330 Q150 345 ${sd - 25} 330Z" fill="#d8203a" stroke="#8a0a1a" stroke-width="4"/>`;
+  const tl = {pluim: `<path d="M240 270 q50 -10 60 -60 q-10 40 -50 40 q30 10 40 -20" fill="${lt}" stroke="${dk}" stroke-width="4"/>`, bliksem: `<path d="M235 270 L285 250 L268 228 L300 205 L276 240 L292 258 L240 285Z" fill="#ffd23a" stroke="#b08a10" stroke-width="3"/>`, draak: `<path d="M235 280 Q290 290 295 240" fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round"/><path d="M285 230 L310 215 L300 250Z" fill="${dk}"/>`, krul: `<path d="M235 275 c30 0 40 -30 20 -36 c-14 -4 -16 14 -4 16" fill="none" stroke="${lt}" stroke-width="8" stroke-linecap="round"/>`, vis: `<path d="M235 270 Q270 270 280 250 L300 230 L298 280 L280 268Z" fill="${c}" stroke="${dk}" stroke-width="3"/>`}[m.staart];
+  if (tl) h += tl;
   // benen
   const L = {twee: `<g fill="${dk}"><rect x="100" y="285" width="30" height="55" rx="12"/><rect x="170" y="285" width="30" height="55" rx="12"/><ellipse cx="112" cy="342" rx="24" ry="11"/><ellipse cx="188" cy="342" rx="24" ry="11"/></g>`,
     vier: `<g fill="${dk}">${[70, 115, 160, 205].map(x => `<rect x="${x}" y="285" width="26" height="52" rx="11"/><ellipse cx="${x + 13}" cy="340" rx="18" ry="9"/>`).join('')}</g>`,
@@ -133,6 +149,9 @@ function draw(m, mini) {
     voelsprieten: `<g stroke="${dk}" stroke-width="5" fill="none"><path d="M125 ${top + 8} q-10 -40 -30 -55"/><path d="M175 ${top + 8} q10 -40 30 -55"/></g><g fill="#ffc23a"><circle cx="95" cy="${top - 47}" r="10"/><circle cx="205" cy="${top - 47}" r="10"/></g>`,
     stekels: `<g fill="${dk}">${[-60, -30, 0, 30, 60].map(d => `<path d="M${150 + d - 15} ${top + 20 + Math.abs(d) * .3} L${150 + d * 1.1} ${top - 28 + Math.abs(d) * .35} L${150 + d + 15} ${top + 20 + Math.abs(d) * .3}Z"/>`).join('')}</g>`,
     oren: `<g fill="${c}" stroke="${dk}" stroke-width="4"><ellipse cx="105" cy="${top - 20}" rx="18" ry="48" transform="rotate(-15 105 ${top})"/><ellipse cx="195" cy="${top - 20}" rx="18" ry="48" transform="rotate(15 195 ${top})"/></g><g fill="#ff8ad8"><ellipse cx="105" cy="${top - 20}" rx="8" ry="32" transform="rotate(-15 105 ${top})"/><ellipse cx="195" cy="${top - 20}" rx="8" ry="32" transform="rotate(15 195 ${top})"/></g>`,
+    bloem: `<g transform="translate(170 ${top + 6})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-14" rx="9" ry="15" fill="#ff8ad8" transform="rotate(${a})"/>`).join('')}<circle r="9" fill="#ffd23a"/></g>`,
+    eenhoorn: `<path d="M140 ${top + 12} L150 ${top - 52} L160 ${top + 12}Z" fill="#ffe8a0" stroke="#d0a040" stroke-width="3"/><path d="M143 ${top - 5} l14 -6 M145 ${top - 22} l11 -5 M147 ${top - 38} l7 -3" stroke="#d0a040" stroke-width="3"/>`,
+    vlam: `<path d="M100 ${top + 20} q-6 -40 20 -60 q-4 26 14 30 q-4 -34 22 -50 q-4 34 20 44 q2 -20 22 -28 q-10 30 10 64Z" fill="#ff7a1a"/><path d="M118 ${top + 18} q0 -24 16 -34 q0 20 14 22 q0 -18 16 -26 q-4 22 14 38Z" fill="#ffd23a"/>`,
     kuif: `<path d="M150 ${top + 12} c-20 -30 0 -55 25 -48 c-25 5 -20 25 -5 30 c-15 -25 30 -30 30 -5" fill="none" stroke="${dk}" stroke-width="8" stroke-linecap="round"/>`}[m.hoofd] || '';
   h += H;
   // lijf
@@ -142,12 +161,15 @@ function draw(m, mini) {
     strepen: [0, 1, 2, 3, 4, 5].map(i => `<path d="M30 ${top + 60 + i * 34} q120 -24 240 0" stroke="${dk}" stroke-width="10" fill="none" opacity=".45"/>`).join(''),
     buik: `<ellipse cx="150" cy="258" rx="62" ry="50" fill="${lt}" opacity=".85"/>`,
     sterren: [[90, top + 80], [210, top + 95], [130, 270], [195, 255], [75, 230]].map(([x, y]) => `<text x="${x}" y="${y}" font-size="20" text-anchor="middle" fill="#fff" opacity=".8">★</text>`).join(''),
+    hartjes: [[90, top + 85], [205, top + 110], [125, 268], [190, 252], [80, 215], [215, top + 55]].map(([x, y]) => `<path d="M${x} ${y + 8} c-14 -10 -10 -22 0 -16 c10 -6 14 6 0 16z" fill="#ff5aa8" opacity=".8"/>`).join(''),
+    regenboog: ['#ff4a4a', '#ff9a3a', '#ffd23a', '#3ee88a', '#3a8aff', '#9b5cff'].map((cc, i) => `<rect x="0" y="${top + 40 + i * 30}" width="300" height="30" fill="${cc}" opacity=".45"/>`).join(''),
     harig: Array.from({length: 26}, (_, i) => { const a = i / 26 * Math.PI * 2, x = 150 + Math.cos(a) * (150 - sd + 8), y = (top + 303) / 2 + Math.sin(a) * ((303 - top) / 2 + 8); return `<path d="M${x} ${y} l${Math.cos(a) * 14} ${Math.sin(a) * 14}" stroke="${dk}" stroke-width="5" stroke-linecap="round"/>`; }).join('')}[m.patroon] || '';
   h += m.patroon === 'harig' ? `<g clip-path="none">${P}</g>` : `<g clip-path="url(#c${id})">${P}</g>`;
   if (m.armen !== 'vleugels') h += A;
   // ogen
-  const eyes = {1: [[150, eyeY, 34]], 2: [[115, eyeY, 24], [185, eyeY, 24]], 3: [[105, eyeY + 6, 19], [150, eyeY - 12, 22], [195, eyeY + 6, 19]], 5: [[100, eyeY + 10, 14], [130, eyeY - 10, 17], [170, eyeY - 10, 17], [200, eyeY + 10, 14], [150, eyeY + 18, 12]], slaap: [[115, eyeY, 24], [185, eyeY, 24]], boos: [[115, eyeY, 24], [185, eyeY, 24]]}[m.ogen];
-  eyes.forEach(([x, y, r]) => { h += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${dk}" stroke-width="3"/><g class="pu" data-x="${x}" data-y="${y}" data-r="${r * .42}"><circle cx="${x}" cy="${y}" r="${r * .5}" fill="#111"/><circle cx="${x - r * .18}" cy="${y - r * .2}" r="${r * .16}" fill="#fff"/></g>`;
+  const EYES = {1: [[150, eyeY, 34]], 2: [[115, eyeY, 24], [185, eyeY, 24]], 3: [[105, eyeY + 6, 19], [150, eyeY - 12, 22], [195, eyeY + 6, 19]], 5: [[100, eyeY + 10, 14], [130, eyeY - 10, 17], [170, eyeY - 10, 17], [200, eyeY + 10, 14], [150, eyeY + 18, 12]], slaap: [[115, eyeY, 24], [185, eyeY, 24]], boos: [[115, eyeY, 24], [185, eyeY, 24]]}, eyes = EYES[m.ogen] || EYES[2];
+  if (['hart', 'ster', 'robot'].includes(m.ogen)) [[115, eyeY, 24], [185, eyeY, 24]].forEach(([x, y, r]) => { h += m.ogen === 'hart' ? `<path d="M${x} ${y + r * .9} c-${r * 1.6} -${r} -${r * 1.1} -${r * 2.2} 0 -${r * 1.3} c${r * 1.1} -${r * .9} ${r * 1.6} ${r * .3} 0 ${r * 1.3}z" fill="#ff2e6a" stroke="${dk}" stroke-width="3"/>` : m.ogen === 'ster' ? `<path d="${Array.from({length: 10}, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .45 : r * 1.05; return (k ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); }).join(' ')}Z" fill="#ffd23a" stroke="${dk}" stroke-width="3"/>` : `<rect x="${x - r}" y="${y - r * .7}" width="${r * 2}" height="${r * 1.4}" rx="6" fill="#222" stroke="#9aa" stroke-width="4"/><g class="pu" data-x="${x}" data-y="${y}" data-r="${r * .4}"><rect x="${x - r * .45}" y="${y - r * .3}" width="${r * .9}" height="${r * .6}" rx="3" fill="#ff3a3a"/></g>`; });
+  else eyes.forEach(([x, y, r]) => { h += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${dk}" stroke-width="3"/><g class="pu" data-x="${x}" data-y="${y}" data-r="${r * .42}"><circle cx="${x}" cy="${y}" r="${r * .5}" fill="#111"/><circle cx="${x - r * .18}" cy="${y - r * .2}" r="${r * .16}" fill="#fff"/></g>`;
     if (m.ogen === 'slaap') h += `<path d="M${x - r - 2} ${y} A${r + 2} ${r + 2} 0 0 1 ${x + r + 2} ${y}Z" fill="${c}" stroke="${dk}" stroke-width="3"/>`;
     if (m.ogen === 'boos') h += `<path d="M${x - r - 4} ${y - r + (x < 150 ? -6 : 8)} L${x + r + 4} ${y - r + (x < 150 ? 8 : -6)}" stroke="${dk}" stroke-width="7" stroke-linecap="round"/>`; });
   // mond
@@ -157,6 +179,8 @@ function draw(m, mini) {
     brul: `<ellipse cx="150" cy="${my + 8}" rx="34" ry="24" fill="#2a0a1a"/><ellipse cx="150" cy="${my + 20}" rx="18" ry="9" fill="#ff5a7a"/>`,
     tong: `<path d="M112 ${my} q38 26 76 0" fill="none" stroke="#2a0a1a" stroke-width="6" stroke-linecap="round"/><path d="M160 ${my + 10} q8 26 22 4 q-2 -8 -6 -10Z" fill="#ff5a7a"/>`,
     zigzag: `<rect x="100" y="${my - 8}" width="100" height="34" rx="12" fill="#2a0a1a"/><path d="M104 ${my - 6} ${Array.from({length: 8}, (_, i) => `L${110 + i * 12} ${my + (i % 2 ? -6 : 10)}`).join(' ')} L196 ${my - 6}Z" fill="#fff"/>`,
+    beugel: `<path d="M110 ${my} q40 36 80 0Z" fill="#2a0a1a"/><path d="M116 ${my + 3} h68" stroke="#fff" stroke-width="9"/><path d="M116 ${my + 3} h68" stroke="#9ab" stroke-width="2.5"/>`,
+    kus: `<path d="M150 ${my + 18} c-26 -6 -30 -20 -16 -22 c6 0 12 4 16 8 c4 -4 10 -8 16 -8 c14 2 10 16 -16 22z" fill="#ff3a7a"/>`,
     snor: `<path d="M125 ${my + 12} q25 10 50 0" fill="none" stroke="#2a0a1a" stroke-width="5" stroke-linecap="round"/><path d="M150 ${my} c-20 -10 -45 -8 -52 10 c15 -6 32 -2 52 -2 c20 0 37 -4 52 2 c-7 -18 -32 -20 -52 -10Z" fill="#3a2010"/>`}[m.mond];
   // extra
   const tx = 150, ty = top + (m.lijf === 'blok' ? 4 : 10);
@@ -165,6 +189,10 @@ function draw(m, mini) {
     bril: `<g fill="#111" stroke="#111"><rect x="78" y="${eyeY - 22}" width="64" height="40" rx="14"/><rect x="158" y="${eyeY - 22}" width="64" height="40" rx="14"/><path d="M142 ${eyeY - 8} h16" stroke-width="6"/></g><path d="M86 ${eyeY - 14} l20 0" stroke="rgba(255,255,255,.5)" stroke-width="5"/>`,
     strik: `<g fill="#ff2e88" stroke="#a01050" stroke-width="3"><path d="M${tx + 30} ${ty + 6} l-30 -20 l0 32Z"/><path d="M${tx + 30} ${ty + 6} l30 -20 l0 32Z"/><circle cx="${tx + 30}" cy="${ty + 6}" r="8"/></g>`,
     koptelefoon: `<path d="M${sd + 10} ${eyeY} C${sd + 10} ${top - 50} ${300 - sd - 10} ${top - 50} ${300 - sd - 10} ${eyeY}" fill="none" stroke="#222" stroke-width="12"/><rect x="${sd - 8}" y="${eyeY - 22}" width="26" height="46" rx="10" fill="#ff2e88"/><rect x="${300 - sd - 18}" y="${eyeY - 22}" width="26" height="46" rx="10" fill="#ff2e88"/>`,
+    ketting: `<path d="M${sd + 30} ${top + 96} Q150 ${top + 140} ${300 - sd - 30} ${top + 96}" fill="none" stroke="#ffd23a" stroke-dasharray="1 10" stroke-linecap="round" stroke-width="8"/><circle cx="150" cy="${top + 118}" r="9" fill="#22e6ff" stroke="#fff" stroke-width="2"/>`,
+    ballon: `<path d="M${300 - sd} 215 Q${320 - sd} 150 ${300 - sd + 10} 60" fill="none" stroke="#fff" stroke-width="2"/><ellipse cx="${300 - sd + 10}" cy="35" rx="26" ry="32" fill="#ff3a5a"/><ellipse cx="${300 - sd + 2}" cy="24" rx="7" ry="10" fill="rgba(255,255,255,.5)"/>`,
+    bril2: `<g fill="rgba(180,230,255,.25)" stroke="#2a2a3a" stroke-width="5"><circle cx="115" cy="${eyeY}" r="30"/><circle cx="185" cy="${eyeY}" r="30"/><path d="M145 ${eyeY} h10"/></g>`,
+    muts: `<path d="M${tx - 58} ${ty + 14} C${tx - 58} ${ty - 56} ${tx + 58} ${ty - 56} ${tx + 58} ${ty + 14}Z" fill="#3ac0a0"/><rect x="${tx - 62}" y="${ty + 2}" width="124" height="18" rx="8" fill="#2a8a70"/><circle cx="${tx}" cy="${ty - 44}" r="14" fill="#fff"/>`,
     pet: `<path d="M${tx - 58} ${ty + 12} C${tx - 58} ${ty - 50} ${tx + 58} ${ty - 50} ${tx + 58} ${ty + 12}Z" fill="#22a0ff"/><path d="M${tx + 20} ${ty + 10} q60 -6 80 10 q-40 8 -80 4Z" fill="#1a70c0"/>`}[m.extra] || '';
   return h + '</g>';
 }
@@ -184,11 +212,14 @@ $('rename').onclick = () => { M.naam = name(); render(); AU.tap(); };
 svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), sc = Math.min(r.width / 300, r.height / 400), ox = (r.width - 300 * sc) / 2, oy = (r.height - 400 * sc) / 2 - 30 * sc, px = (e.clientX - r.left - ox) / sc, py = (e.clientY - r.top - oy) / sc;
   svg.querySelectorAll('.pu').forEach(p => { const x = +p.dataset.x, y = +p.dataset.y, R = +p.dataset.r, a = Math.atan2(py - y, px - x), d = Math.min(R, Math.hypot(px - x, py - y) / 6); p.setAttribute('transform', `translate(${Math.cos(a) * d} ${Math.sin(a) * d})`); }); });
 document.addEventListener('pointermove', e => { if (e.target.closest && e.target.closest('svg')) return; svg.dispatchEvent(new PointerEvent('pointermove', {clientX: e.clientX, clientY: e.clientY})); });
-const coll = () => S.get('coll', []);
-$('save').onclick = () => { const L = coll(); L.unshift(JSON.parse(JSON.stringify(M))); while (L.length > 24) L.pop(); S.set('coll', L); AU.good(); $('save').textContent = 'Bewaard! ✓'; setTimeout(() => $('save').textContent = 'Bewaar', 1300); };
-function showColl() { const L = coll(); $('ce').textContent = L.length ? 'Tik op een monster om verder te bouwen.' : 'Nog leeg. Bouw een monster en tik op Bewaar.'; $('coll').innerHTML = L.map((m, i) => `<figure data-i="${i}"><svg viewBox="0 0 300 370">${draw(m, true)}</svg><figcaption>${esc(m.naam)}</figcaption><button class="x" data-d="${i}" aria-label="Weg">✕</button></figure>`).join(''); }
+function svgUrl(m) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 300 400">${draw(m, true)}</svg>`); }
+$('save').onclick = () => { const data = JSON.parse(JSON.stringify(M)); delete data.oid; Opslag.put('monster', {id: M.oid || undefined, data, img: svgUrl(data), naam: M.naam}).then(it => { M.oid = it.id; S.set('cur', M); AU.good(); $('save').textContent = 'Bewaard! ✓'; setTimeout(() => $('save').textContent = 'Bewaar', 1300); }); };
+let items = [];
+function showColl() { Opslag.list('monster').then(L => { items = L; $('ce').textContent = L.length ? 'Tik op een monster om verder te bouwen.' : 'Nog leeg. Bouw een monster en tik op Bewaar.'; $('coll').innerHTML = L.map((it, i) => `<figure data-i="${i}"><img src="${it.img}" alt="" style="width:100%;display:block;border-radius:10px"><figcaption>${esc(it.naam || '')}</figcaption><button class="x" data-d="${i}" aria-label="Weg">✕</button></figure>`).join(''); }); }
 $('collB').onclick = () => { showColl(); $('cm').hidden = false; };
-$('coll').onclick = e => { const d = e.target.closest('[data-d]'), f = e.target.closest('[data-i]'); const L = coll(); if (d) { L.splice(+d.dataset.d, 1); S.set('coll', L); showColl(); return; } if (f) { M = JSON.parse(JSON.stringify(L[+f.dataset.i])); render(); tabs(); $('cm').hidden = true; } };
+$('coll').onclick = e => { const d = e.target.closest('[data-d]'), f = e.target.closest('[data-i]'); if (d) { if (confirm('Monster weggooien?')) Opslag.del(items[+d.dataset.d].id).then(showColl); return; } if (f) { const it = items[+f.dataset.i]; M = Object.assign(JSON.parse(JSON.stringify(it.data)), {oid: it.id}); render(); tabs(); $('cm').hidden = true; } };
+try { const old = S.get('coll', []); if (old.length) Promise.all(old.map((m, i) => Opslag.put('monster', {data: m, img: svgUrl(m), naam: m.naam, t: Date.now() - i * 1000}))).then(() => localStorage.removeItem('monster.coll')); } catch (e) {}
+{ const mm = location.hash.match(/open=([^&]+)/); if (mm) Opslag.get(decodeURIComponent(mm[1])).then(it => { if (it) { M = Object.assign(JSON.parse(JSON.stringify(it.data)), {oid: it.id}); render(); tabs(); } }); }
 $('cx').onclick = () => $('cm').hidden = true;
 render(); tabs();
 window.__mon = {set: m => { Object.assign(M, m); render(); }};

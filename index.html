@@ -130,6 +130,7 @@ main{padding-top:22px}
     <h2>Ouderhoek</h2>
     <div class="field"><span>Speeltijd per keer</span><div class="chips" data-k="limit" data-def="30" data-opts="15,20,30,45,60,0"></div></div>
     <div class="field"><span>Pauze daarna</span><div class="chips" data-k="pause" data-def="30" data-opts="15,30,60,120"></div></div>
+    <div class="field"><span>Back-up van alles (scores, spelers, tekeningen, monsters, werelden)</span><div class="row"><button class="ghost" id="bkOut">💾 Back-up maken</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">📂 Back-up terugzetten<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><span id="bkMsg" style="color:var(--muted);font-weight:600"></span></div>
     <div class="row"><button class="solid" id="nieuwPin">Pincode wijzigen</button><button class="ghost" id="stopNu">Speeltijd opnieuw starten</button></div>
   </div>
 </section>
@@ -291,6 +292,27 @@ document.querySelector('#vOuder').addEventListener('click',e=>{const b=e.target.
 $('toOuder').addEventListener('click',()=>withParent(renderOuder));
 $('pauzeOuder').addEventListener('click',()=>withParent(()=>{S.set('lockUntil',0);S.set('start',0);route()}));
 $('ouderTerug').addEventListener('click',route);
+
+// Back-up: alles van dit apparaat in één bestand, en weer terugzetten.
+$('bkOut').onclick=async()=>{
+  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls[k]=localStorage.getItem(k)}
+  let items=[];try{items=await Opslag.list()}catch(e){}
+  const data=JSON.stringify({app:'arcade',versie:1,datum:new Date().toISOString(),localStorage:ls,dingen:items});
+  const d=new Date(),name=`arcade-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const file=new File([data],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Arcade back-up'});$('bkMsg').textContent='✓ Back-up gedeeld';return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkMsg').textContent='✓ Back-up gedownload: '+name;
+};
+$('bkIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=='arcade')throw 0;
+    if(!confirm('Back-up van '+(o.datum||'').slice(0,10)+' terugzetten? Wat nu op dit apparaat staat, wordt aangevuld en overschreven.'))return;
+    Object.entries(o.localStorage||{}).forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(err){}});
+    for(const it of (o.dingen||[]))await Opslag.put(it.soort,it);
+    $('bkMsg').textContent='✓ Back-up teruggezet';setTimeout(()=>location.reload(),900);
+  }catch(err){$('bkMsg').textContent='Dit bestand is geen Arcade-back-up.'}
+  e.target.value='';
+};
 $('nieuwPin').addEventListener('click',()=>setNewPin(renderOuder));
 $('stopNu').addEventListener('click',()=>{S.set('start',0);S.set('lockUntil',0);$('stopNu').textContent='Opnieuw gestart'});
 

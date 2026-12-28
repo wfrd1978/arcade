@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pizza Turbo</title>
-<meta name="claude:search" content="Pizzeria-spel: lees de bestelling, smeer saus, strooi kaas, leg het goede aantal toppings en bak de pizza precies goed in de steenoven. Drie dagen, steeds drukker, met fooien en sterren.">
+<meta name="claude:search" content="Pizzeria-spel: lees de bestelling, smeer saus, strooi kaas, leg het goede aantal toppings en bak de pizza precies goed in de steenoven. Vier dagen, steeds drukker, met fooien en sterren.">
 <link rel="stylesheet" href="../common/fonts.css">
 <script src="../common/gezin.js"></script>
 <style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
@@ -35,16 +35,23 @@ h1{font:400 clamp(42px,13vw,66px)/.92 'Russo One',sans-serif;margin:8px 0 0;text
 :root{--g1:#3a1a0a;--g2:#3a0a1a;--acc:#ffc23a}
 
 main{max-width:560px}
+body{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(180deg,#3a1a10 0,#2a120a 55%,#5a3418 55.2%,#3a2010 100%)}
+.cust svg{width:62px;height:62px;display:block}
+.cut{position:fixed;inset:0;z-index:26;display:grid;place-items:center;background:rgba(10,4,2,.9)}
+.cut>div{width:min(420px,92%);text-align:center;display:grid;gap:12px}
+.cutb{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e8e4dc 0 66%,#c8c0b4 67% 70%,transparent 71%);touch-action:none}
+.cutb svg{width:100%;height:100%}
+.leave{animation:lv .5s forwards}@keyframes lv{to{transform:translateX(80px);opacity:0}}
 .hudp{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px}
 .order{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:linear-gradient(120deg,rgba(255,194,58,.18),rgba(255,46,136,.1));border:1px solid rgba(255,194,58,.4)}
-.cust{font-size:46px;line-height:1;flex:none;position:relative}
+.cust{font-size:46px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3));line-height:1;flex:none;position:relative}
 .bub{flex:1;font-weight:700;line-height:1.3}.bub .t{display:inline-flex;align-items:center;gap:3px;margin:2px 6px 2px 0;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.35)}
 .bub .t.ok{background:#3ee88a;color:#03220f}
 .pat{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.pat i{display:block;height:100%;background:linear-gradient(90deg,#ff4a6a,#ffc23a,#3ee88a);transition:width .25s linear}
-.board{position:relative;margin:10px auto;width:min(100%,38vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#7a4a22 0 62%,#5a3416 63% 70%,transparent 71%);touch-action:manipulation}
+.board{position:relative;margin:10px auto;width:min(100%,38vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#c8884a 0 60%,#9a5a2a 61% 66%,#e8e4dc 67% 71%,transparent 72%);box-shadow:0 14px 30px rgba(0,0,0,.45);touch-action:manipulation}
 .board svg{width:100%;height:100%;display:block}
 .bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0}
-.bar button{flex:none;min-width:70px;min-height:62px;border-radius:14px;background:var(--glass);border:2px solid rgba(255,255,255,.12);font-weight:700;font-size:13px;padding:4px 8px}
+.bar button{flex:none;min-width:70px;min-height:62px;border-radius:50% 50% 16px 16px / 30% 30% 16px 16px;background:radial-gradient(ellipse at 50% 20%,#fff 0 30%,#e8e0d0 31%);color:#3a1a00;border:2px solid #c8b898;box-shadow:0 4px 0 #8a7a5a;font-weight:700;font-size:13px;padding:4px 8px}
 .bar button i{display:block;font-style:normal;font-size:24px}
 .bar button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 14px rgba(255,194,58,.5)}
 .lbl{font:600 11px 'Chakra Petch';letter-spacing:3px;color:var(--muted);margin-top:8px}
@@ -72,6 +79,7 @@ main{max-width:560px}
 <div class="lbl">TOPPINGS · KIES EN TIK OP DE PIZZA</div><div class="bar" id="tops"></div>
 <div class="row" style="display:grid;grid-template-columns:1fr 2fr;gap:8px" ><button class="btn g go" id="trash">🗑 Opnieuw</button><button class="btn go" id="bake">🔥 IN DE OVEN</button></div>
 </div></main>
+<div class="cut" id="cutL" hidden><div><h2 style="font:400 28px 'Russo One';margin:0;color:var(--gold)">✂️ SNIJDEN!</h2><p class="center" style="margin:0">Veeg 2 keer dwars door de pizza</p><div class="cutb" id="cutb"><svg id="pz3" viewBox="-110 -110 220 220"></svg></div><button class="btn" id="serve" disabled>🍕 SERVEREN</button></div></div>
 <div class="oven" id="oven" hidden><div><h2 style="font:400 30px 'Russo One';margin:0;color:var(--gold)">BAKKEN!</h2><div class="mouth" id="mouth"><svg id="pz2" viewBox="-110 -110 220 220"></svg></div><div class="meter"><i id="needle"></i></div><div class="mlab"><span>RAUW</span><span>PERFECT</span><span>DONKER</span><span>VERBRAND</span></div><button class="btn" id="out">ERUIT!</button></div></div>
 <div class="modal" id="md" hidden><div><h2 id="mt"></h2><div class="stars" id="ms"></div><div class="res" id="mr"></div><button class="btn" id="m1">VOLGENDE KLANT</button></div></div>
 <script>
@@ -90,9 +98,18 @@ const S = store('pizza.');
 const SAUS = {tomaat: ['#d8331f', 'Tomaat', '🍅'], pesto: ['#4a9a2a', 'Pesto', '🌿'], bbq: ['#6a2a12', 'BBQ', '🔥'], wit: ['#f4ecd8', 'Room', '🥛']};
 const TOP = {pep: ['Salami', '🍕'], cham: ['Champignon', '🍄'], olijf: ['Olijf', '🫒'], pap: ['Paprika', '🫑'], ana: ['Ananas', '🍍'], ui: ['Ui', '🧅'], bas: ['Basilicum', '🌿'], kip: ['Kip', '🍗']};
 const CUST = ['🧑', '👩', '👨‍🦱', '👧', '👦', '👵', '👴', '🧔', '👩‍🦰', '🧑‍🚀', '🧛', '🤖', '👽', '🦸', '🧙'];
-const DAYS = [{n: 'Dag 1', d: 'Rustig begin · 2 toppings', tops: ['pep', 'cham', 'olijf'], k: 2, max: 4, pat: 60},
-  {n: 'Dag 2', d: 'Drukker · meer keuze', tops: ['pep', 'cham', 'olijf', 'pap', 'ana', 'ui'], k: 2, max: 6, pat: 45},
-  {n: 'Dag 3', d: 'Turbo! · 3 toppings', tops: Object.keys(TOP), k: 3, max: 7, pat: 38}];
+const DAYS = [{n: 'Dag 1', d: 'Rustig begin · 5 klanten', tops: ['pep', 'cham', 'olijf'], k: 2, max: 4, pat: 70, kl: 5},
+  {n: 'Dag 2', d: 'Meer keuze · 6 klanten', tops: ['pep', 'cham', 'olijf', 'pap', 'ana', 'ui'], k: 2, max: 6, pat: 55, kl: 6},
+  {n: 'Dag 3', d: 'Turbo! · 3 toppings', tops: Object.keys(TOP), k: 3, max: 7, pat: 45, kl: 7},
+  {n: 'Dag 4', d: 'Feestavond · 4 toppings, snel!', tops: Object.keys(TOP), k: 4, max: 8, pat: 38, kl: 8}];
+const SKIN = ['#f2c8a0', '#e0a878', '#b9784a', '#8a5432', '#5a3420'], HAIR = ['#2a1a10', '#6a3a1a', '#e0b040', '#c0401a', '#1a1a2a', '#8a8a9a'], SHIRT = ['#ff4a6a', '#3a8aff', '#3ee88a', '#ffc23a', '#9b5cff', '#ff8a3a'];
+function face(seed, mood) {
+  const sk = SKIN[seed * 7 % 5], h = HAIR[seed * 3 % 6], sh = SHIRT[seed * 5 % 6], style = seed % 4;
+  return `<svg viewBox="0 0 60 60"><rect x="12" y="44" width="36" height="20" rx="10" fill="${sh}"/><circle cx="30" cy="28" r="17" fill="${sk}"/>` +
+    [`<path d="M13 26q2-16 17-16t17 16q-6-8-17-8t-17 8z" fill="${h}"/>`, `<path d="M12 30q-2-20 18-20t18 20l-3-9q-6-5-15-5t-15 5z" fill="${h}"/><rect x="10" y="26" width="5" height="18" rx="2" fill="${h}"/><rect x="45" y="26" width="5" height="18" rx="2" fill="${h}"/>`, `<circle cx="30" cy="12" r="6" fill="${h}"/><path d="M13 26q2-14 17-14t17 14q-6-6-17-6t-17 6z" fill="${h}"/>`, `<path d="M14 22q16-14 32 0z" fill="${h}"/><rect x="12" y="18" width="36" height="5" rx="2" fill="${sh}"/>`][style] +
+    `<circle cx="24" cy="29" r="2.4" fill="#222"/><circle cx="36" cy="29" r="2.4" fill="#222"/>` + (mood === 'boos' ? `<path d="M24 38q6 -5 12 0" stroke="#7a2a1a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 23l7 3M40 23l-7 3" stroke="#3a1a10" stroke-width="2.4"/>` : `<path d="M24 36q6 5 12 0" stroke="#7a2a1a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `</svg>`;
+}
+let seed = 1, cuts = [], cutting = false;
 let D, di, ci, coins, pz, order, sel, patT, patL, raf, bakeV, baking;
 function menu() {
   $('menu').hidden = false; $('game').hidden = true;
@@ -101,16 +118,16 @@ function menu() {
 $('lv').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled) { AU.a(); start(+b.dataset.i); } };
 function start(i) { di = i; D = DAYS[i]; ci = 0; coins = 0; $('menu').hidden = true; $('game').hidden = false; $('day').textContent = D.n; next(); }
 function next() {
-  if (ci >= 5) return dayEnd();
+  if (ci >= D.kl) return dayEnd();
   const tops = [...D.tops].sort(() => Math.random() - .5).slice(0, 1 + Math.floor(Math.random() * D.k));
   order = {saus: Object.keys(SAUS)[Math.floor(Math.random() * (di ? 4 : 2))], kaas: Math.random() < .85, tops: Object.fromEntries(tops.map(t => [t, 2 + Math.floor(Math.random() * (D.max - 1))]))};
   pz = {saus: null, kaas: false, tops: [], bake: 0};
-  $('cust').textContent = CUST[Math.floor(Math.random() * CUST.length)]; $('cn').textContent = (ci + 1) + '/5'; $('coins').textContent = coins;
+  seed = 1 + Math.floor(Math.random() * 997); $('cust').innerHTML = face(seed); $('cn').textContent = (ci + 1) + '/' + D.kl; $('coins').textContent = coins;
   sel = Object.keys(order.tops)[0]; ui(); draw();
   patL = D.pat; patT = performance.now(); cancelAnimationFrame(raf); tickPat();
   $('cust').animate([{transform: 'translateX(-60px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 350, easing: 'ease-out'});
 }
-function tickPat() { const left = Math.max(0, 1 - (performance.now() - patT) / 1000 / patL); $('pat').style.width = left * 100 + '%'; if (!baking) raf = requestAnimationFrame(tickPat); }
+function tickPat() { const left = Math.max(0, 1 - (performance.now() - patT) / 1000 / patL); $('pat').style.width = left * 100 + '%'; $('pat').style.background = left > .5 ? '' : left > .25 ? '#ffc23a' : '#ff4a4a'; if (left <= 0 && !baking && $('md').hidden && $('cutL').hidden) return walkAway(); if (!baking) raf = requestAnimationFrame(tickPat); }
 function patience() { return Math.max(0, 1 - (performance.now() - patT) / 1000 / patL); }
 function ui() {
   const cnt = t => pz.tops.filter(x => x.t === t).length;
@@ -162,8 +179,23 @@ $('bake').onclick = () => {
   requestAnimationFrame(loop);
 };
 $('out').onclick = () => { if (baking) takeOut(); };
+function walkAway() {
+  $('cust').innerHTML = face(seed, 'boos'); $('cust').classList.add('leave'); AU.bad(); vib(60); ci++; S.set('tmp', (ci === 1 ? 0 : S.get('tmp', 0)));
+  setTimeout(() => { $('cust').classList.remove('leave'); $('mt').textContent = 'TE LAAT!'; $('ms').textContent = '☆☆☆'; $('mr').innerHTML = '<div><span>De klant had geen zin meer om te wachten</span><b>😤</b></div>'; $('m1').textContent = ci >= D.kl ? 'DAG AFSLUITEN' : 'VOLGENDE KLANT'; $('md').hidden = false; }, 500);
+}
 function takeOut() {
-  baking = false; $('oven').hidden = true; draw(); tickPat();
+  baking = false; $('oven').hidden = true; cuts = []; $('pz3').innerHTML = pizzaSvg(pz); $('serve').disabled = true; $('cutL').hidden = false;
+}
+let cs = null;
+$('cutb').addEventListener('pointerdown', e => { const r = $('cutb').getBoundingClientRect(); cs = [(e.clientX - r.left) / r.width * 220 - 110, (e.clientY - r.top) / r.height * 220 - 110]; $('cutb').setPointerCapture(e.pointerId); });
+$('cutb').addEventListener('pointerup', e => { if (!cs) return; const r = $('cutb').getBoundingClientRect(), ce = [(e.clientX - r.left) / r.width * 220 - 110, (e.clientY - r.top) / r.height * 220 - 110], dx = ce[0] - cs[0], dy = ce[1] - cs[1], L = Math.hypot(dx, dy);
+  if (L > 90) { const dist = Math.abs(cs[0] * dy - cs[1] * dx) / L; cuts.push({a: Math.atan2(dy, dx), good: dist < 28}); AU.n(.15, .1, 2500); vib(15);
+    $('pz3').innerHTML = pizzaSvg(pz) + cuts.map(c => `<line x1="${Math.cos(c.a) * -100}" y1="${Math.sin(c.a) * -100}" x2="${Math.cos(c.a) * 100}" y2="${Math.sin(c.a) * 100}" stroke="#3a1a08" stroke-width="3" opacity=".7"/>`).join('');
+    if (cuts.length >= 2) $('serve').disabled = false; }
+  cs = null; });
+$('serve').onclick = () => { $('cutL').hidden = true; score(); };
+function score() {
+  draw(); tickPat();
   const pat = patience(), cnt = t => pz.tops.filter(x => x.t === t).length;
   let pts = 0, max = 0; const rows = [];
   const add = (label, ok, p) => { max += p; if (ok) pts += p; rows.push(`<div><span>${label}</span><b>${ok ? '✅' : '❌'}</b></div>`); };
@@ -172,19 +204,20 @@ function takeOut() {
   const extra = pz.tops.filter(x => !order.tops[x.t]).length; if (extra) { pts = Math.max(0, pts - 1); rows.push(`<div><span>Toppings die niet besteld waren</span><b>❌</b></div>`); }
   const b = pz.bake, bq = b >= .4 && b <= .64 ? 3 : (b > .3 && b < .4) || (b > .64 && b <= .74) ? 1.5 : 0; max += 3; pts += bq;
   rows.push(`<div><span>Bakken: ${b < .4 ? 'te rauw' : b <= .64 ? 'perfect!' : b <= .82 ? 'wat donker' : 'verbrand'}</span><b>${bq === 3 ? '✅' : bq ? '🟡' : '❌'}</b></div>`);
+  const goodCuts = cuts.filter(c => c.good).length, angOk = cuts.length >= 2 && Math.abs(Math.sin(cuts[0].a - cuts[1].a)) > .6; max += 2; if (goodCuts >= 2 && angOk) pts += 2; else if (goodCuts) pts += 1; rows.push(`<div><span>Snijden in 4 stukken</span><b>${goodCuts >= 2 && angOk ? '✅' : goodCuts ? '🟡' : '❌'}</b></div>`);
   const sc = pts / max, st = sc >= .92 ? 3 : sc >= .7 ? 2 : sc >= .45 ? 1 : 0, tip = Math.round(st * 4 * (0.5 + pat));
   coins += st * 5 + tip; rows.push(`<div><span>Fooi (snelheid)</span><b>🪙 ${tip}</b></div>`);
   ci++; DAYS.res = (DAYS.res || 0); S.set('tmp', (ci === 1 ? 0 : S.get('tmp', 0)) + st);
   $('mt').textContent = ['BAH!', 'HMM, OKÉ', 'LEKKER!', 'PERFECTO!'][st]; $('ms').textContent = '★'.repeat(st) + '☆'.repeat(3 - st); $('mr').innerHTML = rows.join('');
-  $('m1').textContent = ci >= 5 ? 'DAG AFSLUITEN' : 'VOLGENDE KLANT'; $('md').hidden = false; $('coins').textContent = coins;
+  $('m1').textContent = ci >= D.kl ? 'DAG AFSLUITEN' : 'VOLGENDE KLANT'; $('md').hidden = false; $('coins').textContent = coins;
   st >= 2 ? AU.win() : st ? AU.good() : AU.bad(); vib(st >= 2 ? [20, 30, 20] : 40);
 }
 $('m1').onclick = () => { $('md').hidden = true; next(); };
 function dayEnd() {
-  const tot = S.get('tmp', 0), st = tot >= 13 ? 3 : tot >= 9 ? 2 : tot >= 5 ? 1 : 0; if (st > S.get('st' + di, 0)) S.set('st' + di, st);
+  const tot = S.get('tmp', 0), mx = D.kl * 3, st = tot >= mx * .85 ? 3 : tot >= mx * .6 ? 2 : tot >= mx * .33 ? 1 : 0; if (st > S.get('st' + di, 0)) S.set('st' + di, st);
   const best = S.get('coins' + di, 0); if (coins > best) S.set('coins' + di, coins);
   $('mt').textContent = st ? 'DAG GESLAAGD!' : 'NOG EENS?'; $('ms').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
-  $('mr').innerHTML = `<div><span>Verdiend vandaag</span><b>🪙 ${coins}</b></div><div><span>Beste dag ooit</span><b>🪙 ${Math.max(best, coins)}</b></div>` + (st && di < 2 ? `<div><span>${DAYS[di + 1].n} is open!</span><b>🔓</b></div>` : '');
+  $('mr').innerHTML = `<div><span>Verdiend vandaag</span><b>🪙 ${coins}</b></div><div><span>Beste dag ooit</span><b>🪙 ${Math.max(best, coins)}</b></div>` + (st && di < 3 ? `<div><span>${DAYS[di + 1].n} is open!</span><b>🔓</b></div>` : '');
   $('m1').textContent = 'TERUG NAAR DE DAGEN'; $('md').hidden = false; $('m1').onclick = () => { $('md').hidden = true; $('m1').onclick = () => { $('md').hidden = true; next(); }; menu(); };
   if (st) AU.win();
 }
