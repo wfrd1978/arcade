@@ -197,7 +197,7 @@ let composer = null, baseFov = 55;
 function setupGfx() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfxHigh ? 1.75 : 1));
   composer = null;
-  if (gfxHigh && THREE.EffectComposer && THREE.UnrealBloomPass) {
+  if (gfxHigh && window.ARCADE_BLOOM && THREE.EffectComposer && THREE.UnrealBloomPass) {
     try {
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));

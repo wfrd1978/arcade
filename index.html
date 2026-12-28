@@ -91,6 +91,7 @@ main{padding-top:22px}
 .mini b{display:block;font-weight:700;line-height:1.2}
 .mine{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin-bottom:22px;padding-bottom:4px}
 .mine a{flex:none;width:96px;text-decoration:none;color:var(--ink);text-align:center;font-size:13px;font-weight:700}
+.mine.edit a{position:relative;animation:wig .3s infinite alternate}.mine.edit a::after{content:'✕';position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#ff3a5a;color:#fff;display:grid;place-items:center;font-weight:700;box-shadow:0 2px 6px #0008}@keyframes wig{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 .mine img,.mine .th{display:grid;place-items:center;width:96px;height:96px;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.15);margin-bottom:5px;background:#140c34;font-size:38px}
 </style>
   <div id="recent"></div>
@@ -222,21 +223,29 @@ function show(v){['vGames','vPauze','vOuder'].forEach(x=>$(x).hidden=x!==v);wind
 
 
 // Mijn spullen: alles wat je gemaakt hebt, terug te vinden.
+let mineEdit=false;
+document.addEventListener('click',e=>{
+  if(e.target.id==='mineEdit'){mineEdit=!mineEdit;mine();return}
+  const a=e.target.closest('.mine.edit a');if(!a)return;e.preventDefault();
+  const d=a.dataset.del;if(!d||!confirm('Weggooien?'))return;
+  if(d.startsWith('ls:'))d.slice(3).split(',').forEach(k=>localStorage.removeItem(k));
+  if(d.startsWith('db:')&&window.Opslag)Opslag.del(d.slice(3)).then(mine);else mine();
+});
 function mine(){
   const tiles=[];
-  const add=(href,img,label)=>tiles.push(`<a href="${href}">${img?`<img src="${img}" alt="">`:''}${label}</a>`);
-  const th=(e,label,href)=>tiles.push(`<a href="${href}"><span class="th">${e}</span>${label}</a>`);
-  const done=()=>{$('mine').innerHTML=tiles.length?`<h3 class="rh">💾 Mijn spullen</h3><div class="mine">${tiles.join('')}</div>`:''};
+  const add=(href,img,label,del)=>tiles.push(`<a href="${href}" data-del="${del||''}">${img?`<img src="${img}" alt="">`:''}${label}</a>`);
+  const th=(e,label,href,del)=>tiles.push(`<a href="${href}" data-del="${del||''}"><span class="th">${e}</span>${label}</a>`);
+  const done=()=>{$('mine').innerHTML=tiles.length?`<h3 class="rh">💾 Mijn spullen <button class="ghost" id="mineEdit" style="font-size:14px;padding:4px 12px;min-height:34px;vertical-align:middle;margin-left:8px">${mineEdit?'✓ Klaar':'🗑 Opruimen'}</button></h3><div class="mine ${mineEdit?'edit':''}">${tiles.join('')}</div>`:''};
   const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}};
   const extra=()=>{
-    if((ls('stad.grid',[])||[]).some(Boolean))th('🏙️','Mijn stad','ministad/index.html');
-    if(localStorage.getItem('bw.world'))th('🧱','Mijn blokwereld','blokwereld/index.html#vrij');
+    if((ls('stad.grid',[])||[]).some(Boolean))th('🏙️','Mijn stad','ministad/index.html','ls:stad.grid');
+    if(localStorage.getItem('bw.world'))th('🧱','Mijn blokwereld','blokwereld/index.html#vrij','ls:bw.world');
     done();
   };
   if(!window.Opslag)return extra();
   Opslag.list().then(items=>{
     const link={tekening:'tekenstudio/index.html#open=',monster:'monstermaker/index.html#open=',kapsel:'kapsalon/index.html#open=',pizza:'pizzeria/index.html'};
-    items.slice(0,12).forEach(it=>{const h=(link[it.soort]||'#')+(link[it.soort]&&link[it.soort].endsWith('=')?encodeURIComponent(it.id):'');add(h,it.img,esc(it.naam||({tekening:'Tekening',monster:'Monster',kapsel:'Kapsel'})[it.soort]||'Gemaakt'))});
+    items.slice(0,12).forEach(it=>{const h=(link[it.soort]||'#')+(link[it.soort]&&link[it.soort].endsWith('=')?encodeURIComponent(it.id):'');add(h,it.img,esc(it.naam||({tekening:'Tekening',monster:'Monster',kapsel:'Kapsel'})[it.soort]||'Gemaakt'),'db:'+it.id)});
     extra();
   }).catch(extra);
 }

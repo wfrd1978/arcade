@@ -83,10 +83,10 @@ h1{font:400 clamp(38px,12vw,60px)/1 'Russo One',sans-serif;text-align:center;mar
 const PFX = 'basket.';
 const $ = id => document.getElementById(id);
 const store = {get(k, d) { try { const v = localStorage.getItem(PFX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }};
-const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true}); renderer.outputEncoding = THREE.sRGBEncoding;
+const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true}); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .05, 800);
 let gfxHigh = store.get('gfx', true), sound = store.get('sound', true), composer = null;
-function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && window.ARCADE_BLOOM && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }
 addEventListener('resize', resize);
 const std = (c, r, m, x) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r === undefined ? .8 : r, metalness: m || 0}, x || {}));

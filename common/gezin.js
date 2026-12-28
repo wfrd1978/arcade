@@ -31,7 +31,9 @@ html,body{touch-action:manipulation}\ninput,textarea,select{font-size:16px}
 #gz-bar #gz-time{position:fixed;z-index:9998;left:calc(max(10px,env(safe-area-inset-left)) + 60px);top:calc(max(10px,env(safe-area-inset-top)) + 14px);font:700 13px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:rgba(8,10,28,.6);padding:4px 10px;border-radius:99px;pointer-events:none}
 #gz-bar #gz-time:empty{display:none}
 .gz-help-btn{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:8px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
-.gz-help-hide{display:none!important}`;
+.gz-help-hide{display:none!important}
+.screen{justify-content:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 70px)!important}
+.screen>.card{margin-top:auto;margin-bottom:auto}`;
   document.head.appendChild(st);
   // Niet per ongeluk inzoomen (dubbeltik of knijpen).
   ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
