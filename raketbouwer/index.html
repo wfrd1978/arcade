@@ -50,21 +50,27 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .stats div{background:rgba(255,255,255,.07);border-radius:12px;padding:6px 8px;font-size:12px;color:var(--muted);font-weight:700}
 .stats b{display:block;font:400 18px 'Russo One',sans-serif;color:#fff}
+.mis{margin:6px 0;background:rgba(255,255,255,.06);border-radius:12px;padding:6px 10px}.mis summary{font-weight:700;cursor:pointer}.mis summary b{color:var(--gold)}#miss{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ms{font-size:13px;font-weight:700;padding:4px 8px;border-radius:99px;background:rgba(255,255,255,.08)}.ms.ok{background:rgba(62,232,138,.25)}.dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #fff6;vertical-align:middle}
+#boost{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd05a,#ff5a1a);border:3px solid #fff6;font:400 14px 'Russo One',sans-serif;box-shadow:0 0 24px #ff8a2a}#boost:disabled{opacity:.3;box-shadow:none}
+.fbar{width:110px;height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:4px;margin-left:auto}.fbar i{display:block;height:100%;background:linear-gradient(90deg,#ff4a6a,#ffc23a,#3ee88a)}
+.alt{position:fixed;right:8px;top:30%;bottom:22%;width:10px;border-radius:5px;background:rgba(255,255,255,.12);z-index:5}.alt i{position:absolute;left:-4px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;transform:translateY(50%)}.alt span{position:absolute;right:16px;font-size:16px;transform:translateY(50%)}
 .meter{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#3ee88a,#ffc23a,#ff4a6a)}
 .hud{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:5;display:flex;justify-content:space-between;pointer-events:none}
 .hud .pill{font-size:14px}.hud b{display:block;font:400 24px 'Russo One',sans-serif}
 .steer{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:6;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.4);font:400 30px 'Russo One',sans-serif;touch-action:none}
 #sl{left:14px}#sr{right:14px}
-.goalbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 120px);z-index:5;font-weight:700;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center}</style>
+.goalbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 150px);z-index:5;font-weight:700;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center}</style>
 </head>
 <body>
 <main><canvas id="cv"></canvas>
 <div class="panel" id="build"><div style="display:flex;align-items:center;gap:10px"><h1>RAKET<br>BOUWER</h1><div style="flex:1;text-align:right"><button class="btn" id="go" style="width:auto;display:inline-block;padding:12px 18px">🚀 LANCEER!</button><div style="color:var(--gold);font-weight:700;margin-top:4px" id="rec"></div></div></div>
 <div class="stats"><div>Gewicht<b id="sW">0</b></div><div>Kracht<b id="sT">0</b></div><div>Brandstof<b id="sF">0</b></div></div>
 <div style="font-size:13px;font-weight:700;color:var(--muted)">Kan hij opstijgen? <span id="lift"></span><div class="meter"><i id="liftM"></i></div></div>
-<div class="tabs" id="tabs"></div><div class="parts" id="parts"></div>
+<details class="mis"><summary>🎯 Missies <b id="mc"></b></summary><div id="miss"></div></details><div class="tabs" id="tabs"></div><div class="parts" id="parts"></div>
 </div>
-<div class="hud" id="hud" hidden><div class="pill">HOOGTE<b id="alt">0 m</b></div><div class="pill" style="text-align:right">BRANDSTOF<b id="fuel">100%</b></div></div>
+<div class="hud" id="hud" hidden><div class="pill">HOOGTE<b id="alt">0 m</b></div><div class="pill" style="text-align:center">⭐<b id="stars">0</b></div><div class="pill" style="text-align:right">BRANDSTOF<b id="fuel">100%</b><div class="fbar"><i id="fbar"></i></div></div></div>
+<div class="alt" id="altbar" hidden><span style="bottom:0%">🌍</span><span style="bottom:25%">☁️</span><span style="bottom:50%">🌫️</span><span style="bottom:75%">🛰️</span><span style="bottom:100%">🌕</span><i id="altdot" style="bottom:0%"></i></div>
+<button id="boost" hidden>BOOST!</button>
 <div class="goalbar" id="gb" hidden></div>
 <button class="steer" id="sl" hidden aria-label="Links">◀</button><button class="steer" id="sr" hidden aria-label="Rechts">▶</button></main>
 <div class="modal" id="md" hidden><div><h2 id="mt"></h2><p id="mp"></p><button class="btn" id="m1">TERUG NAAR DE WERKPLAATS</button></div></div>
@@ -88,18 +94,23 @@ const PARTS = {
   tank: [{n: '1 tank', k: 1, m: 3, f: 30, u: 0}, {n: '2 tanks', k: 2, m: 6, f: 60, u: 0}, {n: '3 tanks', k: 3, m: 9, f: 90, u: 1000}, {n: '4 tanks', k: 4, m: 12, f: 120, u: 12000}],
   motor: [{n: 'Pruttel', m: 2, t: 16, b: 1, u: 0, d: 'Zuinig maar zwak'}, {n: 'Knaller', m: 3, t: 28, b: 1.6, u: 500, d: 'Sterk'}, {n: 'Turbo-X', m: 4, t: 45, b: 2.4, u: 8000, d: 'Heel sterk, dorstig'}, {n: 'Dubbele straal', m: 6, t: 70, b: 3, u: 40000, d: 'Voor de maan!'}],
   vin: [{n: 'Geen', m: 0, s: 0, u: 0}, {n: 'Kleine vinnen', m: .5, s: 2, u: 0}, {n: 'Grote vinnen', m: 1, s: 4, u: 3000}],
-  kleur: [{n: 'Wit', c: '#f0f2f8', u: 0}, {n: 'Rood', c: '#ff4a4a', u: 0}, {n: 'Blauw', c: '#3a7aff', u: 0}, {n: 'Paars', c: '#9b5cff', u: 0}, {n: 'Goud', c: '#ffd23a', u: 20000}, {n: 'Neon', c: '#3effc0', u: 60000}]
+  kleur: [{n: 'Wit', c: '#f0f2f8', u: 0}, {n: 'Rood', c: '#ff4a4a', u: 0}, {n: 'Blauw', c: '#3a7aff', u: 0}, {n: 'Paars', c: '#9b5cff', u: 0}, {n: 'Oranje', c: '#ff8a2a', u: 0}, {n: 'Roze', c: '#ff7ad0', u: 0}, {n: 'Zwart', c: '#2a2a3a', u: 0}, {n: 'Goud', c: '#ffd23a', u: 20000}, {n: 'Neon', c: '#3effc0', u: 60000}],
+  extra: [{n: 'Niets', m: 0, u: 0, d: 'Lekker licht'}, {n: '🚀 Booster', m: 1, u: 0, d: 'Knop: even extra kracht'}, {n: '🛡️ Schild', m: 1.5, u: 1000, d: 'Vangt 2 botsingen op'}, {n: '🧲 Magneet', m: 1, u: 5000, d: 'Trekt brandstof en sterren aan'}, {n: '🪂 Parachute', m: .5, u: 0, d: 'Zachte landing: +50% punten'}],
+  patroon: [{n: 'Glad', u: 0}, {n: 'Strepen', u: 0}, {n: 'Sterren', u: 0}, {n: 'Vlammen', u: 0}, {n: 'Ruitjes', u: 2000}, {n: 'Bliksem', u: 12000}]
 };
-const TABS = {neus: 'Neus', tank: 'Tanks', motor: 'Motor', vin: 'Vinnen', kleur: 'Kleur'};
-let sel = S.get('sel', {neus: 0, tank: 1, motor: 0, vin: 1, kleur: 0}), tab = 'tank', best = S.get('best', 0);
+const TABS = {neus: '🔺 Neus', tank: '🛢️ Tanks', motor: '🔥 Motor', vin: '🪽 Vinnen', extra: '✨ Extra', kleur: '🎨 Kleur', patroon: '🖌️ Patroon'};
+const MISSIONS = [{id: 'm1', n: 'Kom boven de wolken', ok: f => f.m >= 1000}, {id: 'm2', n: 'Pak 5 brandstofblikken', ok: f => f.fuels >= 5}, {id: 'm3', n: 'Pak 10 sterren', ok: f => f.stars >= 10}, {id: 'm4', n: 'Haal de stratosfeer', ok: f => f.m >= 12000}, {id: 'm5', n: '5 km zonder botsen', ok: f => f.clean5}, {id: 'm6', n: 'Zachte landing met parachute', ok: f => f.soft}, {id: 'm7', n: 'Bereik de ruimte', ok: f => f.m >= 100000}, {id: 'm8', n: 'Land op de maan!', ok: f => f.m >= 384000}];
+let done = S.get('missions', {});
+let sel = Object.assign({neus: 0, tank: 1, motor: 0, vin: 1, kleur: 0, extra: 0, patroon: 0}, S.get('sel', {})), tab = 'tank', best = S.get('best', 0);
 const L = [[0, 'Grond'], [1000, 'Boven de wolken'], [12000, 'Stratosfeer'], [100000, 'DE RUIMTE!'], [384000, 'DE MAAN!']];
-function spec() { const p = k => PARTS[k][sel[k]]; const m = p('neus').m + p('tank').m + p('motor').m + p('vin').m + 2; return {m, t: p('motor').t, f: p('tank').f, b: p('motor').b, s: p('neus').s + p('vin').s, k: p('tank').k}; }
+function spec() { const p = k => PARTS[k][sel[k]]; const m = p('neus').m + p('tank').m + p('motor').m + p('vin').m + p('extra').m + 2; return {m, t: p('motor').t, f: p('tank').f, b: p('motor').b, s: p('neus').s + p('vin').s, k: p('tank').k, x: sel.extra}; }
 function ui() {
   $('tabs').innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('');
-  $('parts').innerHTML = PARTS[tab].map((p, i) => { const lock = best < p.u; return `<button data-i="${i}" aria-pressed="${sel[tab] === i}" ${lock ? 'disabled' : ''}>${lock ? '🔒 ' : ''}${p.n}<small>${lock ? 'Vanaf ' + fmt(p.u) : p.d || (p.t ? 'Kracht ' + p.t : p.f ? 'Brandstof ' + p.f : p.s ? 'Stabiel +' + p.s : '')}</small></button>`; }).join('');
+  $('parts').innerHTML = PARTS[tab].map((p, i) => { const lock = best < p.u; return `<button data-i="${i}" aria-pressed="${sel[tab] === i}" ${lock ? 'disabled' : ''}>${lock ? '🔒 ' : ''}${p.n}<small>${lock ? 'Vanaf ' + fmt(p.u) : p.d || (p.c ? '<i class="dot" style="background:' + p.c + '"></i>' : '') || (p.t ? 'Kracht ' + p.t : p.f ? 'Brandstof ' + p.f : p.s ? 'Stabiel +' + p.s : '')}</small></button>`; }).join('');
   const s = spec(); $('sW').textContent = s.m.toFixed(1); $('sT').textContent = s.t; $('sF').textContent = s.f;
   const r = s.t / s.m; $('liftM').style.width = Math.min(100, r / 2.5 * 100) + '%'; $('lift').textContent = r < 1 ? '❌ Te zwaar! Kies een sterkere motor of minder tanks.' : r < 1.5 ? '😬 Net aan' : r < 2.4 ? '👍 Ja!' : '🔥 Raketsnel!';
   $('go').disabled = r < 1; $('go').style.opacity = r < 1 ? .5 : 1; $('rec').textContent = best ? '🏆 ' + fmt(best) : ''; S.set('sel', sel);
+  $('miss').innerHTML = MISSIONS.map(m => `<span class="ms ${done[m.id] ? 'ok' : ''}">${done[m.id] ? '✅' : '🎯'} ${m.n}</span>`).join(''); $('mc').textContent = Object.keys(done).length + '/' + MISSIONS.length;
 }
 const fmt = m => m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + ' km' : Math.round(m) + ' m';
 $('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { tab = b.dataset.k; AU.tap(); ui(); } };
@@ -107,11 +118,12 @@ $('parts').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.
 // vlucht
 let R = null, obs = [], parts = [], steer = 0, state = 'build', camY = 0, t = 0;
 function launch() {
-  AU.a(); const s = spec(); R = {x: 0, y: 0, vy: 0, vx: 0, a: 0, fuel: s.f, s, hits: 0, max: 0}; obs = []; parts = []; state = 'count'; t = 0;
-  $('build').hidden = true; $('hud').hidden = false; $('gb').hidden = false; $('sl').hidden = $('sr').hidden = false;
+  AU.a(); const s = spec(); R = {x: 0, y: 0, vy: 0, vx: 0, a: 0, fuel: s.f, s, hits: 0, max: 0, stars: 0, fuels: 0, shield: s.x === 2 ? 2 : 0, boost: 0, boostLeft: s.x === 1 ? 1 : 0, clean5: false}; obs = []; parts = []; state = 'count'; t = 0;
+  $('build').hidden = true; $('hud').hidden = false; $('gb').hidden = false; $('sl').hidden = $('sr').hidden = false; $('altbar').hidden = false; $('boost').hidden = s.x !== 1; $('boost').disabled = false;
   [0, 1, 2].forEach(k => setTimeout(() => AU.t(440, .15, 'square', .07), k * 700)); setTimeout(() => { AU.t(880, .4, 'square', .08); state = 'fly'; }, 2100);
 }
 $('go').onclick = launch;
+$('boost').addEventListener('pointerdown', e => { e.preventDefault(); if (!R || !R.boostLeft || state !== 'fly') return; R.boostLeft = 0; R.boost = 2.5; $('boost').disabled = true; AU.t(200, 1, 'sawtooth', .08, 900); vib(80); });
 function steerBtn(id, v) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); steer = v; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { if (steer === v) steer = 0; })); }
 steerBtn('sl', -1); steerBtn('sr', 1);
 addEventListener('keydown', e => { if (e.key === 'ArrowLeft') steer = -1; if (e.key === 'ArrowRight') steer = 1; if (e.key === ' ' && state === 'build') launch(); });
@@ -123,21 +135,26 @@ function update(dt) {
   if (state === 'fly' || state === 'fall') {
     const s = R.s, burning = R.fuel > 0 && state === 'fly';
     if (burning) { R.fuel -= s.b * dt * 4.2; if (Math.random() < .3) AU.n(.05, .03, 200); }
-    const gGrav = 9.8 * (1 / (1 + R.y / 6.4e6) ** 2), acc = (burning ? s.t / s.m * 9.8 * 1.25 : 0) - gGrav;
+    R.boost = Math.max(0, R.boost - dt); const bm = R.boost > 0 ? 1.6 : 1;
+    const gGrav = 9.8 * (1 / (1 + R.y / 6.4e6) ** 2), acc = (burning || R.boost > 0 ? s.t / s.m * 9.8 * 1.25 * bm : 0) - gGrav;
     const drag = .0002 * air(R.y) * (4 - Math.min(3, s.s * .4)) * R.vy * Math.abs(R.vy);
     const kk = 1 + Math.max(0, R.y) / 3000; R.vy += (acc - drag / Math.max(1, s.m * .2)) * dt * kk;
     R.vx += steer * dt * 60 - R.vx * dt * (1 + s.s * .3); R.x += R.vx * dt; R.x = Math.max(-W / 2 + 30, Math.min(W / 2 - 30, R.x)); R.a = R.vx * .004 + Math.sin(t * 7) * .02 / (1 + s.s);
+    if (state === 'fall' && s.x === 4 && R.vy < -60) R.vy += (-60 - R.vy) * Math.min(1, dt * 2);
     R.y += R.vy * dt * kk; R.max = Math.max(R.max, R.y);
-    if (burning) for (let k = 0; k < 3; k++) parts.push({x: R.x + (Math.random() - .5) * 10, y: R.y, vx: (Math.random() - .5) * 40, vy: -120 - Math.random() * 80, l: .6, c: Math.random() < .5 ? '#ffd23a' : '#ff6a1a', s: 6 + Math.random() * 8, w: true});
+    if (burning || R.boost > 0) for (let k = 0; k < (R.boost > 0 ? 7 : 3); k++) parts.push({x: R.x + (Math.random() - .5) * 10, y: R.y, vx: (Math.random() - .5) * 40, vy: -120 - Math.random() * 80, l: .6, c: Math.random() < .5 ? '#ffd23a' : '#ff6a1a', s: 6 + Math.random() * 8, w: true});
     if (state === 'fly' && R.fuel <= 0 && R.vy < 0) { state = 'fall'; }
     if (R.y < 0 && state === 'fall') return land();
     if (state === 'fly' && R.vy < -1 && R.fuel <= 0) state = 'fall';
     // obstakels en brandstof
-    if (Math.random() < dt * (R.y < 8000 ? 1.4 : 1)) { const y = R.y + H * scale() * 1.2 + 50; const ay = A(R.y), kind = Math.random() < .3 ? 'fuel' : ay < 3000 ? 'bird' : ay < 30000 ? 'plane' : 'rock'; obs.push({k: kind, x: (Math.random() - .5) * (W - 60), y, vx: kind === 'plane' ? (Math.random() < .5 ? 1 : -1) * 60 : kind === 'bird' ? (Math.random() - .5) * 50 : (Math.random() - .5) * 30, hit: false}); }
-    obs.forEach(o => { o.x += o.vx * dt; if (!o.hit && Math.abs(o.x - R.x) < 30 && Math.abs((o.y - R.y) / scale() - 30) < 40) { o.hit = true; if (o.k === 'fuel') { R.fuel = Math.min(R.s.f * 1.2, R.fuel + R.s.f * .25); if (state === 'fall' && R.fuel > 0) state = 'fly'; AU.good(); } else { R.vy *= .7; R.hits++; AU.n(.25, .2, 400); vib(60); for (let k = 0; k < 12; k++) parts.push({x: o.x, y: o.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, l: .5, c: '#fff', s: 4}); } } });
+    if (Math.random() < dt * (R.y < 8000 ? 1.4 : 1)) { const y = R.y + H * scale() * 1.2 + 50; const ay = A(R.y), rr = Math.random(), kind = rr < .25 ? 'fuel' : rr < .5 ? 'star' : ay < 3000 ? 'bird' : ay < 30000 ? 'plane' : 'rock'; obs.push({k: kind, x: (Math.random() - .5) * (W - 60), y, vx: kind === 'plane' ? (Math.random() < .5 ? 1 : -1) * 60 : kind === 'bird' ? (Math.random() - .5) * 50 : (Math.random() - .5) * 30, hit: false}); }
+    obs.forEach(o => { o.x += o.vx * dt; if (R.s.x === 3 && (o.k === 'fuel' || o.k === 'star')) { const dy = (o.y - R.y) / scale() - 30; if (Math.abs(dy) < 220) o.x += (R.x - o.x) * Math.min(1, dt * 4); } if (!o.hit && Math.abs(o.x - R.x) < 30 && Math.abs((o.y - R.y) / scale() - 30) < 40) { o.hit = true; if (o.k === 'fuel') { R.fuels++; R.fuel = Math.min(R.s.f * 1.2, R.fuel + R.s.f * .25); if (state === 'fall' && R.fuel > 0) state = 'fly'; AU.good(); } else if (o.k === 'star') { R.stars++; AU.t(1320, .1, 'square', .05); AU.t(1760, .15, 'square', .05, 0, .06); for (let k = 0; k < 8; k++) parts.push({x: o.x, y: o.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, l: .5, c: '#ffd23a', s: 4}); } else if (R.shield > 0) { R.shield--; AU.t(900, .25, 'sine', .08, 300); for (let k = 0; k < 14; k++) parts.push({x: o.x, y: o.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, l: .5, c: '#22e6ff', s: 4}); } else { R.vy *= .7; R.hits++; R.shake = .4; AU.n(.25, .2, 400); vib(60); for (let k = 0; k < 12; k++) parts.push({x: o.x, y: o.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, l: .5, c: '#fff', s: 4}); } } });
     obs = obs.filter(o => o.y > R.y - H * scale() && !o.hit);
   }
   parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt * scale(); p.l -= dt; }); parts = parts.filter(p => p.l > 0);
+  if (!R.clean5 && R.hits === 0 && A(R.max) >= 5000) R.clean5 = true; R.shake = Math.max(0, (R.shake || 0) - dt);
+  $('stars').textContent = R.stars; $('fbar').style.width = Math.max(0, Math.min(100, R.fuel / R.s.f * 100)) + '%';
+  $('altdot').style.bottom = Math.min(100, Math.log10(1 + A(R.y)) / Math.log10(384001) * 100) + '%';
   const m = A(R.max); const nextL = L.find(l => l[0] > m); $('alt').textContent = fmt(A(R.y)); $('fuel').textContent = Math.max(0, Math.round(R.fuel / R.s.f * 100)) + '%';
   $('gb').textContent = nextL ? `Volgend doel: ${nextL[1]} (${fmt(nextL[0])})` : '🌕 Je bent bij de maan!';
   L.forEach(l => { if (l[0] && m >= l[0] && !R['l' + l[0]]) { R['l' + l[0]] = 1; AU.win(); flash = {t: 1.5, s: l[1]}; } });
@@ -146,13 +163,15 @@ let flash = null;
 const scale = () => R ? Math.max(1, 1 + R.y / 1500) : 1; // meters per pixel
 function land() {
   state = 'end'; const m = Math.round(A(R.max)), nb = m > best; if (nb) { best = m; S.set('best', best); }
+  const soft = R.s.x === 4, f = {m, fuels: R.fuels, stars: R.stars, clean5: R.clean5, soft}, newM = MISSIONS.filter(x => !done[x.id] && x.ok(f)); newM.forEach(x => done[x.id] = 1); S.set('missions', done);
+  const pts = Math.round((Math.log10(1 + m) * 100 + R.stars * 25 + R.fuels * 10) * (soft ? 1.5 : 1));
   const reached = L.filter(l => m >= l[0]).pop(); AU.n(.6, .3, 200);
   const unlocked = Object.values(PARTS).flat().filter(p => p.u && p.u <= m && (nb ? p.u > (S.get('prevBest', 0)) : false)); S.set('prevBest', best);
   $('mt').textContent = m >= 384000 ? 'MAANLANDING!' : m >= 100000 ? 'RUIMTEVAARDER!' : 'GELAND!';
-  $('mp').innerHTML = `Hoogste punt: <b>${fmt(m)}</b><br>${reached ? 'Bereikt: ' + reached[1] : ''}${nb ? '<br>🏆 Nieuw record!' : ''}${unlocked.length ? '<br><br>🔓 Nieuw: ' + unlocked.map(p => p.n).join(', ') : ''}`;
+  $('mp').innerHTML = `Hoogste punt: <b>${fmt(m)}</b><br>${reached ? 'Bereikt: ' + reached[1] : ''}${nb ? '<br>🏆 Nieuw record!' : ''}<br>⭐ ${R.stars} sterren · ⛽ ${R.fuels} blikken<br><b style="font-size:24px;color:var(--gold)">${pts} punten</b>${soft ? '<br>🪂 Zachte landing! x1,5' : ''}${newM.length ? '<br><br>🎯 Missie gehaald: ' + newM.map(x => x.n).join(', ') : ''}${unlocked.length ? '<br><br>🔓 Nieuw: ' + unlocked.map(p => p.n).join(', ') : ''}`;
   setTimeout(() => $('md').hidden = false, 500);
 }
-$('m1').onclick = () => { $('md').hidden = true; state = 'build'; R = null; $('build').hidden = false; $('hud').hidden = $('gb').hidden = $('sl').hidden = $('sr').hidden = true; ui(); };
+$('m1').onclick = () => { $('md').hidden = true; state = 'build'; R = null; $('build').hidden = false; $('hud').hidden = $('gb').hidden = $('sl').hidden = $('sr').hidden = $('altbar').hidden = $('boost').hidden = true; ui(); };
 // tekenen
 function sky(y) { const k = Math.min(1, y / 60000), c1 = mix([106, 200, 255], [5, 6, 26], k), c2 = mix([210, 240, 255], [20, 14, 60], Math.min(1, y / 30000)); return [c1, c2]; }
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
@@ -168,6 +187,15 @@ function rocket(x, y, s, a) {
   // romp + tanks
   const gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, shade(col, .65)); gr.addColorStop(.4, col); gr.addColorStop(1, shade(col, .55)); g.fillStyle = gr;
   g.fillRect(-w / 2, -bodyH, w, bodyH);
+  g.save(); g.beginPath(); g.rect(-w / 2, -bodyH, w, bodyH); g.clip(); const pt = sel.patroon || 0, ac = col === '#2a2a3a' ? '#ffd23a' : 'rgba(255,255,255,.55)';
+  g.fillStyle = ac; g.strokeStyle = ac;
+  if (pt === 1) for (let yy = -bodyH; yy < 0; yy += 12) g.fillRect(-w / 2, yy, w, 5);
+  if (pt === 2) for (let yy = -bodyH + 8; yy < 0; yy += 14) for (let xx = -w / 2 + 5; xx < w / 2; xx += 11) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 - 1.57, r = k % 2 ? 1.6 : 4; g.lineTo(xx + ((yy / 14) % 2 ? 4 : 0) + Math.cos(a) * r, yy + Math.sin(a) * r); } g.fill(); }
+  if (pt === 3) { g.fillStyle = '#ff8a2a'; g.beginPath(); g.moveTo(-w / 2, 0); for (let k = 0; k <= 4; k++) { g.lineTo(-w / 2 + k * w / 4 - w / 8, -22 - (k % 2) * 14); g.lineTo(-w / 2 + k * w / 4, -8); } g.lineTo(w / 2, 0); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(-w / 2, 0); for (let k = 0; k <= 4; k++) { g.lineTo(-w / 2 + k * w / 4 - w / 8, -12 - (k % 2) * 8); g.lineTo(-w / 2 + k * w / 4, -4); } g.lineTo(w / 2, 0); g.fill(); }
+  if (pt === 4) for (let yy = -bodyH; yy < 0; yy += 10) for (let xx = -w / 2; xx < w / 2; xx += 10) if (((yy / 10 | 0) + (xx / 10 | 0)) % 2) g.fillRect(xx, yy, 10, 10);
+  if (pt === 5) { g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(2, -bodyH + 6); g.lineTo(-8, -bodyH / 2); g.lineTo(0, -bodyH / 2); g.lineTo(-4, -6); g.lineTo(9, -bodyH / 2 - 4); g.lineTo(1, -bodyH / 2 - 4); g.closePath(); g.fill(); }
+  g.restore();
+  if (sel.extra === 1) { g.fillStyle = '#8a8a9a'; [-1, 1].forEach(d => { g.fillRect(d * (w / 2 + 3) - 4, -bodyH * .55, 8, bodyH * .5); g.fillStyle = '#ff8a2a'; g.fillRect(d * (w / 2 + 3) - 4, -bodyH * .55, 8, 4); g.fillStyle = '#8a8a9a'; }); }
   g.strokeStyle = 'rgba(0,0,0,.25)'; for (let i = 1; i < k + 1; i++) { g.beginPath(); g.moveTo(-w / 2, -i * 22 - 4); g.lineTo(w / 2, -i * 22 - 4); g.stroke(); }
   g.fillStyle = '#9ad8ff'; g.strokeStyle = '#334'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -bodyH + 14, 6, 0, 7); g.fill(); g.stroke();
   // neus
@@ -190,9 +218,12 @@ function draw() {
   // obstakels
   obs.forEach(o => { const sy = baseY - (o.y - yi) / sc, sx = cx + o.x; g.save(); g.translate(sx, sy); g.font = '30px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (o.k === 'fuel') { g.fillStyle = '#3ee88a'; g.shadowColor = '#3ee88a'; g.shadowBlur = 14; g.fillRect(-11, -15, 22, 30); g.shadowBlur = 0; g.fillStyle = '#063'; g.font = '700 14px sans-serif'; g.fillText('F', 0, 1); }
+    else if (o.k === 'star') { g.rotate(t * 2); g.fillStyle = '#ffd23a'; g.shadowColor = '#ffd23a'; g.shadowBlur = 16; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 - 1.57, r = k % 2 ? 7 : 16; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.shadowBlur = 0; }
     else g.fillText(o.k === 'bird' ? '🐦' : o.k === 'plane' ? '✈️' : '☄️', 0, 0); g.restore(); });
   parts.forEach(p => { const sy = baseY - (p.y - yi) / sc; g.globalAlpha = Math.max(0, p.l * 1.6); g.fillStyle = p.c; g.beginPath(); g.arc(cx + p.x, sy, p.s * (p.w ? (1.2 - p.l) : 1), 0, 7); g.fill(); }); g.globalAlpha = 1;
-  if (R) rocket(cx + R.x, baseY, R.s, R.a); else rocket(cx, H * .3 + 60 + Math.sin(t * 2) * 4, spec(), 0);
+  const shk = R && R.shake > 0 ? (Math.random() - .5) * 12 * R.shake : 0;
+  if (R && state === 'fall' && R.s.x === 4 && R.vy < 0) { const px = cx + R.x, py = baseY - 140; g.fillStyle = '#ff4a6a'; g.beginPath(); g.arc(px, py, 46, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; [-1, 0, 1].forEach(k => { g.beginPath(); g.moveTo(px + k * 30 - 8, py); g.lineTo(px + k * 30 + 8, py); g.lineTo(px + k * 15, py - 40); g.fill(); }); g.strokeStyle = '#eee'; g.lineWidth = 1.5; [-44, -15, 15, 44].forEach(dx => { g.beginPath(); g.moveTo(px + dx, py); g.lineTo(px, baseY - 90); g.stroke(); }); }
+  if (R) { rocket(cx + R.x + shk, baseY, R.s, R.a); if (R.shield > 0) { g.strokeStyle = `rgba(34,230,255,${.5 + .3 * Math.sin(t * 8)})`; g.lineWidth = 3; g.beginPath(); g.arc(cx + R.x, baseY - 50, 62, 0, 7); g.stroke(); } } else rocket(cx, H * .3 + 60 + Math.sin(t * 2) * 4, spec(), 0);
   if (state === 'count') { const n = 3 - Math.floor(t / .7); if (n > 0) { g.font = "400 90px 'Russo One',sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(n, cx, H * .35); } }
   if (flash && flash.t > 0) { flash.t -= 1 / 60; g.globalAlpha = Math.min(1, flash.t); g.font = "400 34px 'Russo One',sans-serif"; g.textAlign = 'center'; g.fillStyle = '#ffd23a'; g.fillText(flash.s, cx, H * .25); g.globalAlpha = 1; }
 }

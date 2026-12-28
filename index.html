@@ -197,6 +197,7 @@ const GAMES=[
   {c:'maken',d:'pizzeria',n:'Pizza Turbo',t:'Beleg, bak en serveer pizza\'s'},
   {c:'maken',d:'monstermaker',n:'Monstermaker',t:'Bouw je eigen gekke monster'},
   {c:'maken',d:'tekenstudio',n:'Tekenstudio',t:'Neon tekenen met spiegelmagie'},
+  {c:'maken',d:'muziekstudio',n:'Muziekstudio',t:'Piano, drums en je eigen beat'},
   {c:'maken',d:'kapsalon',n:'Kapsalon Knip & Gek',t:'De gekste kapsels knippen en verven'},
   {c:'lezen',d:'ballon',n:'Letterballonnen',t:'Hoor de letter en knal de ballon'},
   {c:'lezen',d:'woordbouwer',n:'Woordbouwer',t:'Bouw het woord met klankblokjes'},
@@ -244,8 +245,8 @@ function mine(){
   };
   if(!window.Opslag)return extra();
   Opslag.list().then(items=>{
-    const link={tekening:'tekenstudio/index.html#open=',monster:'monstermaker/index.html#open=',kapsel:'kapsalon/index.html#open=',pizza:'pizzeria/index.html'};
-    items.slice(0,12).forEach(it=>{const h=(link[it.soort]||'#')+(link[it.soort]&&link[it.soort].endsWith('=')?encodeURIComponent(it.id):'');add(h,it.img,esc(it.naam||({tekening:'Tekening',monster:'Monster',kapsel:'Kapsel'})[it.soort]||'Gemaakt'),'db:'+it.id)});
+    const link={tekening:'tekenstudio/index.html#open=',monster:'monstermaker/index.html#open=',kapsel:'kapsalon/index.html#open=',liedje:'muziekstudio/index.html#open=',pizza:'pizzeria/index.html'};
+    items.slice(0,12).forEach(it=>{const h=(link[it.soort]||'#')+(link[it.soort]&&link[it.soort].endsWith('=')?encodeURIComponent(it.id):'');add(h,it.img,esc(it.naam||({tekening:'Tekening',monster:'Monster',kapsel:'Kapsel',liedje:'Liedje'})[it.soort]||'Gemaakt'),'db:'+it.id)});
     extra();
   }).catch(extra);
 }

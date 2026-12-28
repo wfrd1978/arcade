@@ -43,6 +43,19 @@ h1{font:400 clamp(38px,12vw,60px)/1 'Russo One',sans-serif;text-align:center;mar
 .stats{display:flex;justify-content:center;gap:22px;margin:14px 0}
 .stats div{text-align:center;color:var(--muted);font-weight:600}
 .stats b{display:block;font:400 26px 'Russo One',sans-serif;color:var(--gold)}
+#ctl{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+#ctl .grp{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+#ctl .tricks{flex-direction:column}
+.cb{border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(20,8,30,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;display:grid;place-items:center;font:400 12px 'Russo One',sans-serif;letter-spacing:1px;touch-action:none;transition:transform .08s,opacity .2s,box-shadow .2s}
+.cb i{font-style:normal;font-size:30px;line-height:1;display:block}
+.cb.jump{width:96px;height:96px;border-color:var(--acc);box-shadow:0 0 18px rgba(255,122,26,.5)}
+.cb.jump i{font-size:38px}
+.cb.slide{width:72px;height:72px}
+.cb.tr{width:74px;height:74px;border-radius:22px;opacity:.45}
+.cb.tr.live{opacity:1;box-shadow:0 0 16px var(--c);border-color:var(--c)}
+.cb.tr.done{background:var(--c)}
+.cb:active{transform:scale(.9)}
+#combo{position:fixed;left:0;right:0;top:44%;text-align:center;z-index:4;pointer-events:none;font:400 22px 'Russo One',sans-serif;color:var(--gold);text-shadow:0 0 12px #000;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -50,17 +63,22 @@ h1{font:400 clamp(38px,12vw,60px)/1 'Russo One',sans-serif;text-align:center;mar
 <button id="pauseBtn" hidden aria-label="Pauze">II</button>
 <div class="hud" id="hud" hidden><div><small>METER</small><b id="dist">0</b></div><div class="r"><small>SCORE</small><b id="score">0</b><div id="lives">❤️❤️❤️</div></div></div>
 <div class="pop" id="pop"></div>
-<div class="hint" id="hint" hidden>Tik = springen · veeg omlaag = glijden · in de lucht nog eens tikken = salto</div>
+<div class="hint" id="hint" hidden style="bottom:calc(env(safe-area-inset-bottom) + 130px)">Spring en doe trucs in de lucht!</div>
+<div id="combo"></div>
+<div id="ctl" hidden>
+  <div class="grp"><button class="cb jump" id="bJump"><i>⬆</i>SPRING</button><button class="cb slide" id="bSlide"><i>⬇</i>GLIJ</button></div>
+  <div class="grp tricks"><button class="cb tr" id="tFlip" style="--c:#ff3ab4"><i>🔄</i>SALTO</button><button class="cb tr" id="tSpin" style="--c:#3ad7ff"><i>🌀</i>DRAAI</button><button class="cb tr" id="tStar" style="--c:#ffc23a"><i>⭐</i>STER</button></div>
+</div>
 <div class="screen" id="sMenu"><div class="card">
   <div class="logo"><b>DAKRENNER</b><small>FREERUN BOVEN DE STAD</small></div>
   <div class="best" id="bestTxt"></div>
   <button class="big" id="play">RENNEN!</button>
   <div class="row"><button class="ghost" id="soundBtn"></button><button class="ghost" id="gfxBtn"></button></div>
-  <div class="help">Je rent vanzelf. Tik om te springen, houd je vinger vast voor een verre sprong. Tik in de lucht nog een keer voor een salto. Veeg omlaag om onder buizen door te glijden. Kom je net te laag uit bij een hoger dak, dan klim je er vanzelf op. Spring vlak voor de rand voor een PERFECTE SPRONG en extra snelheid.</div>
+  <div class="help">Je rent vanzelf. Druk op SPRING (vasthouden = verder). In de lucht kun je trucs doen met SALTO, DRAAI en STER. Meer trucs in één sprong = combo! Maak een truc wel af voor je landt. Met GLIJ ga je onder buizen door. Kom je net te laag uit bij een hoger dak, dan klim je er vanzelf op. Spring vlak voor de rand voor een PERFECTE SPRONG en extra snelheid.</div>
 </div></div>
 <div class="screen mid" id="sEnd" hidden><div class="card">
   <h1 id="endTitle">GEVALLEN!</h1>
-  <div class="stats"><div><b id="eDist"></b>meter</div><div><b id="eScore"></b>score</div><div><b id="eFlips"></b>salto's</div></div>
+  <div class="stats"><div><b id="eDist"></b>meter</div><div><b id="eScore"></b>score</div><div><b id="eFlips"></b>trucs</div></div>
   <div class="best" id="eRec"></div>
   <button class="big" id="again">NOG EEN RUN</button>
   <div class="row"><button class="ghost" id="toMenu">Menu</button></div>
@@ -181,6 +199,22 @@ let touch = null;
 $('c').addEventListener('pointerdown', e => { if (state !== 'play') return; audio(); touch = {y: e.clientY, x: e.clientX, t: performance.now(), used: false}; P.hold = true; });
 $('c').addEventListener('pointermove', e => { if (!touch || touch.used) return; if (e.clientY - touch.y > 40) { touch.used = true; slide(); } });
 const up = () => { if (touch && !touch.used) jump(); touch = null; P.hold = false; };
+const hold = (id, down, upf) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (state !== 'play') return; audio(); down(); }); if (upf) { b.addEventListener('pointerup', upf); b.addEventListener('pointercancel', upf); b.addEventListener('pointerleave', upf); } };
+hold('bJump', () => { P.hold = true; jump(); }, () => P.hold = false);
+hold('bSlide', () => slide());
+hold('tFlip', () => trick('flip')); hold('tSpin', () => trick('spin')); hold('tStar', () => trick('star'));
+const TR = {flip: {n: 'SALTO', pts: 150, dur: Math.PI * 2}, spin: {n: 'DRAAI', pts: 120, dur: Math.PI * 2}, star: {n: 'STER', pts: 80, dur: 0.35}};
+function trick(k) {
+  if (state !== 'play' || P.ground || P.climb > 0 || P.trick || R.dead) return;
+  P.vy = Math.max(P.vy, P.boosted ? 4.5 : 6.5); P.boosted = true;
+  P.trick = {k, a: 0}; sfx.flip();
+  if (k === 'flip') { P.flipping = true; P.flip = 0; }
+}
+function trickUI() {
+  const live = state === 'play' && !P.ground && P.climb <= 0 && !P.trick;
+  ['tFlip', 'tSpin', 'tStar'].forEach((id, i) => { const b = $(id), k = ['flip', 'spin', 'star'][i]; b.classList.toggle('live', live); b.classList.toggle('done', !!(P.trick && P.trick.k === k)); });
+  $('combo').textContent = P.combo && P.combo.length ? P.combo.map(k => TR[k].n).join(' + ') + (P.combo.length > 1 ? '  x' + P.combo.length : '') : '';
+}
 $('c').addEventListener('pointerup', up); $('c').addEventListener('pointercancel', () => { touch = null; P.hold = false; });
 addEventListener('keydown', e => { if (state !== 'play') { return; } if ([' ', 'ArrowUp', 'w'].includes(e.key) && !e.repeat) { P.hold = true; jump(); } if (['ArrowDown', 's'].includes(e.key)) slide(); if (e.key === 'Escape') pause(); });
 addEventListener('keyup', e => { if ([' ', 'ArrowUp', 'w'].includes(e.key)) P.hold = false; });
@@ -188,9 +222,18 @@ function roofAt(x) { return roofs.find(r => x >= r.x0 - .25 && x <= r.x1 + .25);
 function jump() {
   if (P.climb > 0 || state !== 'play') return;
   if (P.ground || P.coyote > 0) {
-    P.vy = 11.5; P.ground = false; P.coyote = 0; P.jumps = 1; P.slide = 0; sfx.jump();
+    P.vy = 11.5; P.ground = false; P.coyote = 0; P.jumps = 1; P.slide = 0; P.boosted = false; P.combo = []; sfx.jump();
     const r = roofAt(P.x); if (r && r.x1 - P.x < 1.6 && r.x1 - P.x > 0) { R.speed = Math.min(R.max + 2, R.speed + 1.2); R.score += 50; pop('PERFECTE SPRONG', '+50'); sfx.perfect(); }
-  } else if (P.jumps === 1 && !P.flipping) { P.vy = Math.max(P.vy, 8); P.jumps = 2; P.flipping = true; P.flip = 0; sfx.flip(); }
+  } else if (P.jumps === 1 && !P.trick) { P.vy = Math.max(P.vy, 8); P.jumps = 2; sfx.jump(); }
+}
+function land() {
+  if (P.trick && P.trick.k !== 'star') { P.trick = null; P.flipping = false; P.flip = 0; P.spin = 0; P.combo = []; pop('OEPS!', 'Truc niet af'); hurt(); return; }
+  P.trick = null; P.star = 0; P.flipping = false;
+  const c = P.combo || []; P.combo = [];
+  if (!c.length) return;
+  const pts = c.reduce((a, k) => a + TR[k].pts, 0) * c.length;
+  R.score += pts; R.flips += c.length;
+  pop(c.length > 1 ? 'COMBO x' + c.length + '!' : TR[c[0]].n + '!', '+' + pts); sfx.perfect();
 }
 function slide() { if (P.ground && P.climb <= 0) { P.slide = .75; noise(.4, .12, 1200); } else if (!P.ground) P.vy = Math.min(P.vy, -14); }
 let popT = 0;
@@ -200,9 +243,9 @@ function pop(a, b) { $('pop').innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>
 function start() {
   audio(); roofs.forEach(r => world.remove(r.g)); obst.forEach(o => world.remove(o.m)); coins.forEach(c => world.remove(c.m)); roofs = []; obst = []; coins = [];
   addRoof(-20, 50, 0); lastX = 30;
-  Object.assign(P, {x: 0, y: 0, vy: 0, ground: true, slide: 0, flip: 0, flipping: false, jumps: 0, climb: 0, stun: 0, inv: 0, coyote: 0});
+  Object.assign(P, {x: 0, y: 0, vy: 0, ground: true, slide: 0, flip: 0, flipping: false, jumps: 0, climb: 0, stun: 0, inv: 0, coyote: 0, trick: null, combo: [], spin: 0, star: 0, boosted: false});
   R = {dist: 0, score: 0, coins: 0, flips: 0, lives: 3, speed: 9, max: 17, t: 0, dead: false};
-  genUntil(160); state = 'play'; show(null); $('hud').hidden = false; $('pauseBtn').hidden = false; $('hint').hidden = false; setTimeout(() => $('hint').hidden = true, 5000);
+  genUntil(160); state = 'play'; show(null); $('hud').hidden = false; $('pauseBtn').hidden = false; $('ctl').hidden = false; $('hint').hidden = false; setTimeout(() => $('hint').hidden = true, 5000);
   drawLives(); musicOn = true; seqS = 0;
 }
 function drawLives() { $('lives').textContent = '❤️'.repeat(R.lives) + '🖤'.repeat(3 - R.lives); }
@@ -213,7 +256,7 @@ function hurt() {
 }
 function die(t) { if (R.dead) return; R.dead = true; musicOn = false; sfx.fall(); setTimeout(() => end(t), 1200); }
 function end(t) {
-  state = 'end'; $('hud').hidden = true; $('pauseBtn').hidden = true;
+  state = 'end'; $('hud').hidden = true; $('pauseBtn').hidden = true; $('ctl').hidden = true; $('combo').textContent = '';
   const sc = R.score + Math.floor(R.dist), best = store.get('best', 0), rec = sc > best; if (rec) store.set('best', sc);
   $('endTitle').textContent = t; $('eDist').textContent = Math.floor(R.dist); $('eScore').textContent = sc; $('eFlips').textContent = R.flips;
   $('eRec').textContent = rec ? 'NIEUW RECORD!' : 'Record: ' + best; show('sEnd');
@@ -230,16 +273,23 @@ function step(dt) {
   else {
     const g = P.hold && P.vy > 0 ? 20 : 32; P.vy -= g * dt; const prevY = P.y; P.y += P.vy * dt;
     const r = roofAt(P.x);
-    if (r && P.y <= r.top && prevY >= r.top - .25) { if (!P.ground) { sfx.land(); if (P.flipping) { // landing tijdens salto
-          if (P.flip > Math.PI * 1.5) { R.flips++; R.score += 150; pop('SALTO!', '+150'); } else { hurt(); } P.flipping = false; } }
+    if (r && P.y <= r.top && prevY >= r.top - .25) { if (!P.ground) { sfx.land(); land(); }
       P.y = r.top; P.vy = 0; P.ground = true; P.jumps = 0; }
-    else if (P.ground && !r) { P.ground = false; P.coyote = .1; }
+    else if (P.ground && !r) { P.ground = false; P.coyote = .1; P.boosted = false; P.combo = []; }
     // tegen een hoger dak aan
     const next = roofs.find(q => q.x0 > prevX - .1 && q.x0 <= P.x + .3);
-    if (next && P.y < next.top - .05) { if (next.top - P.y < 1.6) { P.climb = .35; P.climbTo = next.top; P.x = next.x0 + .1; P.flipping = false; R.score += 20; pop('KLIMMEN', '+20'); sfx.land(); } else { P.x = next.x0 - .3; R.speed = 0; die('TEGEN DE MUUR'); } }
+    if (next && P.y < next.top - .05) { if (next.top - P.y < 1.6) { P.climb = .35; P.climbTo = next.top; P.x = next.x0 + .1; P.flipping = false; P.trick = null; P.combo = []; P.spin = 0; P.star = 0; R.score += 20; pop('KLIMMEN', '+20'); sfx.land(); } else { P.x = next.x0 - .3; R.speed = 0; die('TEGEN DE MUUR'); } }
     if (P.y < -40) die('IN DE DIEPTE');
   }
-  if (P.flipping) P.flip += dt * 11;
+  if (P.trick) {
+    const t = P.trick, d = TR[t.k];
+    t.a += dt * (t.k === 'star' ? 1 : 14);
+    if (t.k === 'flip') P.flip = Math.min(t.a, d.dur);
+    if (t.k === 'spin') P.spin = Math.min(t.a, d.dur);
+    if (t.k === 'star') P.star = Math.sin(Math.min(1, t.a / d.dur) * Math.PI);
+    if (t.a >= d.dur) { P.combo.push(t.k); P.trick = null; P.flipping = false; P.flip = 0; P.spin = 0; P.star = 0; sfx.coin(); }
+  }
+  trickUI();
   // obstakels
   for (const o of obst) {
     if (o.hit || Math.abs(P.x - o.x) > o.w + .25) continue;
@@ -262,7 +312,9 @@ function animate(dt) {
   else { P.run += dt * sp * 1.05; const s = Math.sin(P.run); u.legs[0].rotation.x = s * 1.0; u.legs[1].rotation.x = -s * 1.0; u.arms[0].rotation.x = -s * .9; u.arms[1].rotation.x = s * .9; u.b.rotation.x = .18; }
   u.b.position.y = P.ground && P.slide <= 0 && P.climb <= 0 ? Math.abs(Math.sin(P.run)) * .08 : P.slide > 0 ? -.7 : 0;
   // salto rond het heupmidden
-  u.root.rotation.x = P.flipping ? -P.flip : 0; u.root.position.y = P.flipping ? .95 - Math.cos(P.flip) * .95 : 0; u.root.position.z = P.flipping ? -Math.sin(P.flip) * .95 * 0 : 0;
+  u.root.rotation.x = P.flipping ? -P.flip : 0; u.root.rotation.y = P.spin || 0; u.root.position.y = P.flipping ? .95 - Math.cos(P.flip) * .95 : 0; u.root.position.z = P.flipping ? -Math.sin(P.flip) * .95 * 0 : 0;
+  if (P.star > 0) { const k = P.star; u.arms[0].rotation.z = -2.2 * k; u.arms[1].rotation.z = 2.2 * k; u.arms.forEach(a => a.rotation.x *= 1 - k); u.legs[0].rotation.z = -.6 * k; u.legs[1].rotation.z = .6 * k; u.legs.forEach(l => l.rotation.x *= 1 - k); }
+  else { u.arms.forEach(a => a.rotation.z = 0); u.legs.forEach(l => l.rotation.z = 0); }
   runner.visible = !(P.inv > 0 && Math.floor(P.inv * 12) % 2 === 0) || (R && R.dead);
   Figure.update(runner, dt, {air: !P.ground, run: P.ground ? 1 : 0, lean: .15, crouch: P.slide > 0 ? 1 : 0, ground: P.y});
 }
@@ -297,7 +349,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 $('play').onclick = () => { fpsCheck = {t: 0, n: 0, done: !gfxHigh}; start(); };
 $('soundBtn').onclick = () => { sound = !sound; store.set('sound', sound); audio(); if (master) master.gain.value = sound ? .8 : 0; menu(); };
 $('gfxBtn').onclick = () => { gfxHigh = !gfxHigh; store.set('gfx', gfxHigh); setupGfx(); menu(); };
-function menu() {
+function menu() { $('ctl').hidden = true;
   state = 'menu'; musicOn = false; R = null; $('hud').hidden = true; $('pauseBtn').hidden = true; $('hint').hidden = true;
   roofs.forEach(r => world.remove(r.g)); obst.forEach(o => world.remove(o.m)); coins.forEach(c => world.remove(c.m)); roofs = []; obst = []; coins = []; P.x = 0; P.y = 0; P.vy = 0;
   $('bestTxt').textContent = store.get('best', 0) ? 'Record: ' + store.get('best', 0) : '';

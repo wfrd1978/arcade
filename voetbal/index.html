@@ -447,7 +447,7 @@ function setupShot() {
   pose(kicker, 0, 0);
   // Keeper
   Object.assign(S.kp, {x: sx * 0.12, tx: sx * 0.12, y: 0, ty: 0, dive: 0, react: 0, dir: 0});
-  keeper.position.set(S.kp.x, 0, -0.4); keeper.rotation.set(0, 0, 0); keeper.userData.b.rotation.set(0, 0, 0);
+  keeper.position.set(S.kp.x, 0, -0.4); S.kp.vx = 0; S.kp.dt0 = 0; keeper.rotation.set(0, 0, 0); keeper.userData.b.rotation.set(0, 0, 0);
   // Muur
   wall.forEach(w => scene.remove(w)); wall.length = 0;
   if (L.wall) {
@@ -595,7 +595,7 @@ function resolve(kind) {
     sfx.ooh();
   }
   renderBalls();
-  setTimeout(nextShot, goal ? 2600 : 1900);
+  setTimeout(nextShot, goal ? 1900 : 1300);
 }
 function nextShot() {
   if (S.state !== 'play') return;
@@ -718,8 +718,10 @@ function loop(nowT) {
               resolve('goal');
               break;
             }
+            // Over de doellijn maar niet in het doel: meteen mis.
+            resolve('miss'); break;
           }
-          if (S.bp.z < -3 || S.flightT > 3.5 || Math.abs(S.bp.x) > 40) { resolve('miss'); break; }
+          if (S.bp.z < -1 || S.flightT > 2.2 || Math.abs(S.bp.x) > 40) { resolve('miss'); break; }
         }
       } else {
         // Na redding, paal of muur: bal rolt nog wat door.
@@ -727,7 +729,7 @@ function loop(nowT) {
         if (S.bp.y < 0.11) { S.bp.y = 0.11; S.bv.y = Math.abs(S.bv.y) * 0.4; S.bv.multiplyScalar(0.96); }
       }
       // Slow motion vlak voor het doel.
-      S.slow = S.phase === 'flight' && S.bp.z < 5 && S.bp.z > -0.5 && Math.abs(S.bp.x) < HW + 2 ? 0.35 : 1;
+      S.slow = S.phase === 'flight' && S.bp.z < 3 && S.bp.z > 0 && Math.abs(S.bp.x) < HW + 1 ? 0.6 : 1;
       ball.position.copy(S.bp);
       ball.userData.mesh.rotation.x -= S.bv.z * dt * 6; ball.userData.mesh.rotation.z += S.curve * dt * 2;
       if (S.phase === 'flight' && Math.random() < 0.9) { const g = glow(Math.abs(S.curve) > 4 ? C.pink : C.cyan, 0.45, 0.7); g.position.copy(S.bp); particle(g, new THREE.Vector3(), 0.35, 0); }
@@ -735,18 +737,42 @@ function loop(nowT) {
       if (S.phase === 'flight' || S.outcome === 'save') {
         if (S.flightT > S.kp.react) {
           const d = S.kp.tx - keeper.position.x;
-          const move = Math.sign(d) * Math.min(Math.abs(d), S.kp.speed * dt);
-          keeper.position.x += move;
-          if (!S.kp.dive && Math.abs(d) > 0.9) { S.kp.dive = 1; S.kp.dir = Math.sign(d); }
-          if (S.kp.dive) { S.kp.y += (Math.min(S.kp.ty, 1.6) - S.kp.y) * Math.min(1, dt * 7); keeper.userData.b.rotation.z += (-S.kp.dir * 1.25 - keeper.userData.b.rotation.z) * Math.min(1, dt * 9); keeper.userData.arms.forEach(a => a.rotation.z = -S.kp.dir * 2.6); }
-          else { S.kp.y += (Math.max(0, S.kp.ty - 1.6) * 0.8 - S.kp.y) * Math.min(1, dt * 6); keeper.userData.arms.forEach((a, i) => a.rotation.z = (i ? -1 : 1) * 2.4); }
+          // Veer: versnellen en afremmen in plaats van schokkerig schuiven.
+          S.kp.vx = (S.kp.vx || 0) + (d * 26 - (S.kp.vx || 0) * 7) * dt;
+          S.kp.vx = Math.max(-S.kp.speed, Math.min(S.kp.speed, S.kp.vx));
+          keeper.position.x += S.kp.vx * dt;
+          if (!S.kp.dive && Math.abs(d) > 0.9) { S.kp.dive = 1; S.kp.dir = Math.sign(d); S.kp.dt0 = 0; }
+          const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
+          const arms = keeper.userData.arms;
+          if (S.kp.dive) {
+            S.kp.dt0 += dt;
+            // Duik als boog: eerst omhoog, dan zakken richting bal.
+            const arc = Math.sin(Math.min(1, S.kp.dt0 / 0.55) * Math.PI) * 0.45;
+            S.kp.y = lerp(S.kp.y, Math.min(S.kp.ty * 0.75, 1.3) + arc, 6);
+            keeper.userData.b.rotation.z = lerp(keeper.userData.b.rotation.z, -S.kp.dir * 1.15, 6);
+            arms.forEach((a, i) => { a.rotation.z = lerp(a.rotation.z, -S.kp.dir * 2.7 + (i ? -0.15 : 0.15), 10); a.rotation.x = lerp(a.rotation.x, -0.25, 8); });
+            keeper.userData.legs.forEach((l, i) => l.rotation.x = lerp(l.rotation.x, i ? 0.35 : -0.2, 6));
+          } else {
+            S.kp.y = lerp(S.kp.y, Math.max(0, S.kp.ty - 1.6) * 0.8, 6);
+            arms.forEach((a, i) => { a.rotation.z = lerp(a.rotation.z, (i ? -1 : 1) * 2.3, 10); a.rotation.x = lerp(a.rotation.x, -0.3, 8); });
+          }
           keeper.position.y = S.kp.y;
         }
       }
       wall.forEach(w => { if (w.userData.jump > 0) { w.userData.jump += dt; const k = Math.min(1, w.userData.jump / 0.55); w.position.y = Math.sin(k * Math.PI) * 0.3; } });
     }
     // Keeper wiebelt licht tijdens het mikken.
-    if (S.phase === 'aim') { keeper.position.x = S.kp.x + Math.sin(S.t * 2.2) * 0.35; pose(keeper, S.t * 5, 0); keeper.userData.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 0.7); pose(kicker, 0, 0); }
+    if (S.phase === 'aim') {
+      // Keeper staat klaar: zijpasjes, licht verend, armen wijd en meebewegend.
+      const sx = S.kp.x + Math.sin(S.t * 1.6) * 0.4 + Math.sin(S.t * 3.7) * 0.08;
+      keeper.position.x += (sx - keeper.position.x) * Math.min(1, dt * 5);
+      keeper.position.y = Math.abs(Math.sin(S.t * 3.2)) * 0.03;
+      pose(keeper, S.t * 3.2, 0);
+      keeper.userData.arms.forEach((a, i) => { const tz = (i ? 1 : -1) * (0.75 + Math.sin(S.t * 3.2 + i) * 0.12); a.rotation.z += (tz - a.rotation.z) * Math.min(1, dt * 6); });
+      keeper.userData.b.rotation.z += (0 - keeper.userData.b.rotation.z) * Math.min(1, dt * 6);
+      pose(kicker, 0, 0);
+    }
+
   } else if (S.state === 'menu') {
     keeper.position.x = Math.sin(S.t * 1.3) * 1.5;
   }
@@ -792,6 +818,7 @@ function loop(nowT) {
   }
 
   { const airK = keeper.position.y > 0.05; Figure.update(keeper, rdt, {air: airK, crouch: airK ? 0 : 0.35, armsBend: airK ? 0.1 : 0.6, lean: airK ? 0 : 0.25});
+    if (keeper.userData.head) keeper.userData.head.rotation.y = Math.max(-0.9, Math.min(0.9, Math.atan2(ball.position.x - keeper.position.x, Math.max(1, ball.position.z + 0.4)) * 0.8));
     Figure.update(kicker, rdt, {run: 1, lean: 0.1});
     if (typeof wall !== 'undefined') wall.forEach(w => Figure.update(w, rdt, {armsBend: 1.6, air: w.position.y > 0.05})); }
   if (composer) composer.render(); else renderer.render(scene, camera);
