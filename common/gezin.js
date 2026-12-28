@@ -96,4 +96,4 @@ html,body{touch-action:manipulation}\ninput,textarea,select{font-size:16px}
 }
 
 // Offline-versie: registreer de service worker ook als iemand direct een spel opent.
-try { const src = document.currentScript && document.currentScript.src; if (src && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register(new URL('../sw.js', src)).catch(() => {}); } catch (e) {}
+try { const src = document.currentScript && document.currentScript.src; if (src && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register(new URL('../sw.js', src)).then(r => r.update && r.update()).catch(() => {}); } catch (e) {}
