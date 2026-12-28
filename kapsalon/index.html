@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kapsalon Knip &amp; Gek</title>
+<meta name="claude:search" content="Een creatief kappersspel: kies een klant en maak de gekste kapsels. Knippen met de schaar, haar laten groeien, föhnen, kammen, gel voor stekels, verven in neonkleuren en versieren met strikken, brillen en kronen. Daarna maak je een foto van je klant.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#fff4fb;--muted:#f0c8e8;--acc:#ff5aa8;--gold:#ffc23a;--glass:rgba(40,10,40,.75)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#1a0820;color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none}
+body{background:radial-gradient(70% 45% at 50% 30%,#6a2a6a,transparent 70%),linear-gradient(180deg,#2a0e30,#12061a)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,90,168,.45)}
+#salon{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 58px) 8px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;gap:8px;max-width:620px;margin:0 auto}
+.mirror{position:relative;flex:1;border-radius:30px;border:6px solid #e8c070;box-shadow:0 0 0 3px #6a4a20,0 0 40px rgba(255,194,58,.25),inset 0 0 60px rgba(255,255,255,.08);background:radial-gradient(circle at 50% 40%,#4a3a6a,#1e1430);overflow:hidden}
+.mirror::before{content:'';position:absolute;left:-20%;top:-30%;width:60%;height:160%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);transform:rotate(20deg);pointer-events:none;z-index:2}
+.bulbs{position:absolute;inset:-2px;pointer-events:none;z-index:3}
+.bulbs i{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff6d0;box-shadow:0 0 12px 3px #ffd06a}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tool{border:2px solid rgba(255,255,255,.15);background:var(--glass);border-radius:16px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;line-height:1}
+.tool small{font:700 11px 'Chakra Petch';margin-top:4px;color:var(--muted)}
+.tool[aria-pressed=true]{border-color:var(--acc);background:linear-gradient(180deg,rgba(255,90,168,.35),rgba(255,90,168,.12));box-shadow:0 0 16px rgba(255,90,168,.5)}
+.sub{display:flex;gap:8px;overflow-x:auto;padding:2px;min-height:52px;align-items:center;scrollbar-width:none}
+.sub::-webkit-scrollbar{display:none}
+.sw{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.3)}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 12px #fff}
+.st{flex:none;width:52px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:var(--glass);font-size:26px}
+.row{display:flex;gap:8px}
+.row button{flex:1;border:0;border-radius:16px;min-height:52px;font:400 18px 'Russo One',sans-serif}
+#undo{background:#3a1a3a;color:#f0c8e8}#photo{background:linear-gradient(90deg,#ff5aa8,#ffc23a);color:#2a0a10}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .5s}
+.screen{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 66px) 16px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,6,26,.92)}
+.card{width:min(460px,100%);text-align:center}
+.logo b{display:block;font:400 clamp(44px,13vw,70px)/.95 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px var(--acc),0 0 50px var(--acc)}
+.logo small{display:block;font:700 13px 'Chakra Petch';letter-spacing:6px;color:var(--gold);margin:10px 0 16px}
+.clients{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.clients button{border:2px solid rgba(255,255,255,.18);background:var(--glass);border-radius:20px;padding:10px;font-weight:700}
+.clients canvas{width:100%;aspect-ratio:1}
+.polaroid{background:#fff;padding:12px 12px 40px;border-radius:6px;transform:rotate(-3deg);box-shadow:0 20px 50px rgba(0,0,0,.6);margin:0 auto 16px;width:min(320px,85vw);animation:pol .6s cubic-bezier(.3,1.4,.5,1)}
+.polaroid img{width:100%;display:block;border-radius:2px}
+.polaroid p{color:#2a1a2a;font:400 20px 'Russo One',sans-serif;margin:10px 0 0}
+@keyframes pol{from{transform:rotate(-20deg) scale(.4);opacity:0}}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:400 22px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--acc),var(--gold));color:#2a0a10;min-height:58px;margin-top:10px}
+.ghost{border:1px solid rgba(255,255,255,.3);background:var(--glass);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;margin-top:10px}
+#react{font-size:18px;color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<div id="salon" hidden>
+  <div class="mirror" id="mirror"><canvas id="cv"></canvas><div class="bulbs" id="bulbs"></div></div>
+  <div class="sub" id="sub"></div>
+  <div class="tools" id="tools"></div>
+  <div class="row"><button id="undo">↶ Terug</button><button id="photo">📸 FOTO!</button></div>
+</div>
+<div class="flash" id="flash"></div>
+<div class="screen" id="sMenu"><div class="card">
+  <div class="logo"><b>KNIP &amp; GEK</b><small>DE GEKSTE KAPSALON</small></div>
+  <p>Kies je klant:</p>
+  <div class="clients" id="clients"></div>
+</div></div>
+<div class="screen" id="sPhoto" hidden><div class="card">
+  <div class="polaroid"><img id="shot" alt="Foto van je kapsel"><p id="cap"></p></div>
+  <p id="react"></p>
+  <button class="big" id="newC">NIEUWE KLANT</button><button class="ghost" id="more">Verder knippen</button>
+</div></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+// ---------- Klanten (eigen ontwerpen) ----------
+const CLIENTS = [
+  {n: 'Sanne', skin: '#f3cfb0', hair: '#7a4a2a', len: .55, ear: 1, eyes: '#3a6aff', cheek: '#ff8aa0', kind: 'mens'},
+  {n: 'Opa Gerrit', skin: '#e8b896', hair: '#d8d8e0', len: .35, ear: 1, eyes: '#4a3a2a', cheek: '#ff9a8a', kind: 'opa'},
+  {n: 'Zorp', skin: '#7ad0a0', hair: '#9b5cff', len: .6, ear: 0, eyes: '#1a1020', cheek: '#4ab080', kind: 'alien'},
+  {n: 'Bobbie', skin: '#c08a5a', hair: '#e8d0a0', len: .5, ear: 2, eyes: '#2a1a10', cheek: '#e08a6a', kind: 'hond'}
+];
+const COLORS = ['#1a1010', '#7a4a2a', '#f0c040', '#e84a2a', '#ff5aa8', '#9b5cff', '#22e6ff', '#3ee88a', '#ffffff', 'rainbow'];
+const STICKERS = ['🎀', '👑', '🕶️', '⭐', '🌸', '🦋', '💎', '🎩', '🧢', '🍒', '⚡', '❤️'];
+const TOOLS = [{k: 'cut', i: '✂️', n: 'Knippen'}, {k: 'grow', i: '🌱', n: 'Groeien'}, {k: 'comb', i: '🪮', n: 'Kammen'}, {k: 'blow', i: '💨', n: 'Föhnen'}, {k: 'gel', i: '⚡', n: 'Gel'}, {k: 'curl', i: '🌀', n: 'Krullen'}, {k: 'dye', i: '🎨', n: 'Verven'}, {k: 'sticker', i: '🎀', n: 'Versieren'}];
+let C = null, strands = [], stickers = [], tool = 'cut', dyeCol = '#ff5aa8', stick = '🎀', history = [];
+const cv = $('cv'); let ctx = cv.getContext('2d');
+let W = 0, H = 0, S = 1, HC = {x: 0, y: 0, r: 0};
+function size() { const r = $('mirror').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); S = Math.min(W, H * .85) / 400; HC = {x: W / 2, y: H * .44, r: 92 * S}; bulbs(); }
+addEventListener('resize', () => { if (!$('salon').hidden) { const old = HC; size(); rescale(old); draw(); } });
+function bulbs() { const b = $('bulbs'), n = 7; let h = ''; for (let i = 0; i < n; i++) h += `<i style="left:${8 + i * (84 / (n - 1))}%;top:6px"></i>`; b.innerHTML = h; }
+// Elke lok: wortel op de hoofdhuid, richting, lengte, krul, kleur per segment, stijfheid
+function makeHair(c) {
+  strands = [];
+  const n = 150;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = Math.PI * (1.05 + t * .9) + (Math.random() - .5) * .05; // van links-onder via boven naar rechts-onder
+    const front = Math.random() < .35;
+    const rx = Math.cos(a) * (front ? .8 : .97), ry = Math.sin(a) * (front ? .8 : .97);
+    const base = Math.atan2(ry, rx);
+    strands.push({ax: rx, ay: ry, ang: front ? base + (rx > 0 ? -.3 : .3) : base + Math.PI * .0, len: (c.len * (front ? .55 : 1) + Math.random() * .1) * 210, curl: 0, stiff: 0, cols: [c.hair], front, w: 5 + Math.random() * 3});
+  }
+}
+function rescale() {}
+function strandPts(s) {
+  // berekent punten langs de lok, met zwaartekracht, krul en stijfheid
+  const pts = [], seg = 12; let x = HC.x + s.ax * HC.r, y = HC.y + s.ay * HC.r * 1.02, ang = s.ang;
+  pts.push([x, y]);
+  const L = s.len * S, step = L / seg;
+  for (let i = 1; i <= seg; i++) {
+    const down = Math.PI / 2; const g = (1 - s.stiff) * .16 * (i / seg + .3);
+    let d = down - ang; d = Math.atan2(Math.sin(d), Math.cos(d)); ang += d * g;
+    ang += s.curl * Math.sin(i * 1.3 + s.ax * 9) * .55;
+    x += Math.cos(ang) * step; y += Math.sin(ang) * step; pts.push([x, y]);
+  }
+  return pts;
+}
+function colAt(s, k) { const c = s.cols[Math.min(s.cols.length - 1, k)] || s.cols[0]; return c === 'rainbow' ? `hsl(${(k * 30 + s.ax * 120 + 720) % 360},90%,60%)` : c; }
+function face() {
+  const c = C, x = HC.x, y = HC.y, r = HC.r;
+  // nek en schouders (cape)
+  ctx.fillStyle = c.skin; ctx.fillRect(x - r * .28, y + r * .8, r * .56, r * .5);
+  const cape = ctx.createLinearGradient(0, y + r, 0, H); cape.addColorStop(0, '#2a2a3a'); cape.addColorStop(1, '#14141e');
+  ctx.fillStyle = cape; ctx.beginPath(); ctx.moveTo(x - r * 2, H); ctx.quadraticCurveTo(x - r * 1.6, y + r * 1.1, x, y + r * 1.15); ctx.quadraticCurveTo(x + r * 1.6, y + r * 1.1, x + r * 2, H); ctx.fill();
+  ctx.strokeStyle = '#ff5aa8'; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.moveTo(x - r * .6, y + r * 1.2); ctx.quadraticCurveTo(x, y + r * 1.35, x + r * .6, y + r * 1.2); ctx.stroke();
+  // oren
+  if (c.ear === 1) { [-1, 1].forEach(sd => { ctx.fillStyle = c.skin; ctx.beginPath(); ctx.ellipse(x + sd * r * .98, y + r * .1, r * .17, r * .25, 0, 0, 7); ctx.fill(); }); }
+  if (c.ear === 0) { [-1, 1].forEach(sd => { ctx.strokeStyle = c.skin; ctx.lineWidth = 6 * S; ctx.beginPath(); ctx.moveTo(x + sd * r * .4, y - r * .85); ctx.lineTo(x + sd * r * .75, y - r * 1.45); ctx.stroke(); ctx.fillStyle = '#ffc23a'; ctx.beginPath(); ctx.arc(x + sd * r * .75, y - r * 1.48, 10 * S, 0, 7); ctx.fill(); }); }
+  if (c.ear === 2) { [-1, 1].forEach(sd => { ctx.fillStyle = '#8a5a3a'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.02, y + r * .3, r * .26, r * .6, sd * -.25, 0, 7); ctx.fill(); }); }
+  // hoofd
+  const g = ctx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r * 1.1); g.addColorStop(0, c.skin); g.addColorStop(.6, c.skin); g.addColorStop(1, c.skin); g.addColorStop(1, c.skin);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y + r * .05, r * .95, r * 1.02, 0, 0, 7); ctx.fill();
+  // ogen
+  [-1, 1].forEach(sd => { const ex = x + sd * r * .36, ey = y + r * .05; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, ey, r * .17, r * .2, 0, 0, 7); ctx.fill(); ctx.fillStyle = c.eyes; ctx.beginPath(); ctx.arc(ex + Math.sin(T) * r * .03, ey + r * .02, r * .1, 0, 7); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(ex + Math.sin(T) * r * .03, ey + r * .02, r * .05, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex + r * .04, ey - r * .03, r * .03, 0, 7); ctx.fill();
+    // knipperen
+    if ((T % 4) < .12) { ctx.fillStyle = c.skin; ctx.fillRect(ex - r * .2, ey - r * .22, r * .4, r * .44); } });
+  if (c.kind === 'opa') { ctx.strokeStyle = '#3a3a4a'; ctx.lineWidth = 3 * S; [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(x + sd * r * .36, y + r * .05, r * .23, 0, 7); ctx.stroke(); }); ctx.beginPath(); ctx.moveTo(x - r * .13, y + r * .05); ctx.lineTo(x + r * .13, y + r * .05); ctx.stroke(); ctx.fillStyle = '#d8d8e0'; ctx.beginPath(); ctx.ellipse(x, y + r * .55, r * .35, r * .12, 0, 0, Math.PI); ctx.fill(); }
+  if (c.kind === 'hond') { ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.ellipse(x, y + r * .4, r * .16, r * .11, 0, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = c.cheek + '88'; [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(x + sd * r * .55, y + r * .42, r * .12, 0, 7); ctx.fill(); }); ctx.fillStyle = '#0002'; ctx.beginPath(); ctx.ellipse(x, y + r * .33, r * .06, r * .04, 0, 0, 7); ctx.fill(); }
+  // mond: blij of verbaasd
+  ctx.strokeStyle = '#6a1a2a'; ctx.lineWidth = 4 * S; ctx.lineCap = 'round'; ctx.beginPath();
+  if (mood > .6) { ctx.arc(x, y + r * .5, r * .25, .15 * Math.PI, .85 * Math.PI); } else if (mood > .3) { ctx.moveTo(x - r * .15, y + r * .62); ctx.lineTo(x + r * .15, y + r * .62); } else { ctx.ellipse(x, y + r * .62, r * .1, r * .13, 0, 0, 7); }
+  ctx.stroke();
+}
+let mood = .5, T = 0;
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // achterste haren
+  const back = strands.filter(s => !s.front), front = strands.filter(s => s.front);
+  drawStrands(back);
+  face();
+  drawStrands(front);
+  stickers.forEach(s => { ctx.font = `${s.size * S}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.save(); ctx.translate(s.x * S + W / 2, s.y * S + HC.y); ctx.rotate(s.rot); ctx.fillText(s.e, 0, 0); ctx.restore(); });
+  if (pointer) { ctx.font = `${34}px serif`; ctx.textAlign = 'center'; ctx.fillText(TOOLS.find(t => t.k === tool).i, pointer.x + 22, pointer.y - 22); if (tool === 'dye') { ctx.fillStyle = dyeCol === 'rainbow' ? `hsl(${T * 200 % 360},90%,60%)` : dyeCol; ctx.globalAlpha = .3; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
+}
+function drawStrands(list) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of list) {
+    if (s.len < 3) continue;
+    const p = strandPts(s); s._p = p;
+    for (let k = 1; k < p.length; k++) {
+      ctx.strokeStyle = colAt(s, k); ctx.lineWidth = s.w * S * (1 - k / p.length * .45);
+      ctx.beginPath(); ctx.moveTo(p[k - 1][0], p[k - 1][1]); ctx.lineTo(p[k][0], p[k][1]); ctx.stroke();
+    }
+    // glans
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.4 * S; ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let k = 1; k < Math.min(5, p.length); k++) ctx.lineTo(p[k][0] + 1, p[k][1]); ctx.stroke();
+  }
+}
+// ---------- Gereedschap ----------
+let pointer = null, prevP = null, dirty = false;
+function snapshot() { history.push(JSON.stringify({strands, stickers})); if (history.length > 30) history.shift(); }
+cv.addEventListener('pointerdown', e => { audio(); const r = cv.getBoundingClientRect(); pointer = {x: e.clientX - r.left, y: e.clientY - r.top}; prevP = {...pointer}; snapshot(); cv.setPointerCapture(e.pointerId);
+  if (tool === 'sticker') { stickers.push({e: stick, x: (pointer.x - W / 2) / S, y: (pointer.y - HC.y) / S, size: 44, rot: (Math.random() - .5) * .5}); tone(880, .1, 'triangle', .08); bump(.15); }
+  else apply(pointer, prevP); });
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); const p = {x: e.clientX - r.left, y: e.clientY - r.top}; if (pointer) { apply(p, prevP); prevP = p; } pointer = e.buttons || e.pointerType === 'touch' ? p : (pointer && p); if (!e.buttons && e.pointerType === 'mouse') pointer = null; });
+const up = () => { pointer = null; prevP = null; snd(false); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+function segHit(p0, p1, a, b) { // snijden lijnstuk p0p1 met ab
+  const d = (p1.x - p0.x) * (b[1] - a[1]) - (p1.y - p0.y) * (b[0] - a[0]); if (Math.abs(d) < 1e-6) return -1;
+  const t = ((a[0] - p0.x) * (b[1] - a[1]) - (a[1] - p0.y) * (b[0] - a[0])) / d, u = ((a[0] - p0.x) * (p1.y - p0.y) - (a[1] - p0.y) * (p1.x - p0.x)) / d;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? u : -1;
+}
+function apply(p, pp) {
+  const dx = p.x - pp.x, dy = p.y - pp.y, mv = Math.hypot(dx, dy);
+  let touched = 0;
+  for (const s of strands) {
+    const pts = s._p || strandPts(s);
+    if (tool === 'cut') {
+      if (mv < 1) continue;
+      for (let k = 1; k < pts.length; k++) { const u = segHit(pp, p, pts[k - 1], pts[k]); if (u >= 0) { const nl = s.len * ((k - 1 + u) / (pts.length - 1)); if (nl < s.len - 2) { s.len = Math.max(0, nl); touched++; snip(pts[k - 1][0], pts[k - 1][1], colAt(s, k)); } break; } }
+      continue;
+    }
+    // afstand van pointer tot lok
+    let best = 1e9, bk = 0; for (let k = 0; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - p.x, pts[k][1] - p.y); if (d < best) { best = d; bk = k; } }
+    const R = 38;
+    if (best > R) continue; touched++;
+    const f = 1 - best / R;
+    if (tool === 'grow') s.len = Math.min(420, s.len + 3.2 * f);
+    if (tool === 'comb') { s.curl *= 1 - .08 * f; s.stiff *= 1 - .05 * f; if (mv > 1) { const target = Math.atan2(dy, dx); let d = target - s.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); s.ang += d * .08 * f; } }
+    if (tool === 'blow') { const ang = Math.atan2(pts[0][1] - p.y, pts[0][0] - p.x) + Math.PI; let d = ang - s.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); s.ang += d * .06 * f; s.stiff = Math.min(.6, s.stiff + .01 * f); s.w = Math.min(10, s.w + .02); }
+    if (tool === 'gel') { const out = Math.atan2(s.ay, s.ax); let d = out - s.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); s.ang += d * .12 * f; s.stiff = Math.min(1, s.stiff + .05 * f); }
+    if (tool === 'curl') s.curl = Math.min(1.1, s.curl + .02 * f);
+    if (tool === 'dye') { const n = 13; while (s.cols.length < n) s.cols.push(s.cols[s.cols.length - 1]); for (let k = Math.max(0, bk - 2); k <= Math.min(n - 1, bk + 2); k++) s.cols[k] = dyeCol; }
+  }
+  if (touched) { dirty = true; snd(true); bump(.02); }
+}
+const snips = [];
+function snip(x, y, col) { if (snips.length > 80) return; snips.push({x, y, vx: (Math.random() - .5) * 3, vy: -1 - Math.random() * 2, life: 60, col, rot: Math.random() * 6}); if (Math.random() < .3) tone(2400 + Math.random() * 800, .03, 'square', .03); }
+function bump(v) { mood = Math.min(1, mood + v); }
+// ---------- Geluid ----------
+let ac = null, buzz = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, type, v, delay) { if (!ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); }
+function snd(on) {
+  if (!ac) return;
+  const want = on && ['blow', 'grow', 'dye', 'curl', 'gel'].includes(tool);
+  if (want && !buzz) { const n = ac.sampleRate, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; f.type = tool === 'blow' ? 'lowpass' : 'bandpass'; f.frequency.value = tool === 'blow' ? 900 : tool === 'dye' ? 4000 : 2000; g.gain.value = .06; s.connect(f).connect(g).connect(ac.destination); s.start(); buzz = s; }
+  if (!want && buzz) { try { buzz.stop(); } catch (e) {} buzz = null; }
+}
+// ---------- UI ----------
+function renderTools() {
+  $('tools').innerHTML = TOOLS.map(t => `<button class="tool" data-t="${t.k}" aria-pressed="${t.k === tool}">${t.i}<small>${t.n}</small></button>`).join('');
+  const sub = $('sub');
+  if (tool === 'dye') sub.innerHTML = COLORS.map(c => `<button class="sw" data-c="${c}" aria-pressed="${c === dyeCol}" style="background:${c === 'rainbow' ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)' : c}" aria-label="Kleur"></button>`).join('');
+  else if (tool === 'sticker') sub.innerHTML = STICKERS.map(s => `<button class="st" data-s="${s}" style="${s === stick ? 'border-color:#fff' : ''}">${s}</button>`).join('');
+  else sub.innerHTML = `<span style="color:var(--muted);font-weight:700;padding-left:6px">${{cut: 'Veeg door het haar om te knippen', grow: 'Wrijf over het haar: het groeit!', comb: 'Kam het haar in de richting die je veegt', blow: 'Föhn het haar weg van je vinger', gel: 'Gel maakt stoere stekels', curl: 'Wrijf voor krullen'}[tool]}</span>`;
+}
+$('tools').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; audio(); tool = b.dataset.t; tone(660, .05, 'sine', .05); renderTools(); };
+$('sub').onclick = e => { const c = e.target.closest('[data-c]'), s = e.target.closest('[data-s]'); if (c) { dyeCol = c.dataset.c; renderTools(); } if (s) { stick = s.dataset.s; renderTools(); } };
+$('undo').onclick = () => { const h = history.pop(); if (!h) return; const o = JSON.parse(h); strands = o.strands; stickers = o.stickers; };
+$('photo').onclick = () => {
+  audio(); $('flash').style.transition = 'none'; $('flash').style.opacity = 1; requestAnimationFrame(() => { $('flash').style.transition = 'opacity .6s'; $('flash').style.opacity = 0; });
+  tone(1800, .05, 'square', .06); setTimeout(() => tone(600, .1, 'triangle', .06), 80);
+  draw(); $('shot').src = cv.toDataURL('image/png');
+  const wild = strands.filter(s => s.stiff > .4 || s.curl > .4 || s.cols.some(c => c !== C.hair) || s.len > 300 || s.len < 20).length / strands.length;
+  const n = C.n;
+  $('cap').textContent = n + (wild > .6 ? ' — TOTAAL GEK!' : wild > .3 ? ' — Heel apart!' : ' — Netjes!');
+  $('react').textContent = wild > .6 ? `${n}: "WAUW! Dit is het gekste kapsel ooit!"` : wild > .3 ? `${n}: "Haha, dit durf ik wel!"` : `${n}: "Mooi, maar mag het nog iets gekker?"`;
+  [523, 659, 784].forEach((f, i) => tone(f, .25, 'triangle', .07, .2 + i * .08));
+  $('salon').hidden = true; show('sPhoto');
+};
+$('more').onclick = () => { show(null); $('salon').hidden = false; };
+$('newC').onclick = menu;
+function show(id) { ['sMenu', 'sPhoto'].forEach(s => $(s).hidden = s !== id); }
+function start(i) { C = CLIENTS[i]; $('salon').hidden = false; show(null); size(); makeHair(C); stickers = []; history = []; mood = .5; tool = 'cut'; renderTools(); }
+function menu() {
+  $('salon').hidden = true; show('sMenu');
+  $('clients').innerHTML = CLIENTS.map((c, i) => `<button data-c="${i}"><canvas width="200" height="200"></canvas>${c.n}</button>`).join('');
+  // mini-portretjes tekenen
+  [...$('clients').querySelectorAll('canvas')].forEach((pc, i) => { const c2 = pc.getContext('2d'); const old = {W, H, S, HC, C, strands}; W = 200; H = 200; S = .42; HC = {x: 100, y: 92, r: 92 * .42}; C = CLIENTS[i]; makeHair(C); const keep = ctx; ctx = c2; c2.clearRect(0, 0, 200, 200); draw(); ctx = keep; W = old.W; H = old.H; S = old.S; HC = old.HC; C = old.C; strands = old.strands; });
+}
+$('clients').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { audio(); start(+b.dataset.c); } };
+// ---------- Lus ----------
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  if ($('salon').hidden) return;
+  mood = Math.max(.35, mood - dt * .01);
+  draw();
+  for (let i = snips.length - 1; i >= 0; i--) { const s = snips[i]; s.x += s.vx; s.y += s.vy; s.vy += .25; s.rot += .1; s.life--; ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillStyle = s.col === 'rainbow' ? '#ff5aa8' : s.col; ctx.fillRect(-6, -1.5, 12, 3); ctx.restore(); if (s.life <= 0 || s.y > H) snips.splice(i, 1); }
+}
+menu(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

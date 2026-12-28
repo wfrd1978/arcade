@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ouder of nieuwer: hits</title>
+<meta name="claude:search" content="Muziekspel: je ziet een hit met het jaartal en een tweede hit. Is die ouder of nieuwer? Tien keer raden, met Nederlandse en internationale hits en een Spotify-knop.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/hits.js"></script>
+<style>:root{--g1:#2a0a3a;--g2:#0a2a3a;--acc:#ff2e88}
+.duel{display:grid;gap:10px;margin:8px 0;width:100%;max-width:440px;align-self:center}.card2{border-radius:18px;padding:14px;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.2)}.card2 small{display:block;font:700 11px "Chakra Petch";letter-spacing:3px;opacity:.7}.card2 b{display:block;font:400 clamp(20px,6vw,26px)/1.15 "Russo One",sans-serif;margin:4px 0}.card2 .yr{font:400 34px "Russo One",sans-serif;color:var(--acc)}.card2.new{border-color:var(--acc);box-shadow:0 0 30px color-mix(in srgb,var(--acc) 40%,transparent)}.spot{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:99px;background:#1ed760;color:#06200f;font-weight:700;text-decoration:none;font-size:14px}.opt{min-height:70px;font-size:clamp(18px,5.5vw,24px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+const DATA = HITS, LF = [h => h.nl, h => !h.nl, () => true];
+L.game({id: 'hogerlager', title: 'OUDER OF NIEUWER', sub: 'Welke hit kwam eerst?', color: '#ff2e88', rounds: 10,
+  levels: [{n: 'Nederlands', d: 'Nederlandse hits', ico: '🇳🇱'}, {n: 'Internationaal', d: 'Wereldhits', ico: '🌍', c: '#22e6ff'}, {n: 'Alles', d: 'Alles door elkaar', ico: '🎧', c: '#ffc23a'}],
+  start(lv) { this.prev = null; },
+  round(lv, i, api) {
+    const pool = DATA.filter(LF[lv]); const self = this;
+    if (!self.prev || i === 0) self.prev = L.pick(pool);
+    let h; do { h = L.pick(pool); } while (h === self.prev || h.t === self.prev.t);
+    const p = self.prev;
+    api.stage.innerHTML = `<div class="duel"><div class="card2"><small>DEZE KENNEN WE</small><b>${L.esc(p.t)}</b>${p.a ? `<small>${L.esc(p.a)}</small>` : ''}<div class="yr">${p.y}</div></div>
+      <div class="card2 new"><small>EN DEZE?</small><b>${L.esc(h.t)}</b>${h.a ? `<small>${L.esc(h.a)}</small>` : ''}<div class="yr" id="yr">????</div><a class="spot" target="_blank" rel="noopener" href="https://open.spotify.com/search/${encodeURIComponent(h.t + ' ' + h.a)}">▶ Spotify</a></div></div><div class="q">Is die <b>ouder</b> of <b>nieuwer</b>?</div>`;
+    L.options(api.stage, [{label: '⏪ Ouder', v: -1}, {label: 'Nieuwer ⏩', v: 1}], (o, b) => {
+      const ok = h.y === p.y || Math.sign(h.y - p.y) === o.v; document.getElementById('yr').textContent = h.y; self.prev = h; api.answer(ok, b, ok ? 1100 : 1900);
+    }, 2);
+  }
+});
+}
+</script>
+</body>
+</html>

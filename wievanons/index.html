@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wie van ons?</title>
+<meta name="claude:search" content="Een gezellig gezinsspel voor drie tot tien spelers op één telefoon. Er verschijnt een vraag zoals wie van ons valt het eerst in slaap in de auto. Na drie seconden wijst iedereen tegelijk iemand aan. Daarna tik je wie de meeste vingers kreeg. Aan het eind zie je wie het vaakst gekozen werd.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<style>
+:root{--acc:#19e0a5;--acc2:#ffc23a;--glow1:#053a2e;--glow2:#3a2a05}
+h1{text-shadow:0 0 18px #19e0a5,0 0 50px #19e0a5}
+.q{border-radius:24px;padding:28px 20px;min-height:min(42vh,330px);display:grid;place-items:center;text-align:center;
+  background:linear-gradient(160deg,rgba(25,224,165,.22),rgba(255,194,58,.1)),var(--glass);border:1px solid rgba(255,255,255,.2);box-shadow:0 0 50px rgba(25,224,165,.25)}
+.q small{display:block;font:700 13px 'Chakra Petch';letter-spacing:5px;color:var(--muted);margin-bottom:10px}
+.q b{display:block;font:400 clamp(26px,7.5vw,38px)/1.15 'Russo One',sans-serif;color:#fff}
+.q.in{animation:cin .35s ease-out}
+@keyframes cin{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}
+.count{font:400 clamp(110px,40vw,200px)/1 'Russo One',sans-serif;text-align:center;color:#fff;text-shadow:0 0 30px #19e0a5,0 0 80px #19e0a5;animation:zoom .9s ease-out}
+.count.point{font-size:clamp(56px,17vw,90px);text-shadow:0 0 30px #ffc23a,0 0 80px #ff7a1a}
+@keyframes zoom{from{transform:scale(2.2);opacity:0}25%{opacity:1}to{transform:scale(1)}}
+.num{display:flex;justify-content:space-between;color:var(--muted);font-weight:600;margin-bottom:8px}
+.crown{font-size:46px;text-align:center}
+.bar{height:10px;border-radius:5px;background:linear-gradient(90deg,#19e0a5,#ffc23a);margin-top:4px}
+.score div{flex-wrap:wrap}
+.lbl{display:block;font-weight:700;color:var(--muted);margin:12px 0 6px;font-size:15px}
+.inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:var(--ink);min-height:48px}
+.list{display:grid;gap:6px}
+.list button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 14px;min-height:48px;text-align:left}
+.list .del{color:#ff8aa0;font-weight:700;flex:none}
+.score div .bw{flex-basis:100%}
+</style>
+</head>
+<body>
+<main>
+<section id="sSetup">
+  <h1>WIE VAN<br>ONS?</h1>
+  <span class="tag">3 · 2 · 1 · WIJZEN!</span>
+  <div class="panel"><p>Er komt een vraag. Na het aftellen wijst iedereen tegelijk naar iemand. Wie de meeste vingers krijgt, tik je aan. Lachen gegarandeerd, en het is nooit gemeen bedoeld.</p></div>
+  <h2>SPELERS (3 TOT 10)</h2>
+  <div class="players" id="players"></div>
+  <h2>SOORT VRAGEN</h2>
+  <div class="chips" id="packs"></div>
+  <div class="row"><button class="ghost" id="ownBtn">⭐ Eigen vragen maken (<span id="ownCnt">0</span>)</button></div>
+  <h2>AANTAL VRAGEN</h2>
+  <div class="chips" id="counts"></div>
+  <button class="big pulse" id="start">START</button>
+</section>
+
+<section id="sOwn" hidden>
+  <span class="tag">EIGEN VRAGEN</span>
+  <div class="panel">
+    <p>Maak vragen over jullie eigen gezin, uitjes en grapjes. Begin gewoon na “Wie van ons…”.</p>
+    <label class="lbl" for="ownQ">Wie van ons…</label>
+    <input class="inp" id="ownQ" maxlength="90" placeholder="…verdwaalde op de camping in Frankrijk?" autocomplete="off">
+    <button class="big cool" id="ownAdd" style="margin-top:12px">VRAAG TOEVOEGEN</button>
+  </div>
+  <h2 id="ownHead"></h2>
+  <div class="list" id="ownList"></div>
+  <button class="big" id="ownDone">KLAAR</button>
+</section>
+
+<section id="sQ" hidden>
+  <div class="num"><span id="qNum"></span><span>Lees hardop voor</span></div>
+  <div class="q" id="q"></div>
+  <button class="big" id="countBtn">AFTELLEN</button>
+</section>
+
+<section id="sCount" hidden>
+  <div id="countBox" style="display:grid;place-items:center;min-height:60vh"></div>
+</section>
+
+<section id="sPick" hidden>
+  <p class="center"><b>Wie kreeg de meeste vingers?</b></p>
+  <div class="pick" id="pick"></div>
+  <div class="row"><button class="ghost" id="tie">Gelijkspel, niemand</button></div>
+</section>
+
+<section id="sEnd" hidden>
+  <div class="crown">👑</div>
+  <h1 style="font-size:46px" id="endTitle"></h1>
+  <span class="tag" id="endTag"></span>
+  <div class="score" id="endScore"></div>
+  <button class="big" id="again">NOG EEN RONDE</button>
+  <div class="row"><button class="ghost" id="toSetup">Spelers en instellingen</button></div>
+</section>
+</main>
+<script>
+{
+const P = Party, $ = id => document.getElementById(id);
+const PACKS = {
+  grappig: ['Wie van ons zou per ongeluk zout in de thee doen?','Wie van ons heeft de meeste sokken zonder partner?','Wie van ons zou in slaap vallen tijdens een film?','Wie van ons kan het langst stil zitten?','Wie van ons zou een hele pizza alleen opeten?','Wie van ons vergeet het vaakst zijn tanden te poetsen?','Wie van ons lacht op het verkeerde moment?','Wie van ons zou met twee verschillende schoenen naar buiten gaan?','Wie van ons maakt de meeste rommel aan tafel?','Wie van ons zou tegen een deur aanlopen?','Wie van ons verzint de beste smoesjes?','Wie van ons zou een dierentuin-dier mee naar huis willen nemen?','Wie van ons verstopt snoep op een geheime plek?','Wie van ons zou zijn eigen verjaardag vergeten?','Wie van ons zingt de verkeerde woorden van een liedje?','Wie van ons zou het langst in bad blijven?','Wie van ons zegt het vaakst “ik heb honger”?','Wie van ons heeft de raarste lievelingsmaaltijd?','Wie van ons zou verdwalen in een doolhof?','Wie van ons maakt het vaakst flauwe grappen?','Wie van ons zou een ruzie met een kip verliezen?','Wie van ons laat het vaakst de deur open?', 'Wie van ons valt het eerst in slaap in de auto?', 'Wie van ons lacht het hardst om zijn eigen grappen?', 'Wie van ons verliest het vaakst zijn spullen?', 'Wie van ons zou verdwalen in een supermarkt?', 'Wie van ons eet het laatste koekje op zonder te vragen?', 'Wie van ons zingt het hardst onder de douche?', 'Wie van ons heeft de gekste lach?', 'Wie van ons zou als eerste schrikken van een spin?', 'Wie van ons doet er het langst over in de badkamer?', 'Wie van ons danst het gekst?', 'Wie van ons vergeet het vaakst zijn jas?', 'Wie van ons zou een hele dag in pyjama blijven?', 'Wie van ons maakt de beste bekken?', 'Wie van ons praat in zijn slaap?', 'Wie van ons kan het slechtst een geheim bewaren?', 'Wie van ons zou per ongeluk de verkeerde bus nemen?', 'Wie van ons snoept stiekem het meest?', 'Wie van ons wint altijd met verstoppertje?'],
+  later: ['Wie van ons wordt later piloot?','Wie van ons krijgt later de meeste kinderen?','Wie van ons verhuist later naar het buitenland?','Wie van ons wordt later dokter?','Wie van ons gaat later op de televisie?','Wie van ons rijdt later in de snelste auto?','Wie van ons wordt later uitvinder van een robot?','Wie van ons woont later op een boerderij?','Wie van ons wordt later dominee of voorganger?','Wie van ons wint later een wereldrecord?','Wie van ons wordt later een bekende muzikant?','Wie van ons gaat later het verst weg op vakantie?','Wie van ons begint later een eigen bedrijf?','Wie van ons wordt later trainer van een sportteam?','Wie van ons maakt later zijn eigen game?','Wie van ons wordt later de liefste opa of oma?','Wie van ons spreekt later de meeste talen?','Wie van ons bouwt later zelf een huis?', 'Wie van ons wordt later beroemd?', 'Wie van ons gaat later op wereldreis?', 'Wie van ons wordt later uitvinder?', 'Wie van ons krijgt later de meeste huisdieren?', 'Wie van ons wordt later topsporter?', 'Wie van ons woont later in het grootste huis?', 'Wie van ons wordt later de beste kok?', 'Wie van ons gaat later naar de ruimte?', 'Wie van ons wordt later burgemeester?', 'Wie van ons schrijft later een boek?', 'Wie van ons krijgt later een eigen YouTube-kanaal?', 'Wie van ons blijft later het dichtst bij huis wonen?', 'Wie van ons wordt later een geweldige leraar?', 'Wie van ons opent later een eigen winkel?'],
+  lief: ['Wie van ons maakt het lekkerste ontbijt op bed?','Wie van ons onthoudt alle verjaardagen?','Wie van ons zegt het vaakst dankjewel?','Wie van ons helpt het meest in huis?','Wie van ons zorgt het best voor dieren?','Wie van ons schrijft de mooiste kaartjes?','Wie van ons speelt het liefst met de kleintjes?','Wie van ons zou zijn laatste snoepje weggeven?','Wie van ons durft eerlijk te zijn, ook als het moeilijk is?','Wie van ons vergeeft het snelst?','Wie van ons maakt de mooiste tekeningen?','Wie van ons geeft de beste complimenten?','Wie van ons is het meest behulpzaam voor de buren?','Wie van ons kan het best een ruzie oplossen?','Wie van ons zingt het mooist in de kerk?','Wie van ons is altijd vrolijk in de ochtend?','Wie van ons zou een vreemde helpen die verdwaald is?','Wie van ons laat anderen altijd voorgaan?', 'Wie van ons helpt het snelst als iemand verdrietig is?', 'Wie van ons geeft de beste knuffels?', 'Wie van ons kan het best luisteren?', 'Wie van ons maakt anderen het vaakst aan het lachen?', 'Wie van ons is het dapperst?', 'Wie van ons deelt het makkelijkst?', 'Wie van ons geeft de beste cadeaus?', 'Wie van ons is het meest geduldig?', 'Wie van ons bidt voor anderen?', 'Wie van ons zegt het vaakst sorry als het nodig is?', 'Wie van ons kan het best troosten?', 'Wie van ons ruimt op zonder dat het gevraagd wordt?', 'Wie van ons heeft het grootste hart?', 'Wie van ons maakt het snelst nieuwe vrienden?'],
+  stoer: ['Wie van ons zou een nacht alleen in het bos durven slapen?','Wie van ons wint een potje schaken?','Wie van ons durft een slang vast te houden?','Wie van ons maakt de mooiste sliding?','Wie van ons durft als eerste in koud water te springen?','Wie van ons zou een Formule 1-race winnen?','Wie van ons fietst het snelst een berg op?','Wie van ons kan het langst op één been staan?','Wie van ons durft een spreekbeurt voor de hele school te geven?','Wie van ons haalt de hoogste score in een game?','Wie van ons zou een tornado achterna rijden?','Wie van ons durft bungeejumpen?','Wie van ons maakt de beste hut?','Wie van ons scoort de mooiste goal?','Wie van ons houdt het langst vol met kietelen?','Wie van ons zou als eerste op de maan willen lopen?','Wie van ons wint een sneeuwballengevecht?','Wie van ons durft in het donker naar de zolder?', 'Wie van ons zou het langst overleven op een onbewoond eiland?', 'Wie van ons durft het hoogst te springen van de duikplank?', 'Wie van ons wint een wedstrijdje hardlopen?', 'Wie van ons durft als eerste in de achtbaan?', 'Wie van ons zou een draak verslaan?', 'Wie van ons is het fanatiekst bij spelletjes?', 'Wie van ons kan het best tegen zijn verlies?', 'Wie van ons is de beste gamer?', 'Wie van ons zou een spookhuis zonder gillen uitlopen?', 'Wie van ons houdt het langst zijn adem in?', 'Wie van ons beklimt een berg als eerste?', 'Wie van ons wint een armworstelwedstrijd?']
+};
+const PN = {mix: 'Mix', grappig: 'Grappig', later: 'Later', lief: 'Lief', stoer: 'Stoer', eigen: '⭐ Eigen'};
+let custom = P.get('wvo.custom', []);
+let pack = P.get('wvo.pack', 'mix'), count = P.get('wvo.count', 10);
+const ed = P.editor($('players'), 3, 10);
+function chips() {
+  if (pack === 'eigen' && !custom.length) pack = 'mix';
+  $('packs').innerHTML = Object.keys(PN).map(k => `<button data-p="${k}" aria-pressed="${k === pack}" ${k === 'eigen' && !custom.length ? 'disabled style="opacity:.4"' : ''}>${PN[k]}</button>`).join('');
+  $('ownCnt').textContent = custom.length;
+  $('counts').innerHTML = [5, 10, 20, 0].map(n => `<button data-c="${n}" aria-pressed="${n === count}">${n || 'Alle'}</button>`).join('');
+}
+$('packs').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) { pack = b.dataset.p; P.set('wvo.pack', pack); chips(); } };
+$('counts').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { count = +b.dataset.c; P.set('wvo.count', count); chips(); } };
+const show = v => ['sSetup', 'sOwn', 'sQ', 'sCount', 'sPick', 'sEnd'].forEach(x => $(x).hidden = x !== v);
+
+let G = null;
+function start() {
+  P.audio();
+  const pool = pack === 'mix' ? Object.values(PACKS).flat().concat(custom) : pack === 'eigen' ? custom.slice() : PACKS[pack];
+  G = {pl: ed.get(), qs: P.shuffle(pool.slice()).slice(0, count || 999), i: 0, votes: {}, hist: []};
+  question();
+}
+function question() {
+  $('qNum').textContent = `Vraag ${G.i + 1} van ${G.qs.length}`;
+  const q = $('q'); q.className = 'q'; void q.offsetWidth; q.className = 'q in';
+  q.innerHTML = `<div><small>WIE VAN ONS...</small><b>${P.esc(G.qs[G.i].replace(/^Wie van ons /, '').replace(/^./, c => c.toUpperCase()))}</b></div>`;
+  show('sQ');
+}
+function countdown() {
+  show('sCount'); let n = 3;
+  const step = () => {
+    const box = $('countBox');
+    if (n > 0) { box.innerHTML = `<div class="count">${n}</div>`; P.sfx.drum(); P.vibrate(30); n--; setTimeout(step, 850); }
+    else { box.innerHTML = `<div class="count point">WIJZEN!</div>`; P.sfx.good(); P.vibrate([80, 40, 80]); setTimeout(pick, 1500); }
+  };
+  step();
+}
+function pick() {
+  $('pick').innerHTML = G.pl.map((p, i) => `<button data-v="${i}">${P.avatar(i, p)}<span>${P.esc(p)}</span></button>`).join('');
+  show('sPick');
+}
+function vote(i) {
+  if (i !== null) { const n = G.pl[i]; G.votes[n] = (G.votes[n] || 0) + 1; G.hist.push([G.qs[G.i], n]); }
+  G.i++;
+  if (G.i >= G.qs.length) return end();
+  question();
+}
+$('pick').onclick = e => { const b = e.target.closest('[data-v]'); if (b) vote(+b.dataset.v); };
+$('tie').onclick = () => vote(null);
+function end() {
+  const list = G.pl.map((p, i) => ({p, i, s: G.votes[p] || 0})).sort((a, b) => b.s - a.s), max = Math.max(1, list[0].s);
+  $('endTitle').textContent = list[0].s ? list[0].p.toUpperCase() : 'IEDEREEN';
+  $('endTag').textContent = list[0].s ? 'VAAKST GEKOZEN' : 'NIEMAND GEKOZEN';
+  $('endScore').innerHTML = list.map(x => {
+    const qs = G.hist.filter(h => h[1] === x.p).map(h => h[0].replace(/^Wie van ons /, '').replace(/\?$/, ''));
+    return `<div>${P.avatar(x.i, x.p)}<span>${P.esc(x.p)}</span><b>${x.s}</b><span class="bw"><span class="bar" style="display:block;width:${x.s / max * 100}%"></span>${qs.length ? `<small style="color:var(--muted)">${P.esc(qs.slice(0, 3).join(' · '))}</small>` : ''}</span></div>`;
+  }).join('');
+  P.sfx.win(); show('sEnd');
+}
+function drawOwn() {
+  $('ownHead').textContent = custom.length ? `JULLIE VRAGEN (${custom.length})` : 'NOG GEEN EIGEN VRAGEN';
+  $('ownList').innerHTML = custom.map((q, i) => `<button data-del="${i}" aria-label="Verwijder vraag"><span>${P.esc(q.replace(/^Wie van ons /, '…'))}</span><span class="del">✕</span></button>`).join('');
+}
+$('ownBtn').onclick = () => { drawOwn(); show('sOwn'); setTimeout(() => $('ownQ').focus(), 50); };
+$('ownAdd').onclick = () => {
+  let q = $('ownQ').value.trim().replace(/^(…|\.\.\.)\s*/, '').replace(/^wie van ons\s*/i, ''); if (!q) { $('ownQ').focus(); return; }
+  if (!/[?!.]$/.test(q)) q += '?';
+  custom.unshift('Wie van ons ' + q); P.set('wvo.custom', custom);
+  $('ownQ').value = ''; P.audio(); P.sfx.good(); drawOwn(); $('ownQ').focus();
+};
+$('ownQ').onkeydown = e => { if (e.key === 'Enter') $('ownAdd').click(); };
+$('ownList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; custom.splice(+b.dataset.del, 1); P.set('wvo.custom', custom); drawOwn(); };
+$('ownDone').onclick = () => { chips(); show('sSetup'); };
+$('start').onclick = start;
+$('countBtn').onclick = () => { P.audio(); countdown(); };
+$('again').onclick = start;
+$('toSetup').onclick = () => { chips(); show('sSetup'); };
+chips();
+}
+</script>
+</body>
+</html>

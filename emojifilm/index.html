@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emoji-film</title>
+<meta name="claude:search" content="Raad de film of serie aan de hand van een paar emoji. Drie niveaus: animatiefilms, series en tv, en alles door elkaar.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/hits.js"></script>
+<style>:root{--g1:#1a0a3a;--g2:#3a1a0a;--acc:#9b5cff}
+.emo{font-size:clamp(56px,18vw,96px);letter-spacing:6px;text-align:center;filter:drop-shadow(0 6px 20px rgba(155,92,255,.6));animation:pop .5s}@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.1)}}.opt{min-height:66px;font-size:clamp(15px,4.6vw,20px)}.q{font-size:clamp(20px,6vw,26px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+L.game({id: 'emojifilm', title: 'EMOJI FILM', sub: 'Welke film zie jij in deze emoji?', color: '#9b5cff', rounds: 10,
+  levels: [{n: 'Animatie', d: 'Tekenfilms en animatie', ico: '🧸'}, {n: 'Series & tv', d: 'Van SpongeBob tot Wie is de Mol', ico: '📺', c: '#22e6ff'}, {n: 'Alles', d: 'Ook oudere films', ico: '🍿', c: '#ffc23a'}],
+  start() { this.used = []; },
+  round(lv, i, api) {
+    const pool = EMOJI.filter(e => lv === 2 ? true : e.k === ['kids', 'serie'][lv]); let left = pool.filter(e => !this.used.includes(e.t)); if (!left.length) { this.used = []; left = pool; }
+    const e = L.pick(left); this.used.push(e.t);
+    api.stage.innerHTML = `<div class="emo">${e.e}</div><div class="q">Welke film of serie is dit?</div>`;
+    const opts = L.shuffle([e.t, ...L.shuffle(pool.filter(x => x.t !== e.t)).slice(0, 3).map(x => x.t)]);
+    L.options(api.stage, opts.map(o => ({label: o})), (o, b) => { const ok = o.label === e.t; api.answer(ok, b, ok ? 900 : 1800); if (!ok) { const p = document.createElement('p'); p.className = 'sub'; p.textContent = 'Het was: ' + e.t; api.stage.appendChild(p); } }, 2);
+  }
+});
+}
+</script>
+</body>
+</html>

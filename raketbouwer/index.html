@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raketbouwer</title>
+<meta name="claude:search" content="Bouw je eigen raket uit een neus, brandstoftanks, motoren en vinnen en lanceer hem. Stuur langs vogels en meteorieten, pak brandstof en kom steeds hoger: door de wolken, de ruimte in en misschien wel tot de maan.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{min-height:100vh;background:radial-gradient(80% 50% at 50% 0%,var(--g1,#14205a),transparent 70%),radial-gradient(60% 40% at 0% 100%,var(--g2,#3a0a4a),transparent 70%),var(--bg);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:20;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(34,230,255,.4)}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 58px) 12px calc(env(safe-area-inset-bottom) + 20px)}
+h1{font:400 clamp(42px,13vw,66px)/.92 'Russo One',sans-serif;margin:8px 0 0;text-align:center;color:#fff;text-shadow:0 0 16px var(--acc,var(--cyan)),0 0 44px var(--violet)}
+.tag{display:block;text-align:center;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:6px;color:var(--acc,var(--pink));margin:10px 0 18px}
+.lv{display:grid;gap:12px}
+.lv button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.14);background:var(--glass);border-radius:16px;padding:14px 18px;min-height:68px;text-align:left}
+.lv b{font:400 21px 'Russo One',sans-serif}.lv small{color:var(--muted);display:block}.lv .best{font:600 14px 'Chakra Petch';color:var(--gold);text-align:right;flex:none}
+.btn{display:block;width:100%;border-radius:16px;padding:15px;font:400 20px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--violet),var(--acc,var(--cyan)));color:#06101c;box-shadow:0 0 26px rgba(34,230,255,.35);min-height:56px}
+.btn.g{background:var(--glass);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:none;font-size:17px}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px;font-weight:700}
+.hud .k{font:600 11px 'Chakra Petch';letter-spacing:2px;color:var(--muted);display:block}.hud b{font:400 22px 'Russo One',sans-serif}
+.pill{padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid rgba(255,255,255,.16);min-height:44px;font-weight:700}
+.pill[aria-pressed=true]{background:var(--acc,var(--cyan));color:#06101c}
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(4,5,16,.75);backdrop-filter:blur(6px)}
+.modal>div{width:min(420px,100%);background:linear-gradient(180deg,#1a1d48,#0e1030);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:22px;text-align:center;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h2{font:400 34px 'Russo One',sans-serif;margin:0;color:var(--gold);text-shadow:0 0 20px var(--gold)}
+.center{text-align:center;color:var(--muted)}
+:root{--g1:#0a2a5a;--g2:#3a1a0a;--acc:#ff8a2a}
+
+html,body{overflow:hidden;height:100%}
+main{max-width:none;padding:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,transparent,rgba(5,6,20,.92) 18%);max-height:58vh;overflow:auto}
+.panel h1{font-size:clamp(28px,8vw,40px);margin:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0}
+.tabs button{flex:none;padding:8px 14px;border-radius:99px;background:var(--glass);border:1px solid rgba(255,255,255,.15);font-weight:700;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#1a0a00}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.parts button{min-height:64px;border-radius:14px;background:var(--glass);border:2px solid rgba(255,255,255,.1);font-weight:700;font-size:13px;padding:6px;text-align:left}
+.parts button small{display:block;color:var(--muted);font-weight:600}
+.parts button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 14px rgba(255,140,40,.5)}
+.parts button:disabled{opacity:.4}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:rgba(255,255,255,.07);border-radius:12px;padding:6px 8px;font-size:12px;color:var(--muted);font-weight:700}
+.stats b{display:block;font:400 18px 'Russo One',sans-serif;color:#fff}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#3ee88a,#ffc23a,#ff4a6a)}
+.hud{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:5;display:flex;justify-content:space-between;pointer-events:none}
+.hud .pill{font-size:14px}.hud b{display:block;font:400 24px 'Russo One',sans-serif}
+.steer{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:6;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.4);font:400 30px 'Russo One',sans-serif;touch-action:none}
+#sl{left:14px}#sr{right:14px}
+.goalbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 120px);z-index:5;font-weight:700;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center}</style>
+</head>
+<body>
+<main><canvas id="cv"></canvas>
+<div class="panel" id="build"><div style="display:flex;align-items:center;gap:10px"><h1>RAKET<br>BOUWER</h1><div style="flex:1;text-align:right"><button class="btn" id="go" style="width:auto;display:inline-block;padding:12px 18px">🚀 LANCEER!</button><div style="color:var(--gold);font-weight:700;margin-top:4px" id="rec"></div></div></div>
+<div class="stats"><div>Gewicht<b id="sW">0</b></div><div>Kracht<b id="sT">0</b></div><div>Brandstof<b id="sF">0</b></div></div>
+<div style="font-size:13px;font-weight:700;color:var(--muted)">Kan hij opstijgen? <span id="lift"></span><div class="meter"><i id="liftM"></i></div></div>
+<div class="tabs" id="tabs"></div><div class="parts" id="parts"></div>
+</div>
+<div class="hud" id="hud" hidden><div class="pill">HOOGTE<b id="alt">0 m</b></div><div class="pill" style="text-align:right">BRANDSTOF<b id="fuel">100%</b></div></div>
+<div class="goalbar" id="gb" hidden></div>
+<button class="steer" id="sl" hidden aria-label="Links">◀</button><button class="steer" id="sr" hidden aria-label="Rechts">▶</button></main>
+<div class="modal" id="md" hidden><div><h2 id="mt"></h2><p id="mp"></p><button class="btn" id="m1">TERUG NAAR DE WERKPLAATS</button></div></div>
+<script>
+{
+'use strict';
+const AU = (() => { let ac; const a = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); return ac; };
+  const t = (f, d, ty, v, sl, dl) => { const c = a(); if (!c) return; const s = c.currentTime + (dl || 0), o = c.createOscillator(), g = c.createGain(); o.type = ty || 'triangle'; o.frequency.setValueAtTime(f, s); if (sl) o.frequency.exponentialRampToValueAtTime(sl, s + d); g.gain.setValueAtTime(v || .08, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + d + .02); };
+  const n = (d, v, f) => { const c = a(); if (!c) return; const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = f || 1200; g.gain.setValueAtTime(v || .1, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); s.connect(fl); fl.connect(g); g.connect(c.destination); s.start(); };
+  return {a, t, n, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => t(f, .3, 'triangle', .08, 0, i * .09)); }, good() { [784, 988, 1319].forEach((f, i) => t(f, .16, 'triangle', .08, 0, i * .05)); }, bad() { t(200, .3, 'sawtooth', .06, 120); }, tap() { t(660, .05, 'sine', .05); } };
+})();
+const store = (p => ({get(k, d) { try { const v = localStorage.getItem(p + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(p + k, JSON.stringify(v)); } catch (e) {} }}));
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+const S = store('raket.'), cv = $('cv'), g = cv.getContext('2d');
+let W, H, dpr; function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; } addEventListener('resize', resize); resize();
+// onderdelen: m=massa, t=stuwkracht, f=brandstof, b=verbruik, s=stabiliteit, u=nodig record (m) om vrij te spelen
+const PARTS = {
+  neus: [{n: 'Kegel', m: 1, s: 1, c: '#ff4a6a', u: 0}, {n: 'Raket-koepel', m: 1.5, s: 2, c: '#22e6ff', u: 2000, d: 'Minder luchtweerstand'}, {n: 'Gouden punt', m: 2, s: 3, c: '#ffc23a', u: 30000, d: 'Supersnel door de lucht'}],
+  tank: [{n: '1 tank', k: 1, m: 3, f: 30, u: 0}, {n: '2 tanks', k: 2, m: 6, f: 60, u: 0}, {n: '3 tanks', k: 3, m: 9, f: 90, u: 1000}, {n: '4 tanks', k: 4, m: 12, f: 120, u: 12000}],
+  motor: [{n: 'Pruttel', m: 2, t: 16, b: 1, u: 0, d: 'Zuinig maar zwak'}, {n: 'Knaller', m: 3, t: 28, b: 1.6, u: 500, d: 'Sterk'}, {n: 'Turbo-X', m: 4, t: 45, b: 2.4, u: 8000, d: 'Heel sterk, dorstig'}, {n: 'Dubbele straal', m: 6, t: 70, b: 3, u: 40000, d: 'Voor de maan!'}],
+  vin: [{n: 'Geen', m: 0, s: 0, u: 0}, {n: 'Kleine vinnen', m: .5, s: 2, u: 0}, {n: 'Grote vinnen', m: 1, s: 4, u: 3000}],
+  kleur: [{n: 'Wit', c: '#f0f2f8', u: 0}, {n: 'Rood', c: '#ff4a4a', u: 0}, {n: 'Blauw', c: '#3a7aff', u: 0}, {n: 'Paars', c: '#9b5cff', u: 0}, {n: 'Goud', c: '#ffd23a', u: 20000}, {n: 'Neon', c: '#3effc0', u: 60000}]
+};
+const TABS = {neus: 'Neus', tank: 'Tanks', motor: 'Motor', vin: 'Vinnen', kleur: 'Kleur'};
+let sel = S.get('sel', {neus: 0, tank: 1, motor: 0, vin: 1, kleur: 0}), tab = 'tank', best = S.get('best', 0);
+const L = [[0, 'Grond'], [1000, 'Boven de wolken'], [12000, 'Stratosfeer'], [100000, 'DE RUIMTE!'], [384000, 'DE MAAN!']];
+function spec() { const p = k => PARTS[k][sel[k]]; const m = p('neus').m + p('tank').m + p('motor').m + p('vin').m + 2; return {m, t: p('motor').t, f: p('tank').f, b: p('motor').b, s: p('neus').s + p('vin').s, k: p('tank').k}; }
+function ui() {
+  $('tabs').innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('');
+  $('parts').innerHTML = PARTS[tab].map((p, i) => { const lock = best < p.u; return `<button data-i="${i}" aria-pressed="${sel[tab] === i}" ${lock ? 'disabled' : ''}>${lock ? '🔒 ' : ''}${p.n}<small>${lock ? 'Vanaf ' + fmt(p.u) : p.d || (p.t ? 'Kracht ' + p.t : p.f ? 'Brandstof ' + p.f : p.s ? 'Stabiel +' + p.s : '')}</small></button>`; }).join('');
+  const s = spec(); $('sW').textContent = s.m.toFixed(1); $('sT').textContent = s.t; $('sF').textContent = s.f;
+  const r = s.t / s.m; $('liftM').style.width = Math.min(100, r / 2.5 * 100) + '%'; $('lift').textContent = r < 1 ? '❌ Te zwaar! Kies een sterkere motor of minder tanks.' : r < 1.5 ? '😬 Net aan' : r < 2.4 ? '👍 Ja!' : '🔥 Raketsnel!';
+  $('go').disabled = r < 1; $('go').style.opacity = r < 1 ? .5 : 1; $('rec').textContent = best ? '🏆 ' + fmt(best) : ''; S.set('sel', sel);
+}
+const fmt = m => m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + ' km' : Math.round(m) + ' m';
+$('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { tab = b.dataset.k; AU.tap(); ui(); } };
+$('parts').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled) { sel[tab] = +b.dataset.i; AU.a(); AU.t(500 + Math.random() * 300, .08, 'square', .05); ui(); } };
+// vlucht
+let R = null, obs = [], parts = [], steer = 0, state = 'build', camY = 0, t = 0;
+function launch() {
+  AU.a(); const s = spec(); R = {x: 0, y: 0, vy: 0, vx: 0, a: 0, fuel: s.f, s, hits: 0, max: 0}; obs = []; parts = []; state = 'count'; t = 0;
+  $('build').hidden = true; $('hud').hidden = false; $('gb').hidden = false; $('sl').hidden = $('sr').hidden = false;
+  [0, 1, 2].forEach(k => setTimeout(() => AU.t(440, .15, 'square', .07), k * 700)); setTimeout(() => { AU.t(880, .4, 'square', .08); state = 'fly'; }, 2100);
+}
+$('go').onclick = launch;
+function steerBtn(id, v) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); steer = v; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { if (steer === v) steer = 0; })); }
+steerBtn('sl', -1); steerBtn('sr', 1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') steer = -1; if (e.key === 'ArrowRight') steer = 1; if (e.key === ' ' && state === 'build') launch(); });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft' && steer < 0 || e.key === 'ArrowRight' && steer > 0) steer = 0; });
+const air = y => Math.exp(-y / 9000), A = y => Math.max(0, y) * Math.pow(10, Math.max(0, y) / 2600);
+function update(dt) {
+  t += dt; if (!R) return;
+  if (state === 'count') { R.y = 0; return; }
+  if (state === 'fly' || state === 'fall') {
+    const s = R.s, burning = R.fuel > 0 && state === 'fly';
+    if (burning) { R.fuel -= s.b * dt * 4.2; if (Math.random() < .3) AU.n(.05, .03, 200); }
+    const gGrav = 9.8 * (1 / (1 + R.y / 6.4e6) ** 2), acc = (burning ? s.t / s.m * 9.8 * 1.25 : 0) - gGrav;
+    const drag = .0002 * air(R.y) * (4 - Math.min(3, s.s * .4)) * R.vy * Math.abs(R.vy);
+    const kk = 1 + Math.max(0, R.y) / 3000; R.vy += (acc - drag / Math.max(1, s.m * .2)) * dt * kk;
+    R.vx += steer * dt * 60 - R.vx * dt * (1 + s.s * .3); R.x += R.vx * dt; R.x = Math.max(-W / 2 + 30, Math.min(W / 2 - 30, R.x)); R.a = R.vx * .004 + Math.sin(t * 7) * .02 / (1 + s.s);
+    R.y += R.vy * dt * kk; R.max = Math.max(R.max, R.y);
+    if (burning) for (let k = 0; k < 3; k++) parts.push({x: R.x + (Math.random() - .5) * 10, y: R.y, vx: (Math.random() - .5) * 40, vy: -120 - Math.random() * 80, l: .6, c: Math.random() < .5 ? '#ffd23a' : '#ff6a1a', s: 6 + Math.random() * 8, w: true});
+    if (state === 'fly' && R.fuel <= 0 && R.vy < 0) { state = 'fall'; }
+    if (R.y < 0 && state === 'fall') return land();
+    if (state === 'fly' && R.vy < -1 && R.fuel <= 0) state = 'fall';
+    // obstakels en brandstof
+    if (Math.random() < dt * (R.y < 8000 ? 1.4 : 1)) { const y = R.y + H * scale() * 1.2 + 50; const ay = A(R.y), kind = Math.random() < .3 ? 'fuel' : ay < 3000 ? 'bird' : ay < 30000 ? 'plane' : 'rock'; obs.push({k: kind, x: (Math.random() - .5) * (W - 60), y, vx: kind === 'plane' ? (Math.random() < .5 ? 1 : -1) * 60 : kind === 'bird' ? (Math.random() - .5) * 50 : (Math.random() - .5) * 30, hit: false}); }
+    obs.forEach(o => { o.x += o.vx * dt; if (!o.hit && Math.abs(o.x - R.x) < 30 && Math.abs((o.y - R.y) / scale() - 30) < 40) { o.hit = true; if (o.k === 'fuel') { R.fuel = Math.min(R.s.f * 1.2, R.fuel + R.s.f * .25); if (state === 'fall' && R.fuel > 0) state = 'fly'; AU.good(); } else { R.vy *= .7; R.hits++; AU.n(.25, .2, 400); vib(60); for (let k = 0; k < 12; k++) parts.push({x: o.x, y: o.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, l: .5, c: '#fff', s: 4}); } } });
+    obs = obs.filter(o => o.y > R.y - H * scale() && !o.hit);
+  }
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt * scale(); p.l -= dt; }); parts = parts.filter(p => p.l > 0);
+  const m = A(R.max); const nextL = L.find(l => l[0] > m); $('alt').textContent = fmt(A(R.y)); $('fuel').textContent = Math.max(0, Math.round(R.fuel / R.s.f * 100)) + '%';
+  $('gb').textContent = nextL ? `Volgend doel: ${nextL[1]} (${fmt(nextL[0])})` : '🌕 Je bent bij de maan!';
+  L.forEach(l => { if (l[0] && m >= l[0] && !R['l' + l[0]]) { R['l' + l[0]] = 1; AU.win(); flash = {t: 1.5, s: l[1]}; } });
+}
+let flash = null;
+const scale = () => R ? Math.max(1, 1 + R.y / 1500) : 1; // meters per pixel
+function land() {
+  state = 'end'; const m = Math.round(A(R.max)), nb = m > best; if (nb) { best = m; S.set('best', best); }
+  const reached = L.filter(l => m >= l[0]).pop(); AU.n(.6, .3, 200);
+  const unlocked = Object.values(PARTS).flat().filter(p => p.u && p.u <= m && (nb ? p.u > (S.get('prevBest', 0)) : false)); S.set('prevBest', best);
+  $('mt').textContent = m >= 384000 ? 'MAANLANDING!' : m >= 100000 ? 'RUIMTEVAARDER!' : 'GELAND!';
+  $('mp').innerHTML = `Hoogste punt: <b>${fmt(m)}</b><br>${reached ? 'Bereikt: ' + reached[1] : ''}${nb ? '<br>🏆 Nieuw record!' : ''}${unlocked.length ? '<br><br>🔓 Nieuw: ' + unlocked.map(p => p.n).join(', ') : ''}`;
+  setTimeout(() => $('md').hidden = false, 500);
+}
+$('m1').onclick = () => { $('md').hidden = true; state = 'build'; R = null; $('build').hidden = false; $('hud').hidden = $('gb').hidden = $('sl').hidden = $('sr').hidden = true; ui(); };
+// tekenen
+function sky(y) { const k = Math.min(1, y / 60000), c1 = mix([106, 200, 255], [5, 6, 26], k), c2 = mix([210, 240, 255], [20, 14, 60], Math.min(1, y / 30000)); return [c1, c2]; }
+const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+function rocket(x, y, s, a) {
+  const P = k => PARTS[k][sel[k]], col = P('kleur').c, sc = 1;
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc);
+  const k = s.k, bodyH = 26 + k * 22, w = 26;
+  // vinnen
+  const vin = sel.vin; if (vin) { g.fillStyle = '#ff4a4a'; const vw = vin === 2 ? 22 : 13, vh = vin === 2 ? 34 : 22; [-1, 1].forEach(d => { g.beginPath(); g.moveTo(d * w / 2, -vh - 4); g.lineTo(d * (w / 2 + vw), 4); g.lineTo(d * w / 2, 0); g.fill(); }); }
+  // motor
+  g.fillStyle = '#5a5a6a'; g.beginPath(); g.moveTo(-w * .35, 0); g.lineTo(w * .35, 0); g.lineTo(w * .45 + (sel.motor > 1 ? 4 : 0), 12); g.lineTo(-w * .45 - (sel.motor > 1 ? 4 : 0), 12); g.fill();
+  if (sel.motor === 3) { g.fillRect(-w * .9, -6, 8, 16); g.fillRect(w * .9 - 8, -6, 8, 16); }
+  // romp + tanks
+  const gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, shade(col, .65)); gr.addColorStop(.4, col); gr.addColorStop(1, shade(col, .55)); g.fillStyle = gr;
+  g.fillRect(-w / 2, -bodyH, w, bodyH);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; for (let i = 1; i < k + 1; i++) { g.beginPath(); g.moveTo(-w / 2, -i * 22 - 4); g.lineTo(w / 2, -i * 22 - 4); g.stroke(); }
+  g.fillStyle = '#9ad8ff'; g.strokeStyle = '#334'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -bodyH + 14, 6, 0, 7); g.fill(); g.stroke();
+  // neus
+  const nc = P('neus').c; g.fillStyle = nc; g.beginPath(); if (sel.neus === 1) { g.arc(0, -bodyH, w / 2, Math.PI, 0); } else { g.moveTo(-w / 2, -bodyH); g.quadraticCurveTo(-w / 2, -bodyH - (sel.neus ? 34 : 24), 0, -bodyH - (sel.neus ? 40 : 30)); g.quadraticCurveTo(w / 2, -bodyH - (sel.neus ? 34 : 24), w / 2, -bodyH); } g.fill();
+  g.restore();
+}
+function shade(h, f) { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * f)).join(',')})`; }
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const yi = R ? Math.max(0, R.y) : 0, y = A(yi), [c1, c2] = sky(y), gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgb(${c1})`); gr.addColorStop(1, `rgb(${c2})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const sc = scale(), baseY = H * .62, cx = W / 2;
+  // sterren
+  if (y > 15000) { g.fillStyle = `rgba(255,255,255,${Math.min(1, (y - 15000) / 30000)})`; for (let k = 0; k < 90; k++) { const sx = (k * 137) % W, sy = ((k * 71 + yi / sc * 2) % H); g.fillRect(sx, sy, 1.6, 1.6); } }
+  // maan
+  if (y > 100000) { const p = Math.min(1, (y - 100000) / 284000); g.fillStyle = '#e8e8d8'; g.beginPath(); g.arc(W * .7, H * (.5 - p * .3) , 30 + p * 140, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.arc(W * .7 - 20 - p * 30, H * (.5 - p * .3) + 10, 10 + p * 30, 0, 7); g.fill(); }
+  // wolkenlagen
+  [[500, .9], [800, .7], [1100, .5]].forEach(([h, o]) => { const sy = baseY - (h - yi) / sc; if (sy > -80 && sy < H + 80) { g.fillStyle = `rgba(255,255,255,${o})`; for (let k = 0; k < 7; k++) { const x = (k * 173 + h) % (W + 200) - 100; g.beginPath(); g.arc(x, sy, 40, 0, 7); g.arc(x + 40, sy + 8, 32, 0, 7); g.arc(x - 38, sy + 10, 28, 0, 7); g.fill(); } } });
+  // grond + lanceerplatform
+  const gy = baseY + yi / sc + 12; if (gy < H + 50) { g.fillStyle = '#3a9a4a'; g.fillRect(0, gy, W, H); g.fillStyle = '#5a5a6a'; g.fillRect(cx - 70, gy - 6, 140, 10); g.fillStyle = '#7a7a8a'; g.fillRect(cx + 40, gy - 120, 10, 116); for (let k = 0; k < 6; k++) g.fillRect(cx + 26, gy - 110 + k * 18, 24, 3); }
+  // obstakels
+  obs.forEach(o => { const sy = baseY - (o.y - yi) / sc, sx = cx + o.x; g.save(); g.translate(sx, sy); g.font = '30px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (o.k === 'fuel') { g.fillStyle = '#3ee88a'; g.shadowColor = '#3ee88a'; g.shadowBlur = 14; g.fillRect(-11, -15, 22, 30); g.shadowBlur = 0; g.fillStyle = '#063'; g.font = '700 14px sans-serif'; g.fillText('F', 0, 1); }
+    else g.fillText(o.k === 'bird' ? '🐦' : o.k === 'plane' ? '✈️' : '☄️', 0, 0); g.restore(); });
+  parts.forEach(p => { const sy = baseY - (p.y - yi) / sc; g.globalAlpha = Math.max(0, p.l * 1.6); g.fillStyle = p.c; g.beginPath(); g.arc(cx + p.x, sy, p.s * (p.w ? (1.2 - p.l) : 1), 0, 7); g.fill(); }); g.globalAlpha = 1;
+  if (R) rocket(cx + R.x, baseY, R.s, R.a); else rocket(cx, H * .3 + 60 + Math.sin(t * 2) * 4, spec(), 0);
+  if (state === 'count') { const n = 3 - Math.floor(t / .7); if (n > 0) { g.font = "400 90px 'Russo One',sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(n, cx, H * .35); } }
+  if (flash && flash.t > 0) { flash.t -= 1 / 60; g.globalAlpha = Math.min(1, flash.t); g.font = "400 34px 'Russo One',sans-serif"; g.textAlign = 'center'; g.fillStyle = '#ffd23a'; g.fillText(flash.s, cx, H * .25); g.globalAlpha = 1; }
+}
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (state === 'build') t += dt; else update(dt); draw(); }
+ui(); requestAnimationFrame(loop);
+window.__rk = {R: () => R, st: () => state, setBest: v => { best = v; ui(); }};
+
+}
+</script>
+</body>
+</html>

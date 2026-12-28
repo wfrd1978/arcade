@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Blocks</title>
+<meta name="claude:search" content="Een neon-blokpuzzel: sleep blokken van verschillende vormen op een veld van acht bij acht en maak volle rijen of kolommen vrij. Achter elkaar wegspelen geeft combo's met lichtexplosies. Het spel is voorbij als geen blok meer past. Lijkt op Block Blast en andere blokpuzzels.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{--pink:#ff2e88;--cyan:#22e6ff;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--glass:rgba(16,8,40,.74)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#07041c;font-family:'Chakra Petch',system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;cursor:pointer}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(155,92,255,.5)}
+#gz-bar span{padding-right:54px;color:#e3d6ff}
+#menuBtn{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:7;width:44px;height:44px;border-radius:10px;background:var(--glass);border:1px solid rgba(155,92,255,.5);color:#fff;font:400 16px 'Russo One',sans-serif}
+.screen{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:70px 16px 24px;background:rgba(6,3,22,.84)}
+.card{width:min(440px,100%);text-align:center}
+.logo b{display:block;font:400 clamp(46px,14vw,72px)/.92 'Russo One',sans-serif;text-shadow:0 0 16px var(--violet),0 0 42px var(--cyan)}
+.logo small{display:block;font:700 15px 'Chakra Petch',sans-serif;letter-spacing:7px;color:var(--cyan);text-shadow:0 0 12px var(--cyan);margin-top:8px}
+.card p{color:#d9cfff;font-size:17px}
+.nums{display:flex;justify-content:center;gap:12px;margin:16px 0}
+.nums span{background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 16px;color:#b9addf;font-size:14px}
+.nums b{display:block;font:400 28px 'Russo One',sans-serif;color:#fff}
+.big{border:0;border-radius:14px;padding:15px 34px;font:400 21px 'Russo One',sans-serif;letter-spacing:1px;background:linear-gradient(90deg,var(--violet),var(--cyan));color:#06061a;box-shadow:0 0 24px rgba(34,230,255,.45);min-height:56px}
+.ghost{border:1px solid rgba(255,255,255,.35);background:var(--glass);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:600;min-height:44px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.help{font-size:14px;color:#b9addf;margin-top:16px}
+.over h1{font:400 clamp(40px,12vw,62px)/1 'Russo One',sans-serif;margin:0 0 6px;text-shadow:0 0 18px var(--pink),0 0 40px var(--pink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button id="menuBtn" hidden aria-label="Menu">II</button>
+<div class="screen" id="sMenu">
+  <div class="card">
+    <div class="logo"><b>NEON<br>BLOCKS</b><small>BLOKPUZZEL</small></div>
+    <div class="nums"><span><b id="bestM">0</b>record</span></div>
+    <button class="big" id="play">SPELEN</button>
+    <div class="row"><button class="ghost" id="cont" hidden>Verder met je potje</button><button class="ghost" id="soundBtn"></button></div>
+    <div class="help">Sleep de blokken op het veld. Een volle rij of kolom ontploft en levert punten op. Ruim je meerdere keren achter elkaar iets op, dan bouw je een combo op. Het spel stopt als er geen blok meer past.</div>
+  </div>
+</div>
+<div class="screen" id="sOver" hidden>
+  <div class="card over">
+    <h1 id="overT">GAME OVER</h1>
+    <p id="overS">Geen ruimte meer</p>
+    <div class="nums"><span><b id="scoreO">0</b>punten</span><span><b id="bestO">0</b>record</span></div>
+    <button class="big" id="again">NOG EEN KEER</button>
+    <div class="row"><button class="ghost" id="toMenu">Menu</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('blocks.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('blocks.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let best = store.get('best', 0), soundOn = store.get('sound', true);
+const N = 8;
+const COLS = ['#ff2e88', '#22e6ff', '#ffc23a', '#9dff3a', '#9b5cff', '#ff7a1a', '#ff3a5a', '#19e0a5'];
+
+// ---------- Vormen (zoals in klassieke blokpuzzels) ----------
+const SHAPES = [
+  {w: 3, c: [[0, 0]]},
+  {w: 6, c: [[0, 0], [1, 0]]}, {w: 6, c: [[0, 0], [0, 1]]},
+  {w: 6, c: [[0, 0], [1, 0], [2, 0]]}, {w: 6, c: [[0, 0], [0, 1], [0, 2]]},
+  {w: 4, c: [[0, 0], [1, 0], [2, 0], [3, 0]]}, {w: 4, c: [[0, 0], [0, 1], [0, 2], [0, 3]]},
+  {w: 2, c: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]}, {w: 2, c: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]},
+  {w: 7, c: [[0, 0], [1, 0], [0, 1], [1, 1]]},
+  {w: 2, c: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]]},
+  {w: 3, c: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]}, {w: 3, c: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]]},
+  {w: 4, c: [[0, 0], [0, 1], [1, 1]]}, {w: 4, c: [[1, 0], [0, 1], [1, 1]]}, {w: 4, c: [[0, 0], [1, 0], [0, 1]]}, {w: 4, c: [[0, 0], [1, 0], [1, 1]]},
+  {w: 3, c: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]}, {w: 3, c: [[2, 0], [2, 1], [0, 2], [1, 2], [2, 2]]}, {w: 3, c: [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]]}, {w: 3, c: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]},
+  {w: 3, c: [[0, 0], [1, 0], [2, 0], [1, 1]]}, {w: 3, c: [[1, 0], [0, 1], [1, 1], [2, 1]]}, {w: 3, c: [[0, 0], [0, 1], [1, 1], [0, 2]]}, {w: 3, c: [[1, 0], [0, 1], [1, 1], [1, 2]]},
+  {w: 3, c: [[0, 0], [1, 0], [1, 1], [2, 1]]}, {w: 3, c: [[1, 0], [2, 0], [0, 1], [1, 1]]}, {w: 3, c: [[0, 0], [0, 1], [1, 1], [1, 2]]}, {w: 3, c: [[1, 0], [0, 1], [1, 1], [0, 2]]},
+  {w: 3, c: [[0, 0], [0, 1], [0, 2], [1, 2]]}, {w: 3, c: [[0, 0], [1, 0], [2, 0], [0, 1]]}, {w: 3, c: [[0, 0], [1, 0], [1, 1], [1, 2]]}, {w: 3, c: [[2, 0], [0, 1], [1, 1], [2, 1]]}
+].map(s => { const w = Math.max(...s.c.map(p => p[0])) + 1, h = Math.max(...s.c.map(p => p[1])) + 1; return {cells: s.c, weight: s.w, pw: w, ph: h}; });
+const TOTALW = SHAPES.reduce((a, s) => a + s.weight, 0);
+function randShape() { let r = Math.random() * TOTALW; for (const s of SHAPES) { r -= s.weight; if (r <= 0) return s; } return SHAPES[0]; }
+
+// ---------- Geluid ----------
+let ac = null, master = null;
+function audioInit() { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.85; master.connect(ac.destination); } catch (e) { ac = null; } }
+function tone(f, dur, type, vol, slide, delay) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function boom(vol, f) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime, len = ac.sampleRate * 0.5, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = f || 900; g.gain.value = vol;
+  s.connect(fl).connect(g).connect(master); s.start(t);
+}
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const sfx = {
+  pick() { tone(520, 0.06, 'triangle', 0.08); },
+  place() { tone(180, 0.09, 'square', 0.1, 90); },
+  bad() { tone(140, 0.15, 'sawtooth', 0.08, 90); },
+  clear(lines, combo) {
+    boom(0.35 + lines * 0.1, 700 + lines * 300);
+    const base = 392 * Math.pow(2, Math.min(combo, 8) / 12);
+    for (let i = 0; i < 3 + lines; i++) tone(base * Math.pow(2, SCALE[i] / 12), 0.22, 'sawtooth', 0.05, null, i * 0.05);
+  },
+  over() { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, 'triangle', 0.1, null, i * 0.16)); },
+  record() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'square', 0.05, null, i * 0.08)); }
+};
+
+// ---------- Canvas en indeling ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, L = {};
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  const top = 128, land = W > H * 1.1;
+  if (land) {
+    const S = Math.min(H - top - 20, W * 0.55);
+    L = {land, S, cell: S / N, bx: W * 0.08, by: top, tray: {x: W * 0.08 + S + 30, y: top, w: W - (W * 0.08 + S + 30) - 20, h: S, vertical: true}};
+  } else {
+    const S = Math.min(W * 0.94, H - top - 190);
+    L = {land, S, cell: S / N, bx: (W - S) / 2, by: top, tray: {x: 0, y: top + S + 26, w: W, h: Math.min(170, H - (top + S + 26) - 16), vertical: false}};
+  }
+  L.tcell = Math.min(L.cell * 0.55, (L.tray.vertical ? L.tray.h / 3 : L.tray.w / 3) / 5.6);
+}
+addEventListener('resize', layout);
+
+// ---------- Spelstatus ----------
+const G = {board: [], tray: [], score: 0, shown: 0, combo: 0, sinceClear: 0, drag: null, state: 'menu', parts: [], texts: [], flashes: [], shake: 0, t: 0, newBest: false};
+function emptyBoard() { return Array.from({length: N}, () => Array(N).fill(null)); }
+function fits(sh, gx, gy, board) {
+  board = board || G.board;
+  for (const [x, y] of sh.cells) { const X = gx + x, Y = gy + y; if (X < 0 || Y < 0 || X >= N || Y >= N || board[Y][X]) return false; }
+  return true;
+}
+function canPlaceAnywhere(sh, board) { for (let y = 0; y <= N - sh.ph; y++) for (let x = 0; x <= N - sh.pw; x++) if (fits(sh, x, y, board)) return true; return false; }
+function newTray() {
+  let tries = 0, tray;
+  do {
+    tray = [0, 1, 2].map(() => ({shape: randShape(), col: COLS[Math.floor(Math.random() * COLS.length)], used: false, pop: 0}));
+    tries++;
+  } while (tries < 30 && !tray.some(p => canPlaceAnywhere(p.shape)));
+  G.tray = tray;
+}
+function save() { store.set('game', {board: G.board, score: G.score, combo: G.combo, sinceClear: G.sinceClear, tray: G.tray.map(p => p.used ? null : {i: SHAPES.indexOf(p.shape), col: p.col})}); }
+function load() {
+  const g = store.get('game', null); if (!g) return false;
+  G.startBest = best; G.newBest = false;
+  G.board = g.board; G.score = G.shown = g.score; G.combo = g.combo; G.sinceClear = g.sinceClear;
+  G.tray = g.tray.map(p => p ? {shape: SHAPES[p.i], col: p.col, used: false, pop: 1} : {shape: SHAPES[0], col: COLS[0], used: true, pop: 1});
+  if (G.tray.every(p => p.used)) newTray();
+  return true;
+}
+function startNew() {
+  audioInit();
+  G.board = emptyBoard(); G.score = G.shown = 0; G.combo = 0; G.sinceClear = 0; G.parts = []; G.texts = []; G.flashes = []; G.newBest = false; G.startBest = best;
+  newTray(); G.state = 'play'; save();
+  show(null); $('menuBtn').hidden = false;
+}
+
+// ---------- Plaatsen en wegspelen ----------
+function place(p, gx, gy) {
+  for (const [x, y] of p.shape.cells) G.board[gy + y][gx + x] = p.col;
+  p.used = true;
+  let pts = p.shape.cells.length;
+  sfx.place();
+  // Volle rijen en kolommen zoeken
+  const rows = [], cols = [];
+  for (let y = 0; y < N; y++) if (G.board[y].every(c => c)) rows.push(y);
+  for (let x = 0; x < N; x++) if (G.board.every(r => r[x])) cols.push(x);
+  const lines = rows.length + cols.length;
+  if (lines) {
+    G.combo++; G.sinceClear = 0;
+    const cleared = new Set();
+    rows.forEach(y => { for (let x = 0; x < N; x++) cleared.add(x + ',' + y); });
+    cols.forEach(x => { for (let y = 0; y < N; y++) cleared.add(x + ',' + y); });
+    cleared.forEach(k => { const [x, y] = k.split(',').map(Number); explode(x, y, G.board[y][x], lines); G.board[y][x] = null; });
+    rows.forEach(y => G.flashes.push({type: 'row', i: y, t: 0}));
+    cols.forEach(x => G.flashes.push({type: 'col', i: x, t: 0}));
+    const gain = lines * 10 * N * (lines > 1 ? lines : 1) / 2 * Math.min(G.combo, 10);
+    pts += Math.round(gain);
+    const cx = L.bx + (gx + p.shape.pw / 2) * L.cell, cy = L.by + (gy + p.shape.ph / 2) * L.cell;
+    const word = lines >= 4 ? 'ONGELOFELIJK' : lines === 3 ? 'GEWELDIG' : lines === 2 ? 'SUPER' : 'GOED';
+    G.texts.push({x: cx, y: cy, s: '+' + Math.round(gain), t: 0, big: false, col: '#ffffff'});
+    G.texts.push({x: W / 2, y: L.by + L.S * 0.42, s: word, t: 0, big: true, col: lines >= 3 ? '#ffc23a' : '#22e6ff'});
+    if (G.combo > 1) G.texts.push({x: W / 2, y: L.by + L.S * 0.58, s: 'COMBO ×' + G.combo, t: 0, big: true, col: '#ff2e88', small: true});
+    G.shake = Math.min(18, 5 + lines * 4 + G.combo);
+    sfx.clear(lines, G.combo);
+    if (G.board.every(r => r.every(c => !c))) { pts += 300; G.texts.push({x: W / 2, y: L.by + L.S * 0.72, s: 'ALLES LEEG +300', t: 0, big: true, col: '#9dff3a', small: true}); }
+  } else {
+    G.sinceClear++;
+    if (G.sinceClear >= 3 && G.combo) { G.combo = 0; }
+  }
+  G.score += pts;
+  if (G.score > best) { best = G.score; store.set('best', best); }
+  if (!G.newBest && G.startBest > 0 && G.score > G.startBest) { G.newBest = true; sfx.record(); G.texts.push({x: W / 2, y: L.by + L.S * 0.25, s: 'NIEUW RECORD', t: 0, big: true, col: '#9dff3a', small: true}); }
+  if (G.tray.every(q => q.used)) newTray();
+  save();
+  // Past er nog iets?
+  if (!G.tray.some(q => !q.used && canPlaceAnywhere(q.shape))) setTimeout(gameOver, 700);
+}
+function explode(x, y, col, lines) {
+  const cx = L.bx + (x + 0.5) * L.cell, cy = L.by + (y + 0.5) * L.cell;
+  const n = 6 + lines * 2;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 7 * (1 + lines * 0.2);
+    G.parts.push({x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 0.6 + Math.random() * 0.5, max: 1.1, col, s: L.cell * (0.12 + Math.random() * 0.18), sq: Math.random() < 0.5});
+  }
+  G.parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 0.3, max: 0.3, col: '#ffffff', s: L.cell * 0.9, ring: true});
+}
+function gameOver() {
+  if (G.state !== 'play') return;
+  G.state = 'over'; sfx.over();
+  store.set('game', null);
+  $('scoreO').textContent = G.score; $('bestO').textContent = best;
+  $('overT').textContent = G.newBest ? 'NIEUW RECORD' : 'GAME OVER';
+  $('overS').textContent = G.newBest ? 'Je hebt je eigen record verbroken.' : 'Er past geen blok meer.';
+  setTimeout(() => { show('sOver'); $('menuBtn').hidden = true; }, 600);
+}
+
+// ---------- Slepen ----------
+function traySlot(i) {
+  const t = L.tray;
+  if (t.vertical) return {x: t.x, y: t.y + i * t.h / 3, w: t.w, h: t.h / 3};
+  return {x: i * t.w / 3, y: t.y, w: t.w / 3, h: t.h};
+}
+function pieceAt(px, py) {
+  for (let i = 0; i < 3; i++) { const s = traySlot(i), p = G.tray[i]; if (!p.used && px >= s.x && px <= s.x + s.w && py >= s.y && py <= s.y + s.h) return i; }
+  return -1;
+}
+const LIFT = () => matchMedia('(pointer:coarse)').matches ? L.cell * 1.8 : L.cell * 0.4;
+function dragTarget(d) {
+  const p = G.tray[d.i], sh = p.shape;
+  const ox = d.x - sh.pw * L.cell / 2, oy = d.y - sh.ph * L.cell - LIFT();
+  const gx = Math.round((ox - L.bx) / L.cell), gy = Math.round((oy - L.by) / L.cell);
+  return {ox, oy, gx, gy, ok: fits(sh, gx, gy)};
+}
+cv.addEventListener('pointerdown', e => {
+  if (G.state !== 'play') return;
+  audioInit();
+  const i = pieceAt(e.clientX, e.clientY);
+  if (i < 0) return;
+  G.drag = {i, x: e.clientX, y: e.clientY, id: e.pointerId};
+  cv.setPointerCapture(e.pointerId); sfx.pick();
+});
+cv.addEventListener('pointermove', e => { if (G.drag && e.pointerId === G.drag.id) { G.drag.x = e.clientX; G.drag.y = e.clientY; } });
+function drop(e) {
+  if (!G.drag || e.pointerId !== G.drag.id) return;
+  const d = G.drag; G.drag = null;
+  const tg = dragTarget(d);
+  if (tg.ok) place(G.tray[d.i], tg.gx, tg.gy); else { G.tray[d.i].pop = 0.4; if (tg.gx > -3 && tg.gy > -3 && tg.gx < N + 2 && tg.gy < N + 2) sfx.bad(); }
+}
+cv.addEventListener('pointerup', drop);
+cv.addEventListener('pointercancel', drop);
+
+// ---------- Tekenen ----------
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function block(x, y, s, col, alpha, glowAmt) {
+  const p = s * 0.06, r = s * 0.16;
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.shadowColor = col; ctx.shadowBlur = glowAmt == null ? s * 0.35 : glowAmt;
+  const g = ctx.createLinearGradient(x, y, x, y + s);
+  g.addColorStop(0, col); g.addColorStop(1, shade(col, -0.35));
+  ctx.fillStyle = g; rr(x + p, y + p, s - p * 2, s - p * 2, r); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(x + p * 2.2, y + p * 2.2, s - p * 4.4, (s - p * 4.4) * 0.38, r * 0.7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1, s * 0.035); rr(x + p, y + p, s - p * 2, s - p * 2, r); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  r = Math.round(r * (1 + f)); g = Math.round(g * (1 + f)); b = Math.round(b * (1 + f));
+  return `rgb(${Math.max(0, Math.min(255, r))},${Math.max(0, Math.min(255, g))},${Math.max(0, Math.min(255, b))})`;
+}
+function drawBg(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#07041c'); g.addColorStop(0.6, '#1a0a3e'); g.addColorStop(1, '#3a0f5c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // bewegend perspectiefraster onderaan
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ff2e88'; ctx.lineWidth = 1;
+  const hy = H * 0.62;
+  for (let i = 0; i < 14; i++) { const k = ((i + (t * 0.6) % 1) / 14); const y = hy + Math.pow(k, 2.2) * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.strokeStyle = '#9b5cff';
+  for (let i = -12; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 14, hy); ctx.lineTo(W / 2 + i * W * 0.18, H); ctx.stroke(); }
+  ctx.restore();
+}
+function draw(dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBg(G.t);
+  let sx = 0, sy = 0;
+  if (G.shake > 0) { sx = (Math.random() - 0.5) * G.shake; sy = (Math.random() - 0.5) * G.shake; G.shake *= Math.pow(0.002, dt); if (G.shake < 0.3) G.shake = 0; }
+  ctx.save(); ctx.translate(sx, sy);
+  // Score
+  G.shown += (G.score - G.shown) * Math.min(1, dt * 10);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#b9addf'; ctx.font = '600 13px "Chakra Petch", sans-serif';
+  ctx.fillText('RECORD ' + best, W / 2, 66);
+  ctx.font = `400 ${Math.min(46, W * 0.11)}px "Russo One", sans-serif`; ctx.fillStyle = '#fff'; ctx.shadowColor = '#22e6ff'; ctx.shadowBlur = 18;
+  ctx.fillText(Math.round(G.shown), W / 2, 98); ctx.shadowBlur = 0;
+  if (G.combo > 1) { ctx.font = '400 14px "Russo One", sans-serif'; ctx.fillStyle = '#ff2e88'; ctx.fillText('COMBO ×' + G.combo, W / 2 + Math.min(110, W * 0.26), 98); }
+  // Bord
+  const {bx, by, S, cell} = L;
+  ctx.fillStyle = 'rgba(14,6,38,.88)'; ctx.shadowColor = '#9b5cff'; ctx.shadowBlur = 30; rr(bx - 8, by - 8, S + 16, S + 16, 16); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(155,92,255,.8)'; ctx.lineWidth = 2; rr(bx - 8, by - 8, S + 16, S + 16, 16); ctx.stroke();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { ctx.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.06)'; rr(bx + x * cell + 2, by + y * cell + 2, cell - 4, cell - 4, cell * 0.14); ctx.fill(); }
+  // Schaduw van het stuk dat je sleept, en welke rijen dan vol raken
+  let tg = null;
+  if (G.drag) {
+    tg = dragTarget(G.drag);
+    if (tg.ok) {
+      const p = G.tray[G.drag.i], tmp = G.board.map(r => r.slice());
+      for (const [x, y] of p.shape.cells) tmp[tg.gy + y][tg.gx + x] = p.col;
+      for (let y = 0; y < N; y++) if (tmp[y].every(c => c)) { ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(bx, by + y * cell, S, cell, 6); ctx.fill(); }
+      for (let x = 0; x < N; x++) if (tmp.every(r => r[x])) { ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(bx + x * cell, by, cell, S, 6); ctx.fill(); }
+      for (const [x, y] of p.shape.cells) block(bx + (tg.gx + x) * cell, by + (tg.gy + y) * cell, cell, p.col, 0.32, 0);
+    }
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = G.board[y][x]; if (c) block(bx + x * cell, by + y * cell, cell, c); }
+  // Lichtflits over gewiste rijen/kolommen
+  for (let i = G.flashes.length - 1; i >= 0; i--) {
+    const f = G.flashes[i]; f.t += dt; const k = 1 - f.t / 0.45; if (k <= 0) { G.flashes.splice(i, 1); continue; }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k; ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#22e6ff'; ctx.shadowBlur = 30;
+    const grow = (1 - k) * cell * 0.6;
+    if (f.type === 'row') ctx.fillRect(bx - grow, by + f.i * cell + cell * 0.3 - grow * 0.3, S + grow * 2, cell * 0.4 + grow * 0.6);
+    else ctx.fillRect(bx + f.i * cell + cell * 0.3 - grow * 0.3, by - grow, cell * 0.4 + grow * 0.6, S + grow * 2);
+    ctx.restore();
+  }
+  // Bak met stukken
+  for (let i = 0; i < 3; i++) {
+    const p = G.tray[i]; if (p.used || (G.drag && G.drag.i === i)) continue;
+    p.pop = Math.min(1, p.pop + dt * 4);
+    const s = traySlot(i), tc = L.tcell * (0.6 + 0.4 * easeOut(p.pop));
+    const fitsNow = canPlaceAnywhere(p.shape);
+    const ox = s.x + s.w / 2 - p.shape.pw * tc / 2, oy = s.y + s.h / 2 - p.shape.ph * tc / 2;
+    for (const [x, y] of p.shape.cells) block(ox + x * tc, oy + y * tc, tc, fitsNow ? p.col : '#555066', fitsNow ? 1 : 0.6, tc * 0.25);
+  }
+  // Gesleept stuk
+  if (G.drag && tg) { const p = G.tray[G.drag.i]; for (const [x, y] of p.shape.cells) block(tg.ox + x * cell, tg.oy + y * cell, cell, p.col, 0.95); }
+  ctx.restore();
+  // Deeltjes
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = G.parts.length - 1; i >= 0; i--) {
+    const q = G.parts[i]; q.life -= dt; if (q.life <= 0) { G.parts.splice(i, 1); continue; }
+    const k = q.life / q.max;
+    if (q.ring) { ctx.globalAlpha = k; ctx.strokeStyle = q.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, q.s * (1.4 - k), 0, Math.PI * 2); ctx.stroke(); continue; }
+    q.vy += 18 * dt; q.x += q.vx * dt * 60; q.y += q.vy * dt * 60; q.vx *= 0.98;
+    ctx.globalAlpha = Math.min(1, k * 1.4); ctx.fillStyle = q.col; ctx.shadowColor = q.col; ctx.shadowBlur = 12;
+    if (q.sq) ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); else { ctx.beginPath(); ctx.arc(q.x, q.y, q.s / 2, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+  // Teksten
+  for (let i = G.texts.length - 1; i >= 0; i--) {
+    const tx = G.texts[i]; tx.t += dt; const dur = tx.big ? 1.1 : 0.9; if (tx.t > dur) { G.texts.splice(i, 1); continue; }
+    const k = tx.t / dur, sc = tx.big ? (k < 0.15 ? 1.6 - k * 4 : 1) : 1;
+    ctx.save(); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; ctx.translate(tx.x, tx.y - k * (tx.big ? 20 : 40)); ctx.scale(sc, sc);
+    ctx.font = tx.big ? `400 ${tx.small ? 24 : Math.min(48, W * 0.11)}px "Russo One", sans-serif` : '400 22px "Russo One", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.shadowColor = tx.col; ctx.shadowBlur = 22;
+    ctx.fillText(tx.s, 0, 0); ctx.fillText(tx.s, 0, 0);
+    ctx.restore();
+  }
+}
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+
+// ---------- Menu ----------
+function show(id) { ['sMenu', 'sOver'].forEach(s => $(s).hidden = s !== id); }
+function renderMenu() {
+  G.state = 'menu'; $('bestM').textContent = best;
+  $('cont').hidden = !store.get('game', null);
+  $('soundBtn').textContent = soundOn ? 'Geluid: aan' : 'Geluid: uit';
+  $('menuBtn').hidden = true; show('sMenu');
+}
+$('play').addEventListener('click', startNew);
+$('again').addEventListener('click', startNew);
+$('toMenu').addEventListener('click', renderMenu);
+$('menuBtn').addEventListener('click', () => { save(); renderMenu(); });
+$('cont').addEventListener('click', () => { audioInit(); if (load()) { G.state = 'play'; show(null); $('menuBtn').hidden = false; } });
+$('soundBtn').addEventListener('click', () => { soundOn = !soundOn; store.set('sound', soundOn); renderMenu(); });
+
+let last = performance.now();
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; G.t += dt;
+  draw(dt);
+}
+layout();
+G.board = emptyBoard(); newTray();
+// Voorbeeldblokken achter het menu
+for (let i = 0; i < 14; i++) G.board[Math.floor(Math.random() * N)][Math.floor(Math.random() * N)] = COLS[i % COLS.length];
+renderMenu();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

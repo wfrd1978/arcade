@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Woordbouwer</title>
+<meta name="claude:search" content="Leesspel: bij een plaatje bouw je het woord met klankblokjes, bijvoorbeeld v-i-s of b-oo-m. De app leest de klanken voor. Drie levels van kort naar lang.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/words.js"></script>
+<style>:root{--g1:#0a4a3a;--g2:#3a1a6a;--acc:#3ee88a}
+.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.slot{width:64px;height:72px;border-radius:16px;border:3px dashed rgba(255,255,255,.35);display:grid;place-items:center;font:400 32px 'Russo One',sans-serif}
+.slot.in{border-style:solid;border-color:#fff;background:rgba(255,255,255,.1);animation:pop .3s}
+.slot.ok{background:#3ee88a;color:#062010;border-color:#9dffc8}.slot.no{background:#ff6a8a;border-color:#ffb0c0}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tile{min-width:70px;height:74px;padding:0 12px;border-radius:18px;border:0;background:linear-gradient(180deg,#ffd76a,#ff9a2a);color:#3a1a00;font:400 32px 'Russo One',sans-serif;box-shadow:0 6px 0 #a0500a}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 #a0500a}.tile:disabled{opacity:.25}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+let used = [];
+L.game({id: 'woordbouwer', title: 'WOORD BOUWER', sub: 'Maak het woord met de klankblokjes', color: '#3ee88a', speak: true, rounds: 8,
+  levels: [{n: 'Kort', d: 'vis, kat, bus', ico: '🐟'}, {n: 'Langer', d: 'boom, muis, ster', ico: '🌳', c: '#22e6ff'}, {n: 'Lang', d: 'fiets, trein, vlinder', ico: '🚲', c: '#ffc23a'}],
+  start() { used = []; },
+  round(lv, i, api) {
+    const pool = WORDS.filter(w => w.lv === lv && !used.includes(w.w)); const w = L.pick(pool); used.push(w.w);
+    const extra = L.shuffle(['a', 'e', 'o', 'i', 'k', 'm', 's', 't', 'r', 'n', 'oo', 'aa', 'ui', 'ee', 'p', 'l'].filter(x => !w.klank.includes(x))).slice(0, lv === 0 ? 2 : 3);
+    const tiles = L.shuffle(w.klank.concat(extra));
+    api.stage.innerHTML = `<div class="pic">${w.e}</div><div class="slots">${w.klank.map(() => '<span class="slot"></span>').join('')}</div><div class="tiles">${tiles.map((t, k) => `<button class="tile" data-k="${k}">${t}</button>`).join('')}</div><button class="ghost" id="undo">⌫ Terug</button>`;
+    const ask = () => L.say(w.w); api.onSay(ask); setTimeout(ask, 300);
+    const slots = [...api.stage.querySelectorAll('.slot')], filled = []; let done = false;
+    api.stage.querySelector('.tiles').onclick = e => { const b = e.target.closest('.tile'); if (!b || done || b.disabled) return; L.audio(); const t = tiles[+b.dataset.k]; L.say(t.length > 1 ? t : t, 1); filled.push(b); b.disabled = true; slots[filled.length - 1].textContent = t; slots[filled.length - 1].classList.add('in');
+      if (filled.length === w.klank.length) { done = true; const ok = filled.map(x => tiles[+x.dataset.k]).join('') === w.w; slots.forEach(s => s.classList.add(ok ? 'ok' : 'no')); if (ok) setTimeout(() => L.say(w.w), 200); else setTimeout(() => { slots.forEach((s, k) => s.textContent = w.klank[k]); L.say('Het is ' + w.w); }, 700); api.answer(ok, api.stage.querySelector('.slots'), ok ? 1300 : 2400); } };
+    L.$('undo').onclick = () => { if (done || !filled.length) return; const b = filled.pop(); b.disabled = false; const s = slots[filled.length]; s.textContent = ''; s.classList.remove('in'); };
+  }
+});
+}
+</script>
+</body>
+</html>

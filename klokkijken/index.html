@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klokkijken</title>
+<meta name="claude:search" content="Rekenspel klokkijken: hoe laat is het op de klok? Kies de goede tijd. Eerst hele uren, dan halve uren (half vier) en daarna kwart over en kwart voor.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+
+<style>:root{--g1:#0a2a4a;--g2:#4a2a0a;--acc:#ffc23a}
+.clock{width:min(260px,62vw);filter:drop-shadow(0 12px 26px rgba(0,0,0,.5))}
+.opts{gap:10px}.opt{min-height:66px;font-size:clamp(20px,6vw,26px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+const NUM = ['twaalf', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf'];
+const name = (h, m) => { const n = x => NUM[((x % 12) + 12) % 12 || 12]; if (m === 0) return n(h) + ' uur'; if (m === 30) return 'half ' + n(h + 1); if (m === 15) return 'kwart over ' + n(h); return 'kwart voor ' + n(h + 1); };
+L.game({id: 'klokkijken', title: 'KLOK KIJKEN', sub: 'Hoe laat is het?', color: '#ffc23a', speak: true, rounds: 10,
+  levels: [{n: 'Hele uren', d: 'drie uur', ico: '🕒'}, {n: 'Halve uren', d: 'half vier', ico: '🕞', c: '#22e6ff'}, {n: 'Kwartieren', d: 'kwart over, kwart voor', ico: '🕓', c: '#ff5aa8'}],
+  round(lv, i, api) {
+    const mins = lv === 0 ? [0] : lv === 1 ? [0, 30, 30] : [0, 15, 30, 45, 15, 45];
+    const h = L.rnd(1, 12), m = L.pick(mins), correct = name(h, m);
+    const ask = () => L.say('Hoe laat is het?'); api.onSay(ask); setTimeout(ask, 300);
+    const ha = (h % 12 + m / 60) * 30, ma = m * 6;
+    api.stage.innerHTML = `<svg class="clock" viewBox="-110 -110 220 220" aria-label="Klok"><circle r="104" fill="#fff8e8" stroke="#ffc23a" stroke-width="8"/>${Array.from({length: 60}, (_, k) => `<line x1="0" y1="-${k % 5 ? 92 : 86}" x2="0" y2="-98" stroke="#2a1a40" stroke-width="${k % 5 ? 1.5 : 4}" transform="rotate(${k * 6})"/>`).join('')}${Array.from({length: 12}, (_, k) => { const a = (k + 1) * 30 * Math.PI / 180; return `<text x="${Math.sin(a) * 70}" y="${-Math.cos(a) * 70 + 8}" text-anchor="middle" font-family="Russo One" font-size="22" fill="#2a1a40">${k + 1}</text>`; }).join('')}<line class="hh" x1="0" y1="10" x2="0" y2="-50" stroke="#2a1a40" stroke-width="9" stroke-linecap="round" transform="rotate(${ha})"/><line class="mh" x1="0" y1="14" x2="0" y2="-80" stroke="#ff2e88" stroke-width="5" stroke-linecap="round" transform="rotate(${ma})"/><circle r="7" fill="#2a1a40"/></svg>`;
+    const all = new Set([correct]); while (all.size < 3) all.add(name(L.rnd(1, 12), L.pick(mins.length > 1 ? mins : [0])));
+    if (lv > 0 && Math.random() < .6) { const trap = m === 30 ? name(h - 1, 30) : null; if (trap && trap !== correct) { all.delete([...all][2]); all.add(trap); } }
+    L.options(api.stage, L.shuffle([...all]).map(o => ({label: o})), (o, b) => { const ok = o.label === correct; L.say(o.label, 1); api.answer(ok, b); if (!ok) setTimeout(() => L.say('Het is ' + correct), 600); }, 1);
+  }
+});
+}
+</script>
+</body>
+</html>

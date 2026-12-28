@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pizza Turbo</title>
+<meta name="claude:search" content="Pizzeria-spel: lees de bestelling, smeer saus, strooi kaas, leg het goede aantal toppings en bak de pizza precies goed in de steenoven. Drie dagen, steeds drukker, met fooien en sterren.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{min-height:100vh;background:radial-gradient(80% 50% at 50% 0%,var(--g1,#14205a),transparent 70%),radial-gradient(60% 40% at 0% 100%,var(--g2,#3a0a4a),transparent 70%),var(--bg);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:20;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(34,230,255,.4)}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 58px) 12px calc(env(safe-area-inset-bottom) + 20px)}
+h1{font:400 clamp(42px,13vw,66px)/.92 'Russo One',sans-serif;margin:8px 0 0;text-align:center;color:#fff;text-shadow:0 0 16px var(--acc,var(--cyan)),0 0 44px var(--violet)}
+.tag{display:block;text-align:center;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:6px;color:var(--acc,var(--pink));margin:10px 0 18px}
+.lv{display:grid;gap:12px}
+.lv button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.14);background:var(--glass);border-radius:16px;padding:14px 18px;min-height:68px;text-align:left}
+.lv b{font:400 21px 'Russo One',sans-serif}.lv small{color:var(--muted);display:block}.lv .best{font:600 14px 'Chakra Petch';color:var(--gold);text-align:right;flex:none}
+.btn{display:block;width:100%;border-radius:16px;padding:15px;font:400 20px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--violet),var(--acc,var(--cyan)));color:#06101c;box-shadow:0 0 26px rgba(34,230,255,.35);min-height:56px}
+.btn.g{background:var(--glass);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:none;font-size:17px}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px;font-weight:700}
+.hud .k{font:600 11px 'Chakra Petch';letter-spacing:2px;color:var(--muted);display:block}.hud b{font:400 22px 'Russo One',sans-serif}
+.pill{padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid rgba(255,255,255,.16);min-height:44px;font-weight:700}
+.pill[aria-pressed=true]{background:var(--acc,var(--cyan));color:#06101c}
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(4,5,16,.75);backdrop-filter:blur(6px)}
+.modal>div{width:min(420px,100%);background:linear-gradient(180deg,#1a1d48,#0e1030);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:22px;text-align:center;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h2{font:400 34px 'Russo One',sans-serif;margin:0;color:var(--gold);text-shadow:0 0 20px var(--gold)}
+.center{text-align:center;color:var(--muted)}
+:root{--g1:#3a1a0a;--g2:#3a0a1a;--acc:#ffc23a}
+
+main{max-width:560px}
+.hudp{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px}
+.order{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:linear-gradient(120deg,rgba(255,194,58,.18),rgba(255,46,136,.1));border:1px solid rgba(255,194,58,.4)}
+.cust{font-size:46px;line-height:1;flex:none;position:relative}
+.bub{flex:1;font-weight:700;line-height:1.3}.bub .t{display:inline-flex;align-items:center;gap:3px;margin:2px 6px 2px 0;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.35)}
+.bub .t.ok{background:#3ee88a;color:#03220f}
+.pat{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.pat i{display:block;height:100%;background:linear-gradient(90deg,#ff4a6a,#ffc23a,#3ee88a);transition:width .25s linear}
+.board{position:relative;margin:10px auto;width:min(100%,38vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#7a4a22 0 62%,#5a3416 63% 70%,transparent 71%);touch-action:manipulation}
+.board svg{width:100%;height:100%;display:block}
+.bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0}
+.bar button{flex:none;min-width:70px;min-height:62px;border-radius:14px;background:var(--glass);border:2px solid rgba(255,255,255,.12);font-weight:700;font-size:13px;padding:4px 8px}
+.bar button i{display:block;font-style:normal;font-size:24px}
+.bar button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 14px rgba(255,194,58,.5)}
+.lbl{font:600 11px 'Chakra Petch';letter-spacing:3px;color:var(--muted);margin-top:8px}
+.go{margin-top:10px}
+.oven{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#ff7a1a55,transparent 60%),rgba(10,4,2,.92)}
+.oven>div{width:min(420px,92%);text-align:center;display:grid;gap:14px}
+.mouth{position:relative;aspect-ratio:1.5;border-radius:50% 50% 12px 12px / 70% 70% 12px 12px;background:radial-gradient(ellipse at 50% 90%,#ffb040,#c03a0a 40%,#2a0a04 75%);border:10px solid #5a4a46;box-shadow:inset 0 -20px 40px #ff8a2a,0 0 60px #ff6a1a88;overflow:hidden;display:grid;place-items:end center;padding-bottom:6%}
+.mouth svg{width:62%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.fl{position:absolute;bottom:0;width:20px;height:40px;border-radius:50% 50% 30% 30%;background:linear-gradient(#fff6a0,#ff8a1a 60%,transparent);animation:fl .4s infinite alternate;opacity:.85}
+@keyframes fl{to{transform:scaleY(1.4) translateY(-6px)}}
+.meter{position:relative;height:26px;border-radius:13px;background:linear-gradient(90deg,#f4e0b0 0 40%,#3ee88a 40% 64%,#a0521a 64% 82%,#2a1206 82%);border:2px solid rgba(255,255,255,.3)}
+.meter i{position:absolute;top:-6px;bottom:-6px;width:6px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff;left:0}
+.mlab{display:flex;justify-content:space-between;font:600 11px 'Chakra Petch';color:var(--muted);letter-spacing:2px}
+.res{font-size:15px;text-align:left;display:grid;gap:4px}.res div{display:flex;justify-content:space-between}
+.stars{font-size:40px;color:var(--gold);text-shadow:0 0 18px var(--gold);letter-spacing:6px}</style>
+</head>
+<body>
+<main>
+<div id="menu"><h1>PIZZA<br>TURBO</h1><span class="tag">BELEG · BAK · SERVEER</span><div class="lv" id="lv"></div><p class="center">Lees wat de klant wil, beleg de pizza met precies het goede aantal toppings en haal hem op het goede moment uit de oven.</p></div>
+<div id="game" hidden>
+<div class="hudp"><div class="pill">📅 <b id="day">Dag 1</b></div><div class="pill">👤 <b id="cn">1/5</b></div><div class="pill">🪙 <b id="coins">0</b></div></div>
+<div class="order"><div class="cust" id="cust">🧑</div><div class="bub"><div id="want"></div><div class="pat"><i id="pat" style="width:100%"></i></div></div></div>
+<div class="board" id="board"><svg id="pz" viewBox="-110 -110 220 220"></svg></div>
+<div class="lbl">SAUS &amp; KAAS</div><div class="bar" id="base"></div>
+<div class="lbl">TOPPINGS · KIES EN TIK OP DE PIZZA</div><div class="bar" id="tops"></div>
+<div class="row" style="display:grid;grid-template-columns:1fr 2fr;gap:8px" ><button class="btn g go" id="trash">🗑 Opnieuw</button><button class="btn go" id="bake">🔥 IN DE OVEN</button></div>
+</div></main>
+<div class="oven" id="oven" hidden><div><h2 style="font:400 30px 'Russo One';margin:0;color:var(--gold)">BAKKEN!</h2><div class="mouth" id="mouth"><svg id="pz2" viewBox="-110 -110 220 220"></svg></div><div class="meter"><i id="needle"></i></div><div class="mlab"><span>RAUW</span><span>PERFECT</span><span>DONKER</span><span>VERBRAND</span></div><button class="btn" id="out">ERUIT!</button></div></div>
+<div class="modal" id="md" hidden><div><h2 id="mt"></h2><div class="stars" id="ms"></div><div class="res" id="mr"></div><button class="btn" id="m1">VOLGENDE KLANT</button></div></div>
+<script>
+{
+'use strict';
+const AU = (() => { let ac; const a = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); return ac; };
+  const t = (f, d, ty, v, sl, dl) => { const c = a(); if (!c) return; const s = c.currentTime + (dl || 0), o = c.createOscillator(), g = c.createGain(); o.type = ty || 'triangle'; o.frequency.setValueAtTime(f, s); if (sl) o.frequency.exponentialRampToValueAtTime(sl, s + d); g.gain.setValueAtTime(v || .08, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + d + .02); };
+  const n = (d, v, f) => { const c = a(); if (!c) return; const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = f || 1200; g.gain.setValueAtTime(v || .1, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); s.connect(fl); fl.connect(g); g.connect(c.destination); s.start(); };
+  return {a, t, n, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => t(f, .3, 'triangle', .08, 0, i * .09)); }, good() { [784, 988, 1319].forEach((f, i) => t(f, .16, 'triangle', .08, 0, i * .05)); }, bad() { t(200, .3, 'sawtooth', .06, 120); }, tap() { t(660, .05, 'sine', .05); } };
+})();
+const store = (p => ({get(k, d) { try { const v = localStorage.getItem(p + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(p + k, JSON.stringify(v)); } catch (e) {} }}));
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+const S = store('pizza.');
+const SAUS = {tomaat: ['#d8331f', 'Tomaat', '🍅'], pesto: ['#4a9a2a', 'Pesto', '🌿'], bbq: ['#6a2a12', 'BBQ', '🔥'], wit: ['#f4ecd8', 'Room', '🥛']};
+const TOP = {pep: ['Salami', '🍕'], cham: ['Champignon', '🍄'], olijf: ['Olijf', '🫒'], pap: ['Paprika', '🫑'], ana: ['Ananas', '🍍'], ui: ['Ui', '🧅'], bas: ['Basilicum', '🌿'], kip: ['Kip', '🍗']};
+const CUST = ['🧑', '👩', '👨‍🦱', '👧', '👦', '👵', '👴', '🧔', '👩‍🦰', '🧑‍🚀', '🧛', '🤖', '👽', '🦸', '🧙'];
+const DAYS = [{n: 'Dag 1', d: 'Rustig begin · 2 toppings', tops: ['pep', 'cham', 'olijf'], k: 2, max: 4, pat: 60},
+  {n: 'Dag 2', d: 'Drukker · meer keuze', tops: ['pep', 'cham', 'olijf', 'pap', 'ana', 'ui'], k: 2, max: 6, pat: 45},
+  {n: 'Dag 3', d: 'Turbo! · 3 toppings', tops: Object.keys(TOP), k: 3, max: 7, pat: 38}];
+let D, di, ci, coins, pz, order, sel, patT, patL, raf, bakeV, baking;
+function menu() {
+  $('menu').hidden = false; $('game').hidden = true;
+  $('lv').innerHTML = DAYS.map((d, i) => { const st = S.get('st' + i, 0), open = i === 0 || S.get('st' + (i - 1), 0) > 0; return `<button data-i="${i}" ${open ? '' : 'disabled style="opacity:.45"'}><span><b>${open ? '' : '🔒 '}${d.n}</b><small>${d.d}</small></span><span class="best">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></button>`; }).join('');
+}
+$('lv').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled) { AU.a(); start(+b.dataset.i); } };
+function start(i) { di = i; D = DAYS[i]; ci = 0; coins = 0; $('menu').hidden = true; $('game').hidden = false; $('day').textContent = D.n; next(); }
+function next() {
+  if (ci >= 5) return dayEnd();
+  const tops = [...D.tops].sort(() => Math.random() - .5).slice(0, 1 + Math.floor(Math.random() * D.k));
+  order = {saus: Object.keys(SAUS)[Math.floor(Math.random() * (di ? 4 : 2))], kaas: Math.random() < .85, tops: Object.fromEntries(tops.map(t => [t, 2 + Math.floor(Math.random() * (D.max - 1))]))};
+  pz = {saus: null, kaas: false, tops: [], bake: 0};
+  $('cust').textContent = CUST[Math.floor(Math.random() * CUST.length)]; $('cn').textContent = (ci + 1) + '/5'; $('coins').textContent = coins;
+  sel = Object.keys(order.tops)[0]; ui(); draw();
+  patL = D.pat; patT = performance.now(); cancelAnimationFrame(raf); tickPat();
+  $('cust').animate([{transform: 'translateX(-60px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 350, easing: 'ease-out'});
+}
+function tickPat() { const left = Math.max(0, 1 - (performance.now() - patT) / 1000 / patL); $('pat').style.width = left * 100 + '%'; if (!baking) raf = requestAnimationFrame(tickPat); }
+function patience() { return Math.max(0, 1 - (performance.now() - patT) / 1000 / patL); }
+function ui() {
+  const cnt = t => pz.tops.filter(x => x.t === t).length;
+  $('want').innerHTML = `<span class="t ${pz.saus === order.saus ? 'ok' : ''}">${SAUS[order.saus][2]} ${SAUS[order.saus][1]}</span>` + (order.kaas ? `<span class="t ${pz.kaas ? 'ok' : ''}">🧀 Kaas</span>` : `<span class="t ${!pz.kaas ? 'ok' : ''}">🚫🧀 Geen kaas</span>`) + Object.entries(order.tops).map(([t, n]) => `<span class="t ${cnt(t) === n ? 'ok' : ''}">${TOP[t][1]} ${cnt(t)}/${n}</span>`).join('');
+  $('base').innerHTML = Object.entries(SAUS).map(([k, v]) => `<button data-s="${k}" aria-pressed="${pz.saus === k}"><i>${v[2]}</i>${v[1]}</button>`).join('') + `<button data-k="1" aria-pressed="${pz.kaas}"><i>🧀</i>Kaas</button>`;
+  $('tops').innerHTML = D.tops.map(t => `<button data-t="${t}" aria-pressed="${sel === t}"><i>${TOP[t][1]}</i>${TOP[t][0]}</button>`).join('');
+}
+$('base').onclick = e => { const b = e.target.closest('button'); if (!b || baking) return; AU.a(); if (b.dataset.s) { pz.saus = b.dataset.s; AU.n(.25, .08, 600); } else { pz.kaas = !pz.kaas; AU.n(.2, .06, 3000); } ui(); draw(); };
+$('tops').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { sel = b.dataset.t; AU.tap(); ui(); } };
+$('board').addEventListener('pointerdown', e => {
+  if (baking || !sel) return; AU.a(); const r = $('board').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 220 - 110, y = (e.clientY - r.top) / r.height * 220 - 110;
+  const d = Math.hypot(x, y);
+  // tik op een topping = weghalen
+  const hit = pz.tops.findIndex(t => Math.hypot(t.x - x, t.y - y) < 11);
+  if (hit >= 0) { pz.tops.splice(hit, 1); AU.t(300, .06, 'sine', .05); }
+  else if (d < 82) { pz.tops.push({t: sel, x, y, r: Math.random() * 360}); AU.t(500 + pz.tops.length * 20, .05, 'triangle', .06); vib(8); }
+  ui(); draw();
+});
+$('trash').onclick = () => { if (baking) return; pz = {saus: null, kaas: false, tops: [], bake: 0}; AU.n(.3, .08, 800); ui(); draw(); };
+function topSvg(t) {
+  const tr = `transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r.toFixed(0)})"`;
+  return {pep: `<g ${tr}><circle r="11" fill="#b8231a"/><circle r="11" fill="none" stroke="#7a120a" stroke-width="1.5"/><circle cx="-4" cy="-3" r="1.6" fill="#f0b0a0"/><circle cx="3" cy="4" r="1.3" fill="#f0b0a0"/><circle cx="4" cy="-4" r="1" fill="#f0b0a0"/></g>`,
+    cham: `<g ${tr}><path d="M-9 0 A9 8 0 0 1 9 0Z" fill="#e8dcc8" stroke="#a08a6a"/><rect x="-3" y="0" width="6" height="7" rx="2" fill="#d8ccb0" stroke="#a08a6a"/></g>`,
+    olijf: `<g ${tr}><circle r="6.5" fill="#1a1a1a"/><circle r="2.6" fill="#7a3a1a"/></g>`,
+    pap: `<g ${tr}><path d="M-10 -2 q10 -8 20 0 l0 4 q-10 -6 -20 0Z" fill="#2aa02a"/></g>`,
+    ana: `<g ${tr}><path d="M-6 -5 L6 -5 L4 6 L-4 6Z" fill="#ffd23a" stroke="#c09010"/></g>`,
+    ui: `<g ${tr}><circle r="8" fill="none" stroke="#e8d0f0" stroke-width="2.4"/><circle r="4.5" fill="none" stroke="#d8b8e8" stroke-width="1.6"/></g>`,
+    bas: `<g ${tr}><path d="M0 -10 Q9 0 0 10 Q-9 0 0 -10Z" fill="#2a8a2a"/><path d="M0 -9 L0 9" stroke="#1a5a1a"/></g>`,
+    kip: `<g ${tr}><path d="M-8 -5 Q0 -9 8 -4 Q9 4 2 6 Q-6 8 -8 2Z" fill="#d8a060" stroke="#a06a30"/></g>`}[t.t];
+}
+function pizzaSvg(p) {
+  const b = p.bake, crust = b < .4 ? '#f2d6a0' : b < .64 ? '#e0a458' : b < .82 ? '#9a5a20' : '#3a1a08';
+  let h = `<defs><radialGradient id="cr" cx=".5" cy=".5" r=".5"><stop offset=".82" stop-color="${crust}"/><stop offset="1" stop-color="${shade(crust)}"/></radialGradient></defs><circle r="100" fill="url(#cr)"/>`;
+  if (b > .45) for (let k = 0; k < 14; k++) { const a = k * 2.4; h += `<circle cx="${Math.cos(a) * 93}" cy="${Math.sin(a) * 93}" r="${3 + k % 3}" fill="#5a2a08" opacity="${Math.min(.6, (b - .45) * 2)}"/>`; }
+  if (p.saus) h += `<path d="${blob(86, 7)}" fill="${SAUS[p.saus][0]}"/>`;
+  if (p.kaas) { h += `<path d="${blob(80, 3)}" fill="${b > .45 ? '#ffd86a' : '#fff4c8'}" opacity=".92"/>`; for (let k = 0; k < 24; k++) { const a = k * 2.39, r = 20 + (k * 37) % 55; h += `<circle cx="${Math.cos(a) * r}" cy="${Math.sin(a) * r}" r="${4 + k % 4}" fill="${b > .5 ? '#e8a030' : '#fffbe6'}" opacity=".6"/>`; } }
+  h += p.tops.map(topSvg).join('');
+  if (b > .82) h += `<circle r="100" fill="#000" opacity="${Math.min(.55, (b - .82) * 3)}"/>`;
+  return h;
+}
+function shade(c) { const n = parseInt(c.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * .7).toString(16).padStart(2, '0')).join(''); }
+function blob(R, w) { let d = ''; for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, r = R + Math.sin(a * 5) * w * .5 + Math.cos(a * 3) * w * .5; d += (k ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); } return d + 'Z'; }
+function draw() { $('pz').innerHTML = pizzaSvg(pz); }
+$('bake').onclick = () => {
+  if (baking) return; if (!pz.saus && !pz.tops.length) { $('bake').animate([{transform: 'translateX(-8px)'}, {transform: 'translateX(8px)'}, {transform: 'none'}], 200); return; }
+  AU.a(); baking = true; $('oven').hidden = false; bakeV = 0; const sp = .16 + di * .05, t0 = performance.now();
+  $('mouth').querySelectorAll('.fl').forEach(f => f.remove()); for (let k = 0; k < 9; k++) { const f = document.createElement('div'); f.className = 'fl'; f.style.left = (6 + k * 11) + '%'; f.style.animationDelay = (k * .07) + 's'; $('mouth').appendChild(f); }
+  const loop = now => { if (!baking) return; bakeV = Math.min(1.05, (now - t0) / 1000 * sp); pz.bake = bakeV; $('needle').style.left = Math.min(100, bakeV * 100) + '%'; $('pz2').innerHTML = pizzaSvg(pz); if (Math.random() < .08) AU.n(.08, .02, 300 + Math.random() * 200); if (bakeV >= 1.05) return takeOut(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+};
+$('out').onclick = () => { if (baking) takeOut(); };
+function takeOut() {
+  baking = false; $('oven').hidden = true; draw(); tickPat();
+  const pat = patience(), cnt = t => pz.tops.filter(x => x.t === t).length;
+  let pts = 0, max = 0; const rows = [];
+  const add = (label, ok, p) => { max += p; if (ok) pts += p; rows.push(`<div><span>${label}</span><b>${ok ? '✅' : '❌'}</b></div>`); };
+  add(SAUS[order.saus][1] + 'saus', pz.saus === order.saus, 2); add(order.kaas ? 'Kaas' : 'Zonder kaas', pz.kaas === order.kaas, 1);
+  Object.entries(order.tops).forEach(([t, n]) => { const c = cnt(t); max += 2; pts += c === n ? 2 : Math.abs(c - n) === 1 ? 1 : 0; rows.push(`<div><span>${TOP[t][0]} ${c}/${n}</span><b>${c === n ? '✅' : Math.abs(c - n) === 1 ? '🟡' : '❌'}</b></div>`); });
+  const extra = pz.tops.filter(x => !order.tops[x.t]).length; if (extra) { pts = Math.max(0, pts - 1); rows.push(`<div><span>Toppings die niet besteld waren</span><b>❌</b></div>`); }
+  const b = pz.bake, bq = b >= .4 && b <= .64 ? 3 : (b > .3 && b < .4) || (b > .64 && b <= .74) ? 1.5 : 0; max += 3; pts += bq;
+  rows.push(`<div><span>Bakken: ${b < .4 ? 'te rauw' : b <= .64 ? 'perfect!' : b <= .82 ? 'wat donker' : 'verbrand'}</span><b>${bq === 3 ? '✅' : bq ? '🟡' : '❌'}</b></div>`);
+  const sc = pts / max, st = sc >= .92 ? 3 : sc >= .7 ? 2 : sc >= .45 ? 1 : 0, tip = Math.round(st * 4 * (0.5 + pat));
+  coins += st * 5 + tip; rows.push(`<div><span>Fooi (snelheid)</span><b>🪙 ${tip}</b></div>`);
+  ci++; DAYS.res = (DAYS.res || 0); S.set('tmp', (ci === 1 ? 0 : S.get('tmp', 0)) + st);
+  $('mt').textContent = ['BAH!', 'HMM, OKÉ', 'LEKKER!', 'PERFECTO!'][st]; $('ms').textContent = '★'.repeat(st) + '☆'.repeat(3 - st); $('mr').innerHTML = rows.join('');
+  $('m1').textContent = ci >= 5 ? 'DAG AFSLUITEN' : 'VOLGENDE KLANT'; $('md').hidden = false; $('coins').textContent = coins;
+  st >= 2 ? AU.win() : st ? AU.good() : AU.bad(); vib(st >= 2 ? [20, 30, 20] : 40);
+}
+$('m1').onclick = () => { $('md').hidden = true; next(); };
+function dayEnd() {
+  const tot = S.get('tmp', 0), st = tot >= 13 ? 3 : tot >= 9 ? 2 : tot >= 5 ? 1 : 0; if (st > S.get('st' + di, 0)) S.set('st' + di, st);
+  const best = S.get('coins' + di, 0); if (coins > best) S.set('coins' + di, coins);
+  $('mt').textContent = st ? 'DAG GESLAAGD!' : 'NOG EENS?'; $('ms').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+  $('mr').innerHTML = `<div><span>Verdiend vandaag</span><b>🪙 ${coins}</b></div><div><span>Beste dag ooit</span><b>🪙 ${Math.max(best, coins)}</b></div>` + (st && di < 2 ? `<div><span>${DAYS[di + 1].n} is open!</span><b>🔓</b></div>` : '');
+  $('m1').textContent = 'TERUG NAAR DE DAGEN'; $('md').hidden = false; $('m1').onclick = () => { $('md').hidden = true; $('m1').onclick = () => { $('md').hidden = true; next(); }; menu(); };
+  if (st) AU.win();
+}
+window.__pz = {order: () => order, pz: () => pz, setBake: v => { pz.bake = v; }};
+menu();
+
+}
+</script>
+</body>
+</html>

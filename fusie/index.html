@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Fusie</title>
+<meta name="claude:search" content="Schuifpuzzel: veeg alle tegels een kant op. Twee gelijke tegels smelten samen tot het dubbele. Haal 2048 en kijk hoe ver je komt. Met beste score en een stap terug.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>:root{color-scheme:dark;--bg:#07081a;--ink:#eef2ff;--muted:#9aa6d6;--cyan:#22e6ff;--pink:#ff2e88;--gold:#ffc23a;--lime:#9dff3a;--violet:#9b5cff;--red:#ff4a6a;--glass:rgba(14,16,40,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{min-height:100vh;background:radial-gradient(80% 50% at 50% 0%,var(--g1,#14205a),transparent 70%),radial-gradient(60% 40% at 0% 100%,var(--g2,#3a0a4a),transparent 70%),var(--bg);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:20;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(34,230,255,.4)}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 58px) 12px calc(env(safe-area-inset-bottom) + 20px)}
+h1{font:400 clamp(42px,13vw,66px)/.92 'Russo One',sans-serif;margin:8px 0 0;text-align:center;color:#fff;text-shadow:0 0 16px var(--acc,var(--cyan)),0 0 44px var(--violet)}
+.tag{display:block;text-align:center;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:6px;color:var(--acc,var(--pink));margin:10px 0 18px}
+.lv{display:grid;gap:12px}
+.lv button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.14);background:var(--glass);border-radius:16px;padding:14px 18px;min-height:68px;text-align:left}
+.lv b{font:400 21px 'Russo One',sans-serif}.lv small{color:var(--muted);display:block}.lv .best{font:600 14px 'Chakra Petch';color:var(--gold);text-align:right;flex:none}
+.btn{display:block;width:100%;border-radius:16px;padding:15px;font:400 20px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--violet),var(--acc,var(--cyan)));color:#06101c;box-shadow:0 0 26px rgba(34,230,255,.35);min-height:56px}
+.btn.g{background:var(--glass);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:none;font-size:17px}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px;font-weight:700}
+.hud .k{font:600 11px 'Chakra Petch';letter-spacing:2px;color:var(--muted);display:block}.hud b{font:400 22px 'Russo One',sans-serif}
+.pill{padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid rgba(255,255,255,.16);min-height:44px;font-weight:700}
+.pill[aria-pressed=true]{background:var(--acc,var(--cyan));color:#06101c}
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgba(4,5,16,.75);backdrop-filter:blur(6px)}
+.modal>div{width:min(420px,100%);background:linear-gradient(180deg,#1a1d48,#0e1030);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:22px;text-align:center;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h2{font:400 34px 'Russo One',sans-serif;margin:0;color:var(--gold);text-shadow:0 0 20px var(--gold)}
+.center{text-align:center;color:var(--muted)}
+:root{--g1:#2a1460;--g2:#0a2a4a;--acc:#9b5cff}
+
+.board{position:relative;width:100%;aspect-ratio:1;border-radius:18px;padding:3%;background:#0c0f2a;border:2px solid rgba(155,92,255,.6);box-shadow:0 0 40px rgba(155,92,255,.25),inset 0 0 40px rgba(0,0,0,.6);touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{position:absolute;width:21.25%;height:21.25%;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.tile{position:absolute;width:21.25%;height:21.25%;border-radius:12px;display:grid;place-items:center;font:400 clamp(20px,8vw,40px) 'Russo One',sans-serif;color:#fff;transition:left .11s ease-out,top .11s ease-out;will-change:left,top}
+.tile span{display:block}
+.tile.new span{animation:appear .2s ease-out}
+.tile.merge span{animation:pop .22s ease-out}
+.tile.merge{z-index:2}
+@keyframes appear{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+.row{display:flex;gap:8px;margin-top:12px}.row .btn{flex:1}
+.how{color:var(--muted);text-align:center;font-size:15px;margin:10px 0 0}</style>
+</head>
+<body>
+<main>
+<h1 style="font-size:clamp(34px,10vw,48px)">NEON FUSIE</h1><span class="tag">VEEG · SMELT · 2048</span>
+<div class="hud"><div class="pill"><span class="k">SCORE</span><b id="sc">0</b></div><div class="pill"><span class="k">BESTE</span><b id="bs">0</b></div><div class="pill"><span class="k">HOOGSTE</span><b id="hi">2</b></div></div>
+<div class="board" id="board"></div>
+<div class="row"><button class="btn g" id="undo">↶ Stap terug</button><button class="btn g" id="new">Opnieuw</button></div>
+<p class="how">Veeg omhoog, omlaag, links of rechts (of gebruik de pijltjes). Twee gelijke tegels worden samen één.</p>
+</main>
+<div class="modal" id="md" hidden><div><h2 id="mt">GAME OVER</h2><p id="mp"></p><button class="btn" id="m1">NOG EEN KEER</button><button class="btn g" id="m2" hidden>Doorspelen</button></div></div>
+<script>
+{
+'use strict';
+const AU = (() => { let ac; const a = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); return ac; };
+  const t = (f, d, ty, v, sl, dl) => { const c = a(); if (!c) return; const s = c.currentTime + (dl || 0), o = c.createOscillator(), g = c.createGain(); o.type = ty || 'triangle'; o.frequency.setValueAtTime(f, s); if (sl) o.frequency.exponentialRampToValueAtTime(sl, s + d); g.gain.setValueAtTime(v || .08, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + d + .02); };
+  const n = (d, v, f) => { const c = a(); if (!c) return; const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = f || 1200; g.gain.setValueAtTime(v || .1, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); s.connect(fl); fl.connect(g); g.connect(c.destination); s.start(); };
+  return {a, t, n, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => t(f, .3, 'triangle', .08, 0, i * .09)); }, good() { [784, 988, 1319].forEach((f, i) => t(f, .16, 'triangle', .08, 0, i * .05)); }, bad() { t(200, .3, 'sawtooth', .06, 120); }, tap() { t(660, .05, 'sine', .05); } };
+})();
+const store = (p => ({get(k, d) { try { const v = localStorage.getItem(p + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(p + k, JSON.stringify(v)); } catch (e) {} }}));
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+const S = store('fusie.'), board = $('board'), N = 4;
+const COL = {2: ['#2a3a8a', '#22e6ff'], 4: ['#2a5a9a', '#5ef0ff'], 8: ['#7a2aa0', '#c46bff'], 16: ['#a02a7a', '#ff5ac8'], 32: ['#c0234a', '#ff6a8a'], 64: ['#d04a10', '#ff9a3a'], 128: ['#c09010', '#ffd23a'], 256: ['#7ab010', '#c8ff3a'], 512: ['#10a060', '#3effa0'], 1024: ['#1080c0', '#3ad0ff'], 2048: ['#ffffff', '#ffc23a']};
+let grid, score, best = S.get('best', 0), prev = null, won = S.get('won', false), busy = false, idc = 0;
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const d = document.createElement('div'); d.className = 'cell'; d.style.left = pos(c) + '%'; d.style.top = pos(r) + '%'; board.appendChild(d); }
+function pos(i) { return 3 + i * 24.25; }
+function style(t) {
+  const c = COL[t.v] || ['#ffffff', '#ff2e88'], big = t.v >= 2048;
+  t.el.style.background = big ? `linear-gradient(135deg,#fff,${c[1]})` : `linear-gradient(160deg,${c[1]}cc,${c[0]})`;
+  t.el.style.boxShadow = `0 0 ${Math.min(34, 6 + Math.log2(t.v) * 3)}px ${c[1]}88, inset 0 2px 0 rgba(255,255,255,.35)`;
+  t.el.style.color = big ? '#1a0a30' : '#fff'; t.el.style.fontSize = t.v >= 1024 ? 'clamp(16px,6vw,30px)' : t.v >= 128 ? 'clamp(18px,7vw,34px)' : '';
+  t.el.firstChild.textContent = t.v;
+}
+function place(t) { t.el.style.left = pos(t.c) + '%'; t.el.style.top = pos(t.r) + '%'; }
+function mk(r, c, v, cls) { const el = document.createElement('div'); el.className = 'tile ' + (cls || ''); el.innerHTML = '<span></span>'; const t = {id: ++idc, r, c, v, el}; style(t); place(t); board.appendChild(el); return t; }
+function empties() { const e = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!grid[r][c]) e.push([r, c]); return e; }
+function spawn() { const e = empties(); if (!e.length) return; const [r, c] = e[Math.floor(Math.random() * e.length)]; grid[r][c] = mk(r, c, Math.random() < .9 ? 2 : 4, 'new'); }
+function snapshot() { return {g: grid.map(row => row.map(t => t ? t.v : 0)), score}; }
+function load(s) { board.querySelectorAll('.tile').forEach(e => e.remove()); grid = s.g.map((row, r) => row.map((v, c) => v ? mk(r, c, v) : null)); score = s.score; hud(); }
+function newGame() { prev = null; won = false; S.set('won', false); load({g: [...Array(N)].map(() => Array(N).fill(0)), score: 0}); spawn(); spawn(); save(); $('md').hidden = true; }
+function hud() { $('sc').textContent = score; if (score > best) { best = score; S.set('best', best); } $('bs').textContent = best; let h = 2; grid.forEach(row => row.forEach(t => { if (t && t.v > h) h = t.v; })); $('hi').textContent = h; $('undo').disabled = !prev; $('undo').style.opacity = prev ? 1 : .4; }
+function save() { S.set('game', snapshot()); }
+function move(dir) { // 0 links 1 rechts 2 omhoog 3 omlaag
+  if (busy || !$('md').hidden) return; AU.a();
+  const before = snapshot(); let moved = false, gained = 0, maxM = 0; const dead = [];
+  for (let i = 0; i < N; i++) {
+    const line = [];
+    for (let j = 0; j < N; j++) { const [r, c] = dir < 2 ? [i, dir === 0 ? j : N - 1 - j] : [dir === 2 ? j : N - 1 - j, i]; if (grid[r][c]) line.push(grid[r][c]); }
+    const out = [];
+    for (let k = 0; k < line.length; k++) {
+      const t = line[k];
+      if (out.length && out[out.length - 1].v === t.v && !out[out.length - 1].m) { const o = out[out.length - 1]; o.m = true; o.v *= 2; gained += o.v; maxM = Math.max(maxM, o.v); dead.push([t, o]); }
+      else out.push(t);
+    }
+    for (let j = 0; j < N; j++) { const [r, c] = dir < 2 ? [i, dir === 0 ? j : N - 1 - j] : [dir === 2 ? j : N - 1 - j, i]; grid[r][c] = out[j] || null; if (out[j]) { if (out[j].r !== r || out[j].c !== c) moved = true; out[j].r = r; out[j].c = c; } }
+  }
+  if (dead.length) moved = true;
+  if (!moved) { board.animate([{transform: 'translateX(0)'}, {transform: `translate${dir < 2 ? 'X' : 'Y'}(${dir % 2 ? 6 : -6}px)`}, {transform: 'translateX(0)'}], {duration: 140}); return; }
+  prev = before; busy = true;
+  grid.forEach(row => row.forEach(t => { if (t) { t.el.classList.remove('new', 'merge'); place(t); } }));
+  dead.forEach(([t, o]) => { t.r = o.r; t.c = o.c; place(t); });
+  setTimeout(() => {
+    dead.forEach(([t, o]) => { t.el.remove(); style(o); o.el.classList.add('merge'); });
+    grid.forEach(row => row.forEach(t => { if (t) t.m = false; }));
+    score += gained; spawn(); hud(); save(); busy = false;
+    if (gained) { AU.t(300 + Math.log2(maxM) * 70, .12, 'triangle', .07); vib(10); } else AU.t(220, .04, 'sine', .03);
+    if (maxM >= 2048 && !won) { won = true; S.set('won', true); AU.win(); modal('2048!', 'Wat een fusie! Je hebt de 2048-tegel gemaakt.', true); }
+    else if (over()) { AU.bad(); modal('VAST!', `Geen zetten meer. Score: <b>${score}</b>` + (score >= best ? '<br>🏆 Nieuwe beste score!' : ''), false); }
+  }, 120);
+}
+function over() { if (empties().length) return false; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const v = grid[r][c].v; if ((c < N - 1 && grid[r][c + 1].v === v) || (r < N - 1 && grid[r + 1][c].v === v)) return false; } return true; }
+function modal(t, p, cont) { $('mt').textContent = t; $('mp').innerHTML = p; $('m2').hidden = !cont; $('md').hidden = false; }
+$('m1').onclick = newGame; $('m2').onclick = () => $('md').hidden = true; $('new').onclick = () => { if (score < 200 || confirm('Opnieuw beginnen?')) newGame(); };
+$('undo').onclick = () => { if (!prev || busy) return; load(prev); prev = null; save(); hud(); AU.tap(); };
+addEventListener('keydown', e => { const d = {ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3}[e.key]; if (d !== undefined) { e.preventDefault(); move(d); } });
+let sx, sy;
+board.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; board.setPointerCapture(e.pointerId); });
+board.addEventListener('pointerup', e => { if (sx === undefined) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = undefined; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; move(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3)); });
+const saved = S.get('game', null);
+if (saved && saved.g.flat().some(v => v)) { load(saved); hud(); } else newGame();
+window.__fusie = {move, grid: () => grid.map(r => r.map(t => t ? t.v : 0))};
+
+}
+</script>
+</body>
+</html>

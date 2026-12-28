@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hits op een rij</title>
+<meta name="claude:search" content="Muziekspel voor 1 tot 6 spelers: je krijgt een bekende hit en legt die op het goede jaar in je eigen tijdlijn. Wie het eerst 8 kaarten goed heeft liggen, wint. Met Nederlandse en internationale hits van 1965 tot nu en een knop om het nummer in Spotify te laten horen.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<script src="../common/hits.js"></script>
+<script src="../common/tijdlijn.js"></script>
+<style>:root{--acc:#ff2e88;--glow1:#3a0a4a;--glow2:#0a2a4a}
+h1{text-shadow:0 0 18px #ff2e88,0 0 50px #ff2e88}
+.who{font:400 clamp(30px,9vw,44px)/1.1 'Russo One',sans-serif;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center}
+.mystery{border-radius:22px;padding:20px;text-align:center;background:linear-gradient(160deg,rgba(255,46,136,.3),rgba(34,230,255,.12)),var(--glass);border:1px solid rgba(255,255,255,.2);box-shadow:0 0 40px rgba(255,46,136,.25);margin:6px 0 10px}
+.mystery small{display:block;font:700 12px 'Chakra Petch';letter-spacing:4px;color:var(--muted)}
+.mystery b{display:block;font:400 clamp(24px,7vw,34px)/1.15 'Russo One',sans-serif;margin:8px 0 4px}
+.mystery span{display:block;color:#ffd6ea;font-weight:700}
+.spot{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:99px;background:#1ed760;color:#06200f;font-weight:700;text-decoration:none}
+.tl{display:flex;gap:6px;overflow-x:auto;padding:10px 4px 14px;align-items:stretch;scrollbar-width:thin}
+.tc{flex:none;width:110px;border-radius:14px;padding:10px 8px;background:linear-gradient(180deg,#2a1a5a,#160e34);border:1px solid rgba(255,255,255,.18);text-align:center}
+.tc b{display:block;font:400 24px 'Russo One',sans-serif;color:var(--gold)}
+.tc span{display:block;font-weight:700;font-size:13px;line-height:1.2;margin-top:4px}
+.tc small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.gap{flex:none;width:44px;border-radius:12px;border:2px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.05);font:400 22px 'Russo One',sans-serif;color:var(--acc2)}
+.gap:disabled{opacity:.3}
+.res{margin-top:12px;border-radius:18px;padding:16px;text-align:center}
+.res.ok{background:rgba(62,232,138,.15);border:2px solid #3ee88a}.res.no{background:rgba(255,74,106,.15);border:2px solid #ff4a6a}
+.res b{display:block;font:400 34px 'Russo One',sans-serif}.res.ok b{color:#3ee88a}.res.no b{color:#ff6a8a}
+.res strong{color:var(--gold)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+
+Tijdlijn({key: 'hitsrij', title: 'HITS OP<br>EEN RIJ', tag: 'WELK JAAR WAS DIE HIT?', data: HITS, spotify: true,
+  intro: 'Om de beurt krijg je een hit. Laat hem horen in Spotify (als je wilt), en leg hem dan op de goede plek in jouw tijdlijn: ouder of nieuwer dan je andere kaarten? Goed gelegd, dan mag je hem houden.',
+  filters: [{n: 'Alles', f: () => true}, {n: 'Nederlands', f: h => h.nl}, {n: 'Internationaal', f: h => !h.nl}]});
+}
+</script>
+</body>
+</html>

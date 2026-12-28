@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seriequiz</title>
+<meta name="claude:search" content="Quiz over films en series: Friends, The Office, Modern Family, SpongeBob, The Simpsons, Wie is de Mol, De Luizenmoeder, Nederlandse films en bekende animatiefilms. Alleen feitenvragen, drie niveaus.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/hits.js"></script>
+<style>:root{--g1:#2a1a0a;--g2:#0a1a3a;--acc:#ffc23a}
+.opt{min-height:62px;font-size:clamp(17px,5vw,22px)}.q{font-size:clamp(20px,6vw,26px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+L.game({id: 'seriequiz', title: 'SERIE QUIZ', sub: 'Films en series: wat weet jij?', color: '#ffc23a', rounds: 10,
+  levels: [{n: 'Films', d: 'Animatie en avontuur', ico: '🎬'}, {n: 'Series', d: 'Friends, The Office, Modern Family...', ico: '📺', c: '#22e6ff'}, {n: 'Nederlands', d: 'Films en tv uit Nederland', ico: '🇳🇱', c: '#ff5aa8'}],
+  start() { this._used = []; },
+  round(lv, i, api) {
+    const s = ['film', 'serie', 'nl'][lv]; let pool = TVQ.filter(q => q.s === s); const used = api.stage.closest('main').dataset.used ? JSON.parse(api.stage.closest('main').dataset.used) : [];
+    let left = pool.filter(q => !used.includes(q.q)); if (!left.length) left = pool; const q = L.pick(left); used.push(q.q); api.stage.closest('main').dataset.used = JSON.stringify(i === 0 ? [q.q] : used);
+    api.stage.innerHTML = `<div class="pic" style="font-size:80px">${['🎬', '📺', '🍿', '⭐', '🎞️'][i % 5]}</div><div class="q">${L.esc(q.q)}</div>`;
+    L.options(api.stage, L.shuffle([q.a, ...q.o]).map(o => ({label: o})), (o, b) => { const ok = o.label === q.a; api.answer(ok, b, ok ? 900 : 1800); if (!ok) { const p = document.createElement('p'); p.className = 'sub'; p.textContent = 'Het juiste antwoord: ' + q.a; api.stage.appendChild(p); } }, 1);
+  }
+});
+}
+</script>
+</body>
+</html>

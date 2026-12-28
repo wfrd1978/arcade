@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sprongland</title>
+<meta name="claude:search" content="Platformspel met de eigen held Vonk: ren, spring, stamp op slijmpjes, verzamel munten en drie edelstenen per level en haal de vlag. Zes levels in drie werelden: Zonnige Weide, Snoepbergen en Lavaburcht.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:'Chakra Petch',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:20;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:rgba(8,10,28,.7);border:1px solid rgba(255,255,255,.3)}
+#gz-bar span{padding-right:56px}
+#pause{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:21;width:44px;height:44px;border-radius:10px;background:rgba(8,10,28,.7);border:1px solid rgba(255,255,255,.3);font:400 16px 'Russo One',sans-serif}
+.pad{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:10;display:flex;gap:12px}
+.pad.l{left:14px}.pad.r{right:14px}
+.pb{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.4);font:400 30px 'Russo One',sans-serif;touch-action:none;backdrop-filter:blur(2px)}
+.pb.on{background:rgba(255,255,255,.35)}
+.pb.j{width:100px;height:100px;background:radial-gradient(circle at 35% 30%,#ffd05a,#e0702a);border-color:#fff3}
+.scr{position:fixed;inset:0;z-index:15;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 16px 24px;background:linear-gradient(180deg,rgba(10,20,60,.35),rgba(5,6,20,.88))}
+.logo{font:400 clamp(52px,17vw,92px)/.9 'Russo One',sans-serif;font-style:italic;text-align:center;background:linear-gradient(180deg,#fff7a0,#ffb030 50%,#ff5a2a);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #6a1a00) drop-shadow(0 0 20px rgba(255,150,40,.6))}
+.tag{font-weight:700;letter-spacing:6px;color:#9df;margin:8px 0 16px;text-align:center}
+.lvs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:min(460px,100%)}
+.lvb{border-radius:18px;padding:14px;text-align:left;min-height:96px;border:2px solid rgba(255,255,255,.18);position:relative;overflow:hidden}
+.lvb b{display:block;font:400 19px 'Russo One',sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.4)}.lvb small{opacity:.85;font-weight:600}
+.lvb .st{position:absolute;right:10px;bottom:8px;font-size:18px;color:#ffd23a;letter-spacing:2px;text-shadow:0 1px 0 #000}
+.lvb:disabled{filter:grayscale(.8) brightness(.6)}
+.big{display:block;width:min(420px,100%);border-radius:16px;padding:15px;font:400 21px 'Russo One',sans-serif;background:linear-gradient(90deg,#ffb030,#ff5a2a);color:#2a0800;box-shadow:0 6px 0 #8a2a00;margin-top:14px}
+.ghost{border:1px solid rgba(255,255,255,.3);background:rgba(8,10,28,.6);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;margin-top:10px}
+h1{font:400 clamp(40px,12vw,60px)/1 'Russo One',sans-serif;margin:0;color:#ffd23a;text-shadow:0 4px 0 #6a3a00,0 0 30px rgba(255,200,40,.5);text-align:center}
+.stars{font-size:46px;letter-spacing:8px;color:#ffd23a;text-shadow:0 0 18px #ffb030;margin:10px 0}.stars i{font-style:normal;color:rgba(255,255,255,.2);text-shadow:none}
+.stats{display:flex;gap:22px;font-weight:700;color:#cfe}.stats b{display:block;font:400 26px 'Russo One',sans-serif;color:#fff}
+.help{max-width:420px;text-align:center;color:#cde;font-size:15px;margin-top:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="pause" hidden aria-label="Pauze">II</button>
+<div class="pad l" id="padL" hidden><button class="pb" id="bL" aria-label="Links">◀</button><button class="pb" id="bR" aria-label="Rechts">▶</button></div>
+<div class="pad r" id="padR" hidden><button class="pb j" id="bJ" aria-label="Springen">⤒</button></div>
+<div class="scr" id="sMenu"><div class="logo">SPRONG<br>LAND</div><div class="tag">REN · SPRING · STAMP</div><div class="lvs" id="lvs"></div>
+<p class="help">Vonk zoekt in elk level 3 edelstenen 💎. Spring op slijmpjes om ze te verslaan, maar pas op voor stekels en lava. Tik op ? -blokken van onderen. Toetsenbord: pijltjes en spatie.</p></div>
+<div class="scr" id="sEnd" hidden><h1 id="eT"></h1><div class="stars" id="eS"></div><div class="stats"><div><b id="eC">0</b>munten</div><div><b id="eG">0</b>edelstenen</div><div><b id="eTm">0</b>tijd</div></div><button class="big" id="eN">VOLGEND LEVEL</button><button class="ghost" id="eA">Nog een keer</button><button class="ghost" id="eM">Levels</button></div>
+<div class="scr" id="sPause" hidden><h1>PAUZE</h1><button class="big" id="pR">VERDER</button><button class="ghost" id="pQ">Stoppen</button></div>
+<script>
+{
+'use strict';
+const LEVELS = [["......................................................................................................................................................................................................", "......................................................................................................................................................................................................", "...............................................................................................................................................G..............o.o.o...................................", "............................................................................G.................................................................===.....................................................", "...........................................................................===.................o....................................o.................................................................", ".................o.o.o.o........B?B?B.........................................................###...................................==............==..................................................", "..............................................o.o.........................................o..####..............................o......................................................................", "......o.o.o.....===...===.....................................o.o.......==......==...........#####...o.........................==.....o...............==..............................................", "........................................................................................o...############..............................==..........................................B...................", ".P................................E......................E.......E.....................#....############..o.o........C.......................................^......E..........G................|.....", "#############################################....###############################################################################........########......####################..##########################", "#############################################....###############################################################################........########......####################..##########################"], ["..........................................................................................................................................................................................................", "..........................................................................................................................................................................................................", "...................................................................................................................................G......................................................................", "..............................................................G...................................................................===.....................................................................", ".............................................................===........................................o................................................................o................................", "..................B?B?B.................................................................................==............................==................................###...............................", "................................................o.o...........................##...................o...................o............................................o..####...............................", "......o.o.o.........................o.o...................==......==.....##...##...................==.....o...........===.................==..........o.o..............#####..............................", ".........................................................................##...##..E.......................==......................................................o...######..........B...................", ".P..................E..........E.......E.................................##...##.........C..........................SS....SS.....................E.......E.......#....######.......G................|.....", "###############################################....#################################################........########################......####################################..##########################", "###############################################....#################################################........########################......####################################..##########################"], ["............................................................................................................................................................................................", "............................................................................................................................................................................................", "...........................................................................................................G..............o.o.o.............................................................", "....................................................G.....................................................===...............................................................................", "......................................o............===........................................F.............................................................................................", "......................................==............................o.........................................==............................................................................", ".....................o...........o.........................................................o.......o........................................##......................o.o.....................", "......o.o.o.........===..........==.....o.......==......==.........................................F..............==...................##...##..............................................", "........................................==........................m....................................................................##...##..E...........B...............................", ".P................SS....SS.......................................................C.......................................^......E......##...##...........G............................|.....", "##################################........#####################..........###################################......##################################..#############....#####################", "##################################........#####################..........###################################......##################################..#############....#####################"], ["................................................................................................................................................................................................................", "................................................................................................................................................................................................................", ".......................................................................................................................G........................................................................................", "....................................................................G.................................................===.......................................................................................", "....................F..............................................===.............................o....................................................................................o.......................", "......................................o...........................................................###.....................==..............................o.............................==......................", ".................o.......o...........................o........................................o..####..............................................................................o............................", "......o.o.o..............F..........................===.........==......==.......................#####...o....................==..........o.o......................................==.....o.....................", "....................................m.......................................................o...############............................................m...................B.............==....................", ".P................................................SS....SS.......................C.........#....############..o.o....................E.......E...........................G................................|.....", "#################################..........#############################################################################......#######################..........#####..##############........####################", "#################################..........#############################################################################......#######################..........#####..##############........####################"], ["..................................................................................................................................................................................................", "..................................................................................................................................................................................................", ".........................................................................................................................G........................................................................", "....................................................G......................................o............................===.......................................................................", "...................................................===....................................===...............F.....................................................................................", "......................................o.............................o.......................................................==..............................o.....................................", "........................o.o..........===......................................................===........o.......o............................o.o..........===....................................", "......o.o.o.....................................==......==.......................................................F..............==................................................................", ".................................==......==.......................m...............................===..................................................==......==.............B...................", ".P................K.......K......................................................C......................................................K.......K..........................G................|.....", "#################################LLLLLLLLLL####################..........#################LL##LL####LL####################......#######################LLLLLLLLLL#####..##########################", "#################################LLLLLLLLLL####################..........#################LL##LL####LL####################......#######################LLLLLLLLLL#####..##########################"], ["..................................................................................................................................................................................................................", "..................................................................................................................................................................................................................", ".........................................................................................................................G........................................................................................", "....................................................G..........................o........................................===.......................................................................................", "...................................................===........................===...........................F.....................................................................................................", "......................o...............o.....................................................................................==..............o.............................................o.......................", ".....................===..............................................o.o.........===....................o.......o.........................................o.............................===......................", "......o.o.o.....................................==......==.......................................................F..............==........................===.....................................................", ".................==......==.........m.................................................===.................................................m...................................B......==......==...................", ".P..............................................................K.......K......................C........................................................SS....SS...........G................................|.....", "#################LLLLLLLLLL######..........###################################LL##LL####LL################################......#######..........#####################..#############LLLLLLLLLL###################", "#################LLLLLLLLLL######..........###################################LL##LL####LL################################......#######..........#####################..#############LLLLLLLLLL###################"]];
+const INFO = [{n: '1-1 Zonnige Weide', t: 0}, {n: '1-2 Weidegrot', t: 0}, {n: '2-1 Snoepbergen', t: 1}, {n: '2-2 Snoepfabriek', t: 1}, {n: '3-1 Lavaburcht', t: 2}, {n: '3-2 Vuurtoren', t: 2}];
+const TH = [
+  {sky: ['#5ac8ff', '#bdf0ff'], far: '#7ab8e8', mid: '#5aa848', top: '#7ee04a', dirt: '#a0602a', dirt2: '#7a4418', brick: '#d86a3a', plat: '#c89a5a', card: 'linear-gradient(135deg,#3aa83a,#2a7ab8)'},
+  {sky: ['#ff9ad8', '#ffe0f4'], far: '#e8a0e0', mid: '#ff7ac0', top: '#fff0f8', dirt: '#c86aa8', dirt2: '#9a4a88', brick: '#ff9a5a', plat: '#ffd0e8', card: 'linear-gradient(135deg,#ff6ab8,#9a5aff)'},
+  {sky: ['#2a0a1a', '#8a2a1a'], far: '#4a1a1a', mid: '#3a1414', top: '#7a7a8a', dirt: '#4a4450', dirt2: '#34303a', brick: '#8a3a2a', plat: '#6a6070', card: 'linear-gradient(135deg,#c0301a,#3a1a3a)'}
+];
+const S = {get(k, d) { try { const v = localStorage.getItem('sprong.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sprong.' + k, JSON.stringify(v)); } catch (e) {} }};
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+let W, H, dpr, TS;
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; TS = Math.max(28, Math.min(64, H / 12.5, W / 9)); }
+addEventListener('resize', resize); resize();
+// ---------- geluid ----------
+let ac; function au() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, ty, v, sl, dl) { if (!ac) return; const t = ac.currentTime + (dl || 0), o = ac.createOscillator(), gn = ac.createGain(); o.type = ty || 'square'; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(sl, t + d); gn.gain.setValueAtTime(v || .06, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + d + .02); }
+const SFX = {jump() { tone(300, .16, 'square', .05, 700); }, coin() { tone(988, .06, 'square', .05); tone(1319, .18, 'square', .05, 0, .06); }, stomp() { tone(220, .12, 'square', .07, 80); }, hurt() { tone(400, .35, 'sawtooth', .07, 90); }, gem() { [880, 1109, 1319, 1760].forEach((f, i) => tone(f, .14, 'triangle', .07, 0, i * .07)); }, bump() { tone(140, .08, 'square', .06); }, spring() { tone(200, .3, 'sine', .08, 900); }, brk() { tone(120, .15, 'sawtooth', .06, 50); }, win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .18, 'square', .05, 0, i * .11)); }, check() { [660, 880].forEach((f, i) => tone(f, .12, 'triangle', .07, 0, i * .08)); }};
+// ---------- level ----------
+let L, map, ents, P, cam, coins, coinsTot, gems, gemsGot, hearts, t0, check, parts, shake, lvI, state = 'menu', theme, popups, endT;
+function load(i) {
+  lvI = i; theme = TH[INFO[i].t]; const rows = LEVELS[i]; map = rows.map(r => r.split('')); ents = []; parts = []; popups = []; coins = 0; coinsTot = 0; gems = 0; gemsGot = [];
+  let start = null; const H0 = map.length, W0 = map[0].length;
+  for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+    const c = map[y][x];
+    if (c === 'P') { if (!start) start = {x, y}; map[y][x] = '.'; }
+    else if (c === 'o') { ents.push({k: 'coin', x: x + .5, y: y + .5}); coinsTot++; map[y][x] = '.'; }
+    else if (c === 'G') { ents.push({k: 'gem', x: x + .5, y: y + .5, id: gemsGot.length}); gemsGot.push(false); map[y][x] = '.'; }
+    else if (c === 'E' || c === 'K') { ents.push({k: c === 'E' ? 'slime' : 'spiky', x: x + .5, y: y + .6, vx: -1.6, vy: 0, w: .8, h: .7, alive: true}); map[y][x] = '.'; }
+    else if (c === 'F') { ents.push({k: 'bat', x: x + .5, hx: x + .5, y: y + .5, y0: y + .5, t: Math.random() * 6, vx: -1.2, w: .8, h: .6, alive: true}); map[y][x] = '.'; }
+    else if (c === 'm') { ents.push({k: 'plat', x: x, y: y, x0: x, t: 0, w: 2.2, h: .35, dx: 0}); map[y][x] = '.'; }
+    else if (c === 'C') { ents.push({k: 'check', x: x + .5, y: y + 1, on: false}); map[y][x] = '.'; }
+    else if (c === '|') { ents.push({k: 'flag', x: x + .5, y: y + 1}); map[y][x] = '.'; }
+    else if (c === '?') coinsTot++;
+  }
+  L = {w: W0, h: H0}; check = {x: start.x + .5, y: start.y + .9};
+  P = {x: check.x, y: check.y, vx: 0, vy: 0, w: .66, h: .9, on: false, face: 1, coy: 0, buf: 0, inv: 0, run: 0, sq: 1, dead: 0};
+  hearts = 3; cam = {x: P.x, y: 6}; shake = 0; t0 = performance.now(); state = 'play'; endT = 0;
+}
+const solid = c => c === '#' || c === '=' || c === 'B' || c === '?' || c === 'u';
+function tile(x, y) { if (x < 0 || x >= L.w) return '#'; if (y < 0) return '.'; if (y >= L.h) return '.'; return map[y][x]; }
+function hitHead(tx, ty) {
+  const c = tile(tx, ty);
+  if (c === '?') { map[ty][tx] = 'u'; coins++; SFX.coin(); popups.push({x: tx + .5, y: ty - .2, t: 0, s: '+1'}); burst(tx + .5, ty, '#ffd23a', 8); bumpT[tx + ',' + ty] = .25; }
+  else if (c === 'B') { map[ty][tx] = '.'; SFX.brk(); for (let k = 0; k < 4; k++) parts.push({x: tx + .5, y: ty + .5, vx: (k % 2 ? 3 : -3), vy: -6 - k, c: theme.brick, s: .3, l: 1.2, g: 1}); score += 0; }
+  else SFX.bump();
+  // vijand op blok wordt gelanceerd
+  ents.forEach(e => { if (e.alive && (e.k === 'slime') && Math.abs(e.x - (tx + .5)) < .8 && Math.abs(e.y + e.h / 2 - ty) < .3) kill(e); });
+}
+let score = 0, bumpT = {};
+function move(o, dt, isP) {
+  // X
+  o.x += o.vx * dt; let hit = false;
+  const l = Math.floor(o.x - o.w / 2), r = Math.floor(o.x + o.w / 2 - 1e-4), t = Math.floor(o.y - o.h), b = Math.floor(o.y - 1e-4);
+  for (let y = t; y <= b; y++) { if (solid(tile(r, y)) && o.vx > 0 && tile(r, y) !== '=') { o.x = r - o.w / 2; o.vx = 0; hit = true; } if (solid(tile(l, y)) && o.vx < 0 && tile(l, y) !== '=') { o.x = l + 1 + o.w / 2; o.vx = 0; hit = true; } }
+  // Y
+  const py = o.y; o.y += o.vy * dt; o.on = false;
+  const l2 = Math.floor(o.x - o.w / 2 + .02), r2 = Math.floor(o.x + o.w / 2 - .02);
+  if (o.vy >= 0) { const by = Math.floor(o.y); for (let x = l2; x <= r2; x++) { const c = tile(x, by); if (solid(c) && (c !== '=' || py <= by + .01)) { o.y = by; o.vy = 0; o.on = true; break; } } }
+  else { const ty = Math.floor(o.y - o.h); for (let x = l2; x <= r2; x++) { const c = tile(x, ty); if (solid(c) && c !== '=') { o.y = ty + 1 + o.h; o.vy = 0; if (isP) { const cx = Math.floor(o.x); hitHead(Math.abs(cx + .5 - o.x) < .6 && solid(tile(cx, ty)) && tile(cx, ty) !== '=' ? cx : x, ty); } break; } } }
+  return hit;
+}
+function burst(x, y, c, n) { for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, s = 2 + Math.random() * 4; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, c, s: .12, l: .6, g: .5}); } }
+function kill(e) { e.alive = false; e.dieT = 0; e.vy = -6; SFX.stomp(); burst(e.x, e.y - .3, e.k === 'bat' ? '#c06aff' : '#7aff5a', 12); shake = .2; }
+function hurt() { if (P.inv > 0 || state !== 'play') return; hearts--; SFX.hurt(); P.inv = 1.6; P.vy = -9; P.vx = -P.face * 5; shake = .35; try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} if (hearts <= 0) gameOver(); }
+function respawn() { hearts--; SFX.hurt(); if (hearts <= 0) return gameOver(); P.x = check.x; P.y = check.y; P.vx = P.vy = 0; P.inv = 1.5; }
+// ---------- input ----------
+const K = {l: 0, r: 0, j: 0};
+let jPrev = 0;
+addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'ArrowLeft' || e.key === 'a') K.l = 1; if (e.key === 'ArrowRight' || e.key === 'd') K.r = 1; if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { K.j = 1; e.preventDefault(); } au(); });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a') K.l = 0; if (e.key === 'ArrowRight' || e.key === 'd') K.r = 0; if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') K.j = 0; });
+function bindPad(id, k) { const b = $(id); const on = e => { e.preventDefault(); au(); K[k] = 1; b.classList.add('on'); }; const off = e => { e.preventDefault(); K[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, off)); }
+bindPad('bL', 'l'); bindPad('bR', 'r'); bindPad('bJ', 'j');
+// ---------- update ----------
+function update(dt) {
+  const T = (performance.now() - t0) / 1000;
+  if (state === 'win') { endT += dt; P.vx = 3; P.face = 1; P.vy += 38 * dt; move(P, dt); P.run += dt * 10; if (endT > 1.6) showEnd(); parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * p.g * dt; p.l -= dt; }); parts = parts.filter(p => p.l > 0); return; }
+  if (state !== 'play') return;
+  const acc = P.on ? 48 : 30, max = 7.8, dir = K.r - K.l;
+  if (dir) { P.vx += dir * acc * dt; P.face = dir; } else { const f = (P.on ? 40 : 10) * dt; P.vx = Math.abs(P.vx) < f ? 0 : P.vx - Math.sign(P.vx) * f; }
+  P.vx = Math.max(-max, Math.min(max, P.vx));
+  if (K.j && !jPrev) P.buf = .12; jPrev = K.j;
+  P.coy = P.on ? .1 : P.coy - dt; P.buf -= dt;
+  if (P.buf > 0 && P.coy > 0) { P.vy = -16.2; P.buf = 0; P.coy = 0; P.on = false; P.sq = .7; SFX.jump(); for (let k = 0; k < 5; k++) parts.push({x: P.x, y: P.y, vx: (Math.random() - .5) * 4, vy: -Math.random() * 2, c: 'rgba(255,255,255,.7)', s: .1, l: .35, g: 0}); }
+  P.vy += (P.vy < 0 && !K.j ? 80 : 38) * dt; P.vy = Math.min(P.vy, 22);
+  const wasOn = P.on;
+  // bewegende platforms
+  let riding = null;
+  ents.forEach(e => { if (e.k !== 'plat') return; e.t += dt; const nx = e.x0 - 1 + Math.sin(e.t * 1.1) * 3; e.dx = nx - e.x; e.x = nx; });
+  move(P, dt, true);
+  ents.forEach(e => { if (e.k !== 'plat') return; if (P.vy >= 0 && P.x + P.w / 2 > e.x && P.x - P.w / 2 < e.x + e.w && P.y >= e.y && P.y - P.vy * dt <= e.y + .15) { P.y = e.y; P.vy = 0; P.on = true; riding = e; } });
+  if (riding) P.x += riding.dx;
+  if (P.on && !wasOn) { P.sq = 1.25; }
+  P.sq += (1 - P.sq) * Math.min(1, dt * 12);
+  if (P.on) P.run += Math.abs(P.vx) * dt * 2.2;
+  P.inv -= dt;
+  // gevaren
+  const ft = tile(Math.floor(P.x), Math.floor(P.y - .05)), bt = tile(Math.floor(P.x), Math.floor(P.y + .05));
+  if (ft === 'S' || bt === 'S') hurt();
+  if (bt === 'L' || ft === 'L' || tile(Math.floor(P.x), Math.floor(P.y - .3)) === 'L') { burst(P.x, P.y, '#ff8a2a', 16); respawn(); }
+  if (P.y > L.h + 2) respawn();
+  const fx = Math.floor(P.x), fy = Math.floor(P.y + .02);
+  if (P.on && tile(fx, fy) === '^') {}
+  // veer: tegel '^' op de grond
+  if (tile(fx, Math.floor(P.y - .1)) === '^' && P.vy >= 0) { P.vy = -24; P.sq = .6; SFX.spring(); bumpT[fx + ',' + Math.floor(P.y - .1)] = .3; }
+  // entiteiten
+  for (const e of ents) {
+    if (e.k === 'coin' && !e.got && Math.abs(e.x - P.x) < .7 && Math.abs(e.y - (P.y - .45)) < .8) { e.got = true; coins++; SFX.coin(); burst(e.x, e.y, '#ffd23a', 6); }
+    else if (e.k === 'gem' && !e.got && Math.abs(e.x - P.x) < .8 && Math.abs(e.y - (P.y - .45)) < .9) { e.got = true; gems++; gemsGot[e.id] = true; SFX.gem(); burst(e.x, e.y, '#5af0ff', 22); popups.push({x: e.x, y: e.y - .5, t: 0, s: '💎 ' + gems + '/3'}); }
+    else if (e.k === 'check' && !e.on && Math.abs(e.x - P.x) < .8 && Math.abs(e.y - P.y) < 1.5) { e.on = true; check = {x: e.x, y: e.y - .01}; SFX.check(); burst(e.x, e.y - 1.4, '#9dff3a', 16); popups.push({x: e.x, y: e.y - 2, t: 0, s: 'CHECKPOINT'}); }
+    else if (e.k === 'flag' && Math.abs(e.x - P.x) < .7 && P.y > e.y - 5) { win(); }
+    else if ((e.k === 'slime' || e.k === 'spiky') && e.alive) {
+      e.vy = (e.vy || 0) + 38 * dt; const vx0 = e.vx; const hitW = move(e, dt);
+      if (hitW) e.vx = -vx0; else if (e.on) { const ahead = Math.floor(e.x + Math.sign(e.vx) * .5); if (!solid(tile(ahead, Math.floor(e.y + .1))) || tile(ahead, Math.floor(e.y + .1)) === 'S') e.vx = -e.vx; }
+      if (e.y > L.h + 3) e.alive = false;
+      touch(e);
+    } else if (e.k === 'bat' && e.alive) { e.t += dt; e.x += e.vx * dt; e.y = e.y0 + Math.sin(e.t * 2.2) * 1.3; if ((e.x - e.hx) * Math.sign(e.vx) > 3) e.vx = -e.vx; touch(e); }
+    if (!e.alive && e.dieT !== undefined) { e.dieT += dt; e.vy += 38 * dt; e.y += e.vy * dt; }
+  }
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * p.g * dt; p.l -= dt; }); parts = parts.filter(p => p.l > 0);
+  popups.forEach(p => p.t += dt); popups = popups.filter(p => p.t < 1);
+  for (const k in bumpT) { bumpT[k] -= dt; if (bumpT[k] <= 0) delete bumpT[k]; }
+  shake = Math.max(0, shake - dt);
+}
+function touch(e) {
+  if (Math.abs(e.x - P.x) > (e.w + P.w) / 2 || Math.abs((e.y - e.h / 2) - (P.y - P.h / 2)) > (e.h + P.h) / 2) return;
+  if (e.k !== 'spiky' && P.vy > 0 && P.y - e.y < -e.h * .35) { kill(e); P.vy = K.j ? -15 : -10; P.sq = .7; coins += 0; return; }
+  hurt();
+}
+function win() { if (state !== 'play') return; state = 'win'; SFX.win(); for (let k = 0; k < 40; k++) parts.push({x: P.x, y: P.y - 3, vx: (Math.random() - .5) * 12, vy: -Math.random() * 12, c: ['#ffd23a', '#5af0ff', '#ff5a8a', '#9dff3a'][k % 4], s: .14, l: 1.6, g: .6}); }
+function gameOver() { state = 'over'; setTimeout(() => { $('eT').textContent = 'OEPS!'; $('eS').innerHTML = '<i>★★★</i>'; $('eC').textContent = coins; $('eG').textContent = gems + '/3'; $('eTm').textContent = '–'; $('eN').hidden = true; screen('sEnd'); }, 700); }
+function showEnd() {
+  if (state === 'end') return; state = 'end';
+  const tm = Math.round((performance.now() - t0) / 1000), st = 1 + (gems === 3 ? 1 : 0) + (coins >= coinsTot * .8 ? 1 : 0);
+  const best = S.get('st' + lvI, 0); if (st > best) S.set('st' + lvI, st); S.set('done' + lvI, true);
+  const g0 = S.get('gems' + lvI, [false, false, false]); S.set('gems' + lvI, g0.map((v, i) => v || gemsGot[i]));
+  $('eT').textContent = 'GEHAALD!'; $('eS').innerHTML = '★'.repeat(st) + `<i>${'★'.repeat(3 - st)}</i>`; $('eC').textContent = coins + '/' + coinsTot; $('eG').textContent = gems + '/3'; $('eTm').textContent = tm + 's';
+  $('eN').hidden = lvI >= LEVELS.length - 1; screen('sEnd');
+}
+// ---------- tekenen ----------
+const TC = {};
+function tileCanvas(c, top) {
+  const key = c + (top ? 't' : '') + lvI + TS; if (TC[key]) return TC[key];
+  const s = Math.ceil(TS) + 1, o = document.createElement('canvas'); o.width = o.height = s * dpr; const x = o.getContext('2d'); x.scale(dpr, dpr);
+  const th = theme;
+  if (c === '#') { const gr = x.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, th.dirt); gr.addColorStop(1, th.dirt2); x.fillStyle = gr; x.fillRect(0, 0, s, s); x.fillStyle = 'rgba(0,0,0,.12)'; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc((k * 37 % 10) / 10 * s, ((k * 53 + 20) % 10) / 10 * s, s * .07, 0, 7); x.fill(); }
+    if (top) { x.fillStyle = th.top; x.fillRect(0, 0, s, s * .28); for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(k * s / 4, s * .28, s * .1, 0, Math.PI); x.fill(); } x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(0, 0, s, s * .06); } }
+  else if (c === '=') { x.fillStyle = th.plat; x.beginPath(); x.roundRect ? x.roundRect(1, 1, s - 2, s * .4, s * .12) : x.rect(1, 1, s - 2, s * .4); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(4, 3, s - 8, s * .07); x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(2, s * .32, s - 4, s * .08); }
+  else if (c === 'B') { x.fillStyle = th.brick; x.fillRect(0, 0, s, s); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.strokeRect(1, 1, s - 2, s - 2); x.beginPath(); x.moveTo(0, s / 2); x.lineTo(s, s / 2); x.moveTo(s / 2, 0); x.lineTo(s / 2, s / 2); x.moveTo(s / 4, s / 2); x.lineTo(s / 4, s); x.moveTo(s * .75, s / 2); x.lineTo(s * .75, s); x.stroke(); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(2, 2, s - 4, 3); }
+  else if (c === '?' || c === 'u') { const gr = x.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, c === '?' ? '#ffe36a' : '#a08a6a'); gr.addColorStop(1, c === '?' ? '#e0901a' : '#6a5a4a'); x.fillStyle = gr; x.beginPath(); x.roundRect ? x.roundRect(1, 1, s - 2, s - 2, s * .14) : x.rect(1, 1, s - 2, s - 2); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.stroke(); x.fillStyle = 'rgba(0,0,0,.35)'; [[.18, .18], [.82, .18], [.18, .82], [.82, .82]].forEach(([a, b]) => { x.beginPath(); x.arc(a * s, b * s, s * .05, 0, 7); x.fill(); }); if (c === '?') { x.font = `${s * .62}px 'Russo One',sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#7a3a00'; x.fillText('?', s / 2 + 2, s / 2 + 3); x.fillStyle = '#fff'; x.fillText('?', s / 2, s / 2 + 1); } }
+  else if (c === 'S') { x.fillStyle = '#d0d4e0'; for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(k * s / 3, s); x.lineTo(k * s / 3 + s / 6, s * .3); x.lineTo((k + 1) * s / 3, s); x.fill(); } x.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(k * s / 3 + s / 6, s * .3); x.lineTo(k * s / 3 + s / 9, s); x.lineTo(k * s / 3 + s / 6, s); x.fill(); } }
+  else if (c === '^') { x.fillStyle = '#555'; x.fillRect(s * .2, s * .8, s * .6, s * .2); x.strokeStyle = '#ccc'; x.lineWidth = 3; x.beginPath(); for (let k = 0; k <= 4; k++) x.lineTo(s * (k % 2 ? .3 : .7), s * (.8 - k * .1)); x.stroke(); x.fillStyle = '#ff3a5a'; x.fillRect(s * .1, s * .32, s * .8, s * .14); }
+  TC[key] = o; return o;
+}
+function drawBg(cx) {
+  const th = theme, gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.sky[0]); gr.addColorStop(1, th.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (INFO[lvI].t === 2) { g.fillStyle = 'rgba(255,120,40,.25)'; for (let k = 0; k < 30; k++) { const x = ((k * 97 - cx * 6 + performance.now() * .01 * (k % 3 + 1)) % W + W) % W, y = H - ((performance.now() * .03 * (1 + k % 4) + k * 53) % H); g.fillRect(x, y, 3, 3); } }
+  else { g.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 6; k++) { const x = ((k * 260 - cx * 8 + performance.now() * .006) % (W + 300) + W + 300) % (W + 300) - 150, y = 40 + (k * 70) % (H * .35); cloud(x, y, 40 + k % 3 * 16); } }
+  layer(cx * .15, th.far, H * .55, 120, .004);
+  layer(cx * .35, th.mid, H * .7, 70, .009);
+}
+function cloud(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x + r * .9, y + r * .2, r * .8, 0, 7); g.arc(x - r * .9, y + r * .25, r * .7, 0, 7); g.arc(x + r * .2, y + r * .45, r * .8, 0, 7); g.fill(); }
+function layer(off, col, base, amp, fr) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) { const w = x + off * TS; g.lineTo(x, base - Math.abs(Math.sin(w * fr)) * amp - Math.sin(w * fr * 2.7) * amp * .3); } g.lineTo(W, H); g.fill(); }
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!map) { g.fillStyle = '#123'; g.fillRect(0, 0, W, H); return; }
+  const tx = Math.max(W / 2 / TS, Math.min(L.w - W / 2 / TS, P.x + P.face * 1.5)); cam.x += (tx - cam.x) * .12;
+  const viewH = H / TS, ty = Math.min(L.h - viewH / 2, Math.max(viewH / 2 - 2, P.y - 1)); cam.y += (ty - cam.y) * .1;
+  drawBg(cam.x);
+  const sx = shake > 0 ? (Math.random() - .5) * 8 * shake : 0, sy = shake > 0 ? (Math.random() - .5) * 8 * shake : 0;
+  const ox = W / 2 - cam.x * TS + sx, oy = H / 2 - cam.y * TS + sy;
+  g.save(); g.translate(Math.round(ox), Math.round(oy));
+  const x0 = Math.max(0, Math.floor(cam.x - W / 2 / TS) - 1), x1 = Math.min(L.w - 1, Math.ceil(cam.x + W / 2 / TS) + 1), now = performance.now() / 1000;
+  for (let y = 0; y < L.h; y++) for (let x = x0; x <= x1; x++) {
+    const c = map[y][x]; if (c === '.') continue;
+    const px = x * TS, py = y * TS + (bumpT[x + ',' + y] ? -Math.sin(bumpT[x + ',' + y] / .25 * Math.PI) * TS * .25 : 0);
+    if (c === 'L') { const gr = g.createLinearGradient(0, py, 0, py + TS); gr.addColorStop(0, '#ffd23a'); gr.addColorStop(.4, '#ff5a1a'); gr.addColorStop(1, '#a01a0a'); g.fillStyle = gr; g.fillRect(px, py + (tile(x, y - 1) === 'L' ? 0 : Math.sin(now * 3 + x) * 3 + 4), TS + 1, TS + 1); if (tile(x, y - 1) !== 'L') { g.fillStyle = 'rgba(255,240,150,.7)'; g.fillRect(px, py + 4 + Math.sin(now * 3 + x) * 3, TS + 1, 3); } continue; }
+    const top = c === '#' && !solid(tile(x, y - 1)) && tile(x, y - 1) !== 'L';
+    g.drawImage(tileCanvas(c, top), px, py, TS + 1, TS + 1);
+    if (c === '?') { g.globalAlpha = .25 + Math.sin(now * 4) * .15; g.fillStyle = '#fff'; g.fillRect(px + 2, py + 2, TS - 4, TS - 4); g.globalAlpha = 1; }
+  }
+  // entiteiten
+  for (const e of ents) {
+    const ex = e.x * TS, ey = e.y * TS;
+    if (e.k === 'coin' && !e.got) { const w = Math.abs(Math.cos(now * 3 + e.x)); g.fillStyle = '#ffd23a'; g.strokeStyle = '#b07a00'; g.lineWidth = 2; g.beginPath(); g.ellipse(ex, ey, TS * .28 * Math.max(.15, w), TS * .32, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(ex - TS * .05 * w, ey - TS * .18, TS * .06 * w, TS * .3); }
+    else if (e.k === 'gem' && !e.got) { const b = Math.sin(now * 2.5) * TS * .08; g.save(); g.translate(ex, ey + b); g.shadowColor = '#5af0ff'; g.shadowBlur = 20; g.fillStyle = '#5af0ff'; g.beginPath(); g.moveTo(0, -TS * .38); g.lineTo(TS * .32, -TS * .1); g.lineTo(0, TS * .38); g.lineTo(-TS * .32, -TS * .1); g.closePath(); g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(0, -TS * .38); g.lineTo(-TS * .32, -TS * .1); g.lineTo(0, -TS * .05); g.fill(); g.fillStyle = 'rgba(0,80,160,.35)'; g.beginPath(); g.moveTo(0, TS * .38); g.lineTo(TS * .32, -TS * .1); g.lineTo(0, -TS * .05); g.fill(); g.restore(); }
+    else if (e.k === 'plat') { g.drawImage(tileCanvas('=', false), e.x * TS, e.y * TS, TS + 1, TS + 1); g.drawImage(tileCanvas('=', false), e.x * TS + TS * 1.2, e.y * TS, TS + 1, TS + 1); }
+    else if (e.k === 'check') { g.fillStyle = '#ddd'; g.fillRect(ex - 3, ey - TS * 1.8, 6, TS * 1.8); g.fillStyle = e.on ? '#9dff3a' : '#888'; g.beginPath(); g.moveTo(ex + 3, ey - TS * 1.8); g.lineTo(ex + TS * .8, ey - TS * 1.55 + Math.sin(now * 5) * 3); g.lineTo(ex + 3, ey - TS * 1.3); g.fill(); }
+    else if (e.k === 'flag') { g.fillStyle = '#eee'; g.fillRect(ex - 4, ey - TS * 5, 8, TS * 5); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(ex, ey - TS * 5, 9, 0, 7); g.fill(); const fy = state === 'win' ? Math.min(TS * 4.2, endT * TS * 4) : 0; g.fillStyle = '#ff3a5a'; g.beginPath(); g.moveTo(ex + 4, ey - TS * 4.8 + fy); for (let k = 0; k <= 6; k++) g.lineTo(ex + 4 + k * TS * .2, ey - TS * 4.8 + fy + Math.sin(now * 6 + k) * 3 + k * 0); g.lineTo(ex + 4 + TS * 1.2, ey - TS * 4.0 + fy); g.lineTo(ex + 4, ey - TS * 4.0 + fy); g.fill(); g.fillStyle = '#5a5a6a'; g.fillRect(ex - TS * .4, ey - TS * .3, TS * .8, TS * .3); }
+    else if (e.k === 'slime' && (e.alive || e.dieT < 1)) { const sq = 1 + Math.sin(now * 8 + e.x) * .08; g.save(); g.translate(ex, ey); if (!e.alive) g.scale(1, -1); g.scale(1 / sq, sq); g.fillStyle = '#5ae04a'; g.beginPath(); g.moveTo(-TS * .42, 0); g.quadraticCurveTo(-TS * .45, -TS * .7, 0, -TS * .7); g.quadraticCurveTo(TS * .45, -TS * .7, TS * .42, 0); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(-TS * .15, -TS * .5, TS * .1, TS * .06, -.5, 0, 7); g.fill(); const d = Math.sign(e.vx || -1); g.fillStyle = '#fff'; [-.12, .12].forEach(o => { g.beginPath(); g.arc(TS * (o + d * .08), -TS * .38, TS * .09, 0, 7); g.fill(); }); g.fillStyle = '#111'; [-.12, .12].forEach(o => { g.beginPath(); g.arc(TS * (o + d * .11), -TS * .37, TS * .045, 0, 7); g.fill(); }); g.restore(); }
+    else if (e.k === 'spiky' && e.alive) { g.save(); g.translate(ex, ey - TS * .35); g.rotate(e.x * 2); g.fillStyle = '#8a2a4a'; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? TS * .3 : TS * .46; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(ex - TS * .1, ey - TS * .4, TS * .07, 0, 7); g.arc(ex + TS * .1, ey - TS * .4, TS * .07, 0, 7); g.fill(); }
+    else if (e.k === 'bat' && (e.alive || e.dieT < 1)) { const f = Math.sin(now * 16) * .6; g.save(); g.translate(ex, ey); if (!e.alive) g.scale(1, -1); g.fillStyle = '#7a3ab8'; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * TS * .4, -TS * .4 * f - TS * .1, s * TS * .6, -TS * .1 * f); g.quadraticCurveTo(s * TS * .35, TS * .1, 0, TS * .05); g.fill(); }); g.fillStyle = '#9a5ae0'; g.beginPath(); g.arc(0, 0, TS * .22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-TS * .07, -TS * .03, TS * .06, 0, 7); g.arc(TS * .07, -TS * .03, TS * .06, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(-TS * .06, -TS * .02, TS * .03, 0, 7); g.arc(TS * .08, -TS * .02, TS * .03, 0, 7); g.fill(); g.restore(); }
+  }
+  hero();
+  parts.forEach(p => { g.globalAlpha = Math.min(1, p.l * 2); g.fillStyle = p.c; g.fillRect(p.x * TS - p.s * TS / 2, p.y * TS - p.s * TS / 2, p.s * TS, p.s * TS); }); g.globalAlpha = 1;
+  popups.forEach(p => { g.globalAlpha = 1 - p.t; g.font = `400 ${TS * .45}px 'Russo One',sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText(p.s, p.x * TS, (p.y - p.t) * TS); g.fillText(p.s, p.x * TS, (p.y - p.t) * TS); }); g.globalAlpha = 1;
+  g.restore();
+  // HUD
+  if (state === 'play' || state === 'win') {
+    const top = Math.max(10, parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) + 58;
+    g.font = `400 24px 'Russo One',sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.6)';
+    const txt = (s, x) => { g.strokeText(s, x, top); g.fillStyle = '#fff'; g.fillText(s, x, top); };
+    txt('❤️'.repeat(Math.max(0, hearts)), 14); txt('🪙 ' + coins, 14 + 3 * 30 + 10);
+    let gx = W - 14 - 3 * 30; for (let k = 0; k < 3; k++) { g.globalAlpha = gemsGot[k] ? 1 : .3; txt('💎', gx + k * 30); } g.globalAlpha = 1;
+  }
+}
+function hero() {
+  const x = P.x * TS, y = P.y * TS, s = TS, now = performance.now() / 1000;
+  if (P.inv > 0 && Math.floor(now * 14) % 2) return;
+  const air = !P.on, run = P.run, legA = air ? .6 : Math.sin(run) * .8 * Math.min(1, Math.abs(P.vx) / 3), sq = P.sq;
+  g.save(); g.translate(x, y); g.scale(P.face / sq ** .5, sq);
+  // sjaal
+  g.strokeStyle = '#ff3a5a'; g.lineWidth = s * .12; g.lineCap = 'round'; g.beginPath(); g.moveTo(-s * .05, -s * .58); g.quadraticCurveTo(-s * .35, -s * .6 + Math.sin(now * 12) * s * .06, -s * .55 - Math.min(.3, Math.abs(P.vx) * .04) * s, -s * .5 + Math.sin(now * 12 + 1) * s * .1); g.stroke();
+  // benen
+  g.lineWidth = s * .13; g.strokeStyle = '#2a3a8a';
+  [[-.1, legA], [.1, -legA]].forEach(([o, a]) => { g.beginPath(); g.moveTo(o * s, -s * .3); g.lineTo(o * s + Math.sin(a) * s * .2, -s * .05 - (air && o > 0 ? s * .08 : 0)); g.stroke(); g.fillStyle = '#5a2a10'; g.beginPath(); g.ellipse(o * s + Math.sin(a) * s * .2 + s * .05, -s * .04 - (air && o > 0 ? s * .08 : 0), s * .11, s * .07, 0, 0, 7); g.fill(); });
+  // lijf
+  const gr = g.createLinearGradient(0, -s * .65, 0, -s * .25); gr.addColorStop(0, '#ffb030'); gr.addColorStop(1, '#e0601a'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, -s * .45, s * .22, s * .2, 0, 0, 7); g.fill();
+  g.fillStyle = '#ffe0a0'; g.beginPath(); g.ellipse(s * .05, -s * .42, s * .1, s * .11, 0, 0, 7); g.fill();
+  // arm
+  g.strokeStyle = '#ffb030'; g.lineWidth = s * .1; g.beginPath(); g.moveTo(0, -s * .5); g.lineTo(-Math.sin(legA) * s * .2, -s * (air ? .72 : .32)); g.stroke();
+  // hoofd
+  g.fillStyle = '#ffcf9a'; g.beginPath(); g.arc(s * .03, -s * .78, s * .2, 0, 7); g.fill();
+  // haar (vlammen)
+  g.fillStyle = '#ff5a1a'; g.beginPath(); g.moveTo(-s * .2, -s * .8); for (let k = 0; k < 5; k++) { const a = -2.9 + k * .45; g.lineTo(s * .03 + Math.cos(a) * s * .34 + Math.sin(now * 10 + k) * s * .02, -s * .82 + Math.sin(a) * s * .3); g.lineTo(s * .03 + Math.cos(a + .22) * s * .2, -s * .8 + Math.sin(a + .22) * s * .2); } g.lineTo(s * .2, -s * .86); g.closePath(); g.fill();
+  // bril
+  g.fillStyle = '#3a2a2a'; g.fillRect(-s * .1, -s * .86, s * .3, s * .05);
+  g.fillStyle = '#5af0ff'; g.strokeStyle = '#3a2a2a'; g.lineWidth = s * .03; g.beginPath(); g.arc(s * .13, -s * .8, s * .075, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .11, -s * .82, s * .025, 0, 7); g.fill();
+  g.fillStyle = '#8a3a1a'; g.beginPath(); g.arc(s * .12, -s * .68, s * .04, 0, Math.PI); g.fill();
+  g.restore();
+}
+// ---------- schermen ----------
+function screen(id) { ['sMenu', 'sEnd', 'sPause'].forEach(s => $(s).hidden = s !== id); const play = !id; $('padL').hidden = $('padR').hidden = $('pause').hidden = !play; }
+function menu() {
+  state = 'menu'; screen('sMenu');
+  $('lvs').innerHTML = INFO.map((f, i) => { const open = i === 0 || S.get('done' + (i - 1), false), st = S.get('st' + i, 0), gm = S.get('gems' + i, [false, false, false]).filter(Boolean).length; return `<button class="lvb" data-i="${i}" ${open ? '' : 'disabled'} style="background:${TH[f.t].card}"><b>${open ? '' : '🔒 '}${f.n.split(' ')[0]}</b><small>${f.n.split(' ').slice(1).join(' ')}</small><br><small>💎 ${gm}/3</small><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></button>`; }).join('');
+}
+$('lvs').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled) { au(); load(+b.dataset.i); screen(null); } };
+$('eN').onclick = () => { load(lvI + 1); screen(null); }; $('eA').onclick = () => { load(lvI); screen(null); }; $('eM').onclick = menu;
+$('pause').onclick = () => { if (state === 'play') { state = 'paused'; screen('sPause'); } };
+$('pR').onclick = () => { state = 'play'; screen(null); last = performance.now(); }; $('pQ').onclick = menu;
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') $('pause').click(); });
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.033, (now - last) / 1000); last = now; if (state === 'play' || state === 'win') { const n = 2; for (let k = 0; k < n; k++) update(dt / n); } draw(); }
+// demo-achtergrond in menu
+load(0); state = 'menu'; menu(); requestAnimationFrame(loop);
+window.__sp = {map: () => map, hearts: v => hearts = v, P: () => P, st: () => state, K, ents: () => ents, load, tp: (x, y) => { P.x = x; P.y = y; P.vx = P.vy = 0; }};
+}
+</script>
+</body>
+</html>

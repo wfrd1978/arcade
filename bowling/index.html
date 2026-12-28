@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Bowling</title>
+<meta name="claude:search" content="Een 3D-bowlingspel op een neonbaan. Veeg de bal naar voren, geef hem effect met een boogje en gooi strikes en spares. Vijf beurten met twee worpen per beurt.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#eef3ff;--muted:#a8b4dc;--acc:#ff2e88;--gold:#ffc23a;--glass:rgba(8,10,28,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.3)}
+#gz-bar span{padding-right:54px}
+#pauseBtn{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:7;width:44px;height:44px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.3);font:400 16px 'Russo One',sans-serif}
+.hud{position:fixed;left:14px;right:14px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:4;display:flex;justify-content:space-between;pointer-events:none}
+.hud b{display:block;font:400 32px/1 'Russo One',sans-serif;text-shadow:0 0 12px var(--acc)}
+.hud small{font:700 11px 'Chakra Petch';letter-spacing:3px;color:var(--muted)}
+.hud .r{text-align:right}
+.pop{position:fixed;left:0;right:0;top:28%;text-align:center;z-index:4;pointer-events:none}
+.pop b{display:block;font:400 clamp(34px,11vw,60px)/1 'Russo One',sans-serif;color:#fff;text-shadow:0 0 20px var(--acc),0 0 50px var(--acc);animation:pIn .45s ease-out}
+.pop small{display:block;font:700 15px 'Chakra Petch';letter-spacing:4px;color:var(--gold);margin-top:6px}
+@keyframes pIn{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+.meter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 30px);z-index:4;width:min(280px,70vw);pointer-events:none;text-align:center;font:700 12px 'Chakra Petch';letter-spacing:2px}
+.meter .bar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22e6ff,#9dff3a 50%,#ffc23a 70%,#ff3a5a)}
+.meter em{position:absolute;top:0;bottom:0;border:2px solid #fff;border-radius:6px}
+.screen{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 66px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:linear-gradient(180deg,rgba(5,6,15,0),rgba(5,6,15,.6) 40%,rgba(5,6,15,.95))}
+.screen.mid{justify-content:center;background:rgba(5,6,15,.8)}
+.card{width:min(440px,100%)}
+.logo{text-align:center}
+.logo b{display:block;font:400 clamp(50px,16vw,84px)/.9 'Russo One',sans-serif;font-style:italic;color:#fff;text-shadow:0 0 18px var(--acc),0 0 50px var(--acc)}
+.logo small{display:block;font:700 13px 'Chakra Petch';letter-spacing:7px;color:var(--gold);margin-top:10px}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:400 22px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--acc),var(--gold));color:#140a00;box-shadow:0 0 26px rgba(255,194,58,.4);min-height:58px;margin-top:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.ghost{border:1px solid rgba(255,255,255,.3);background:var(--glass);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.help{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);color:#dfe6ff;font-size:15px}
+.best{text-align:center;color:var(--gold);font-weight:700;margin-top:10px}
+h1{font:400 clamp(38px,12vw,60px)/1 'Russo One',sans-serif;text-align:center;margin:0 0 8px;color:#fff;text-shadow:0 0 18px var(--acc)}
+.stars{text-align:center;font-size:42px;letter-spacing:6px;color:var(--gold);text-shadow:0 0 16px var(--gold)}.stars i{font-style:normal;color:rgba(255,255,255,.15);text-shadow:none}
+.stats{display:flex;justify-content:center;gap:22px;margin:14px 0}
+.stats div{text-align:center;color:var(--muted);font-weight:600}
+.stats b{display:block;font:400 26px 'Russo One',sans-serif;color:var(--gold)}
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="pauseBtn" hidden aria-label="Pauze">II</button>
+<div class="hud" id="hud" hidden><div><small>BEURT</small><b id="frame">1/5</b></div><div class="r"><small>PUNTEN</small><b id="score">0</b><small id="sheet"></small></div></div>
+<div class="pop" id="pop"></div>
+<div class="meter" id="meter" hidden><div class="bar"><i id="mFill"></i><em style="left:55%;width:30%"></em></div><span id="mTxt"></span></div>
+<div class="screen" id="sMenu"><div class="card">
+  <div class="logo"><b>NEON BOWLING</b><small>5 BEURTEN · STRIKE!</small></div>
+  <div class="best" id="bestTxt"></div>
+  <button class="big" id="play">GOOIEN!</button>
+  <div class="row"><button class="ghost" id="soundBtn"></button><button class="ghost" id="gfxBtn"></button></div>
+  <div class="help">Veeg de bal naar voren. Hoe sneller je veegt, hoe harder de bal rolt. Veeg je een boogje, dan krijgt de bal effect en buigt hij aan het eind af. Mik net naast de middelste kegel voor de meeste strikes. Per beurt mag je twee keer gooien.</div>
+</div></div>
+<div class="screen mid" id="sEnd" hidden><div class="card">
+  <h1 id="eTitle">KLAAR!</h1><div class="stars" id="eStars"></div>
+  <div class="stats"><div><b id="eScore"></b>punten</div><div><b id="eStrikes"></b>strikes</div><div><b id="eSpares"></b>spares</div></div>
+  <div class="best" id="eRec"></div>
+  <button class="big" id="again">NOG EEN POTJE</button><div class="row"><button class="ghost" id="toMenu">Menu</button></div>
+</div></div>
+<div class="screen mid" id="sPause" hidden><div class="card"><h1>PAUZE</h1><button class="big" id="resume">VERDER</button><div class="row"><button class="ghost" id="quit">Stoppen</button></div></div></div>
+<script src="../vendor/three/build/three.min.js"></script>
+<script src="../vendor/three/examples/js/shaders/CopyShader.js"></script>
+<script src="../vendor/three/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="../vendor/three/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/RenderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="../common/figure.js"></script>
+<script>
+{
+const PFX = 'bowl.';
+const $ = id => document.getElementById(id);
+const store = {get(k, d) { try { const v = localStorage.getItem(PFX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }};
+const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true}); renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .05, 800);
+let gfxHigh = store.get('gfx', true), sound = store.get('sound', true), composer = null;
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }
+addEventListener('resize', resize);
+const std = (c, r, m, x) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r === undefined ? .8 : r, metalness: m || 0}, x || {}));
+const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const glow = (c, s, o) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW, color: c, transparent: true, opacity: o === undefined ? 1 : o, blending: THREE.AdditiveBlending, depthWrite: false})); m.scale.setScalar(s); return m; };
+let ac = null, master = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = sound ? .8 : 0; master.connect(ac.destination); } catch (e) { return; } } if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, type, v, slide, delay) { if (!ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .05); }
+function noise(d, v, f, type) { if (!ac) return; const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = type || 'lowpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl).connect(g).connect(master); s.start(); }
+let popT = 0; function pop(a, b) { $('pop').innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>` : ''}`; popT = 1.2; }
+function show(id) { ['sMenu', 'sEnd', 'sPause'].forEach(s => $(s).hidden = s !== id); }
+function gfxButtons(rerender) {
+  $('soundBtn').textContent = sound ? 'Geluid: aan' : 'Geluid: uit'; $('gfxBtn').textContent = gfxHigh ? 'Graphics: hoog' : 'Graphics: snel';
+  $('soundBtn').onclick = () => { sound = !sound; store.set('sound', sound); audio(); if (master) master.gain.value = sound ? .8 : 0; rerender(); };
+  $('gfxBtn').onclick = () => { gfxHigh = !gfxHigh; store.set('gfx', gfxHigh); setupGfx(); rerender(); };
+}
+
+// ---------- Neonbaan ----------
+scene.background = new THREE.Color(0x07051a); scene.fog = new THREE.Fog(0x07051a, 18, 60);
+scene.add(new THREE.HemisphereLight(0xb0a0ff, 0x201030, .45));
+const top = new THREE.DirectionalLight(0xffffff, .55); top.position.set(0, 8, 2); scene.add(top);
+const pinLight = new THREE.PointLight(0xffffff, 1.8, 8); pinLight.position.set(0, 2.2, -17.6); scene.add(pinLight);
+const LW = 1.05, LEN = 18.3;
+const woodTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d'); for (let x = 0; x < 256; x += 16) { g.fillStyle = `hsl(${30 + Math.random() * 8},${45 + Math.random() * 15}%,${52 + Math.random() * 12}%)`; g.fillRect(x, 0, 16, 1024); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x, 0, 1, 1024); } for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(80,40,10,${Math.random() * .06})`; g.fillRect(Math.random() * 256, Math.random() * 1024, 1, 6 + Math.random() * 20); } g.fillStyle = '#ff2e88'; [64, 96, 128, 160, 192].forEach((x, i) => { const y = 520 + Math.abs(i - 2) * 20; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x - 8, y + 6); g.lineTo(x + 8, y + 6); g.fill(); }); return new THREE.CanvasTexture(c); })();
+const lane = new THREE.Mesh(new THREE.PlaneGeometry(LW, LEN + 2), new THREE.MeshStandardMaterial({map: woodTex, roughness: .55, metalness: 0, color: 0x9a7a5a})); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -LEN / 2 + .5); scene.add(lane);
+[-1, 1].forEach(s => {
+  const gut = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, LEN + 2, 16, 1, true, Math.PI / 2, Math.PI), std(0x2a2a3a, .3, .8, {side: THREE.DoubleSide})); gut.rotation.x = Math.PI / 2; gut.rotation.y = 0; gut.position.set(s * (LW / 2 + .12), .02, -LEN / 2 + .5); gut.rotation.z = Math.PI; scene.add(gut);
+  const side = new THREE.Mesh(new THREE.BoxGeometry(.25, .3, LEN + 2), std(0x1a1230, .5, .3)); side.position.set(s * (LW / 2 + .37), .15, -LEN / 2 + .5); scene.add(side);
+  const neon = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, LEN + 2), new THREE.MeshBasicMaterial({color: s < 0 ? 0x22e6ff : 0xff2e88})); neon.position.set(s * (LW / 2 + .26), .31, -LEN / 2 + .5); scene.add(neon);
+  for (let z = 0; z > -LEN; z -= 3) { const g = glow(s < 0 ? 0x22e6ff : 0xff2e88, .6, .9); g.position.set(s * (LW / 2 + .26), .34, z); scene.add(g); }
+  // buurbanen
+  const nb = new THREE.Mesh(new THREE.PlaneGeometry(LW, LEN + 2), new THREE.MeshStandardMaterial({map: woodTex, roughness: .6, metalness: 0, color: 0x5a4a3a})); nb.rotation.x = -Math.PI / 2; nb.position.set(s * 1.85, 0, -LEN / 2 + .5); scene.add(nb);
+});
+const back = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), std(0x120a2a, .8)); back.position.set(0, 1.6, -LEN - 1.2); scene.add(back);
+const sign = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.font = 'bold 86px sans-serif'; g.textAlign = 'center'; g.shadowColor = '#ff2e88'; g.shadowBlur = 24; g.fillStyle = '#ffe0f0'; g.fillText('NEON LANES', 256, 96); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c), transparent: true})); m.position.set(0, 2.6, -LEN - 1.15); return m; })(); scene.add(sign);
+const hood = new THREE.Mesh(new THREE.BoxGeometry(4, .5, 1.2), std(0x1a1030, .6, .3)); hood.position.set(0, 1.4, -LEN + .2); scene.add(hood);
+const hoodN = new THREE.Mesh(new THREE.BoxGeometry(4, .06, .06), new THREE.MeshBasicMaterial({color: 0x9b5cff})); hoodN.position.set(0, 1.15, -LEN + .8); scene.add(hoodN);
+// kegels
+const pinGeo = (() => { const p = [[0, 0], [.025, 0], [.04, .04], [.06, .12], [.06, .17], [.045, .24], [.025, .28], [.022, .3], [.03, .34], [.032, .36], [.02, .38], [0, .385]].map(([r, y]) => new THREE.Vector2(r, y)); return new THREE.LatheGeometry(p, 16); })();
+const pinTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fbfbff'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#e8204a'; g.fillRect(0, 22, 64, 6); g.fillRect(0, 32, 64, 6); return new THREE.CanvasTexture(c); })();
+const PIN0 = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) PIN0.push([(i - r / 2) * .305, -LEN + r * -.264 + .55]);
+let pins = [];
+function setPins(standingOnly) {
+  if (!standingOnly) { pins.forEach(p => scene.remove(p.m)); pins = PIN0.map(([x, z]) => { const m = new THREE.Mesh(pinGeo, new THREE.MeshStandardMaterial({map: pinTex, roughness: .25, metalness: .05})); m.scale.setScalar(1.25); scene.add(m); return {m, x, z, vx: 0, vz: 0, down: false, tip: 0, dir: 0, out: false}; }); }
+  else pins.forEach(p => { if (p.down) { p.out = true; p.m.visible = false; } });
+  pins.forEach(p => { p.m.position.set(p.x, 0, p.z); p.m.rotation.set(0, 0, 0); });
+}
+// bal
+const ballTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 256, 128); gr.addColorStop(0, '#5a1aff'); gr.addColorStop(.5, '#ff2e88'); gr.addColorStop(1, '#22e6ff'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(255,255,255,${Math.random() * .25})`; g.lineWidth = 2 + Math.random() * 6; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 128, 10 + Math.random() * 40, 0, 4); g.stroke(); } g.fillStyle = '#05030f'; [[118, 50], [138, 50], [128, 72]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); return new THREE.CanvasTexture(c); })();
+const BR = .109;
+const ball = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), new THREE.MeshStandardMaterial({map: ballTex, roughness: .08, metalness: .3, emissive: 0x5a1a8a, emissiveIntensity: .7})); scene.add(ball);
+const ballG = glow(0xff2e88, .7, .8); ball.add(ballG);
+const B = {x: 0, z: .3, vx: 0, vz: 0, spin: 0, roll: false, gutter: false, t: 0};
+
+// ---------- Geluid ----------
+let rollSnd = null;
+function rollStart() { if (!ac) return; const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 180; g.gain.value = .25; s.connect(f).connect(g).connect(master); s.start(); rollSnd = {s, g}; }
+function rollStop() { if (rollSnd) { try { rollSnd.s.stop(); } catch (e) {} rollSnd = null; } }
+function crash(n) { noise(.5, Math.min(.8, .2 + n * .07), 2500, 'bandpass'); for (let i = 0; i < Math.min(6, n); i++) tone(900 + Math.random() * 900, .08, 'triangle', .04, null, i * .03); }
+
+// ---------- Spel ----------
+let state = 'menu', G = null;
+function start() { audio(); G = {frame: 0, throw: 0, frames: [], score: 0, strikes: 0, spares: 0, first: 0}; newFrame(); state = 'aim'; show(null); $('hud').hidden = false; $('pauseBtn').hidden = false; drawHud(); }
+function newFrame() { setPins(false); resetBall(); G.throw = 0; }
+function resetBall() { Object.assign(B, {x: 0, z: .3, vx: 0, vz: 0, spin: 0, roll: false, gutter: false, t: 0}); ball.visible = true; }
+function drawHud() { $('frame').textContent = Math.min(5, G.frame + 1) + '/5'; $('score').textContent = G.score; $('sheet').textContent = G.frames.map(f => f.strike ? 'X' : f.spare ? f.a + '/' : f.a + '' + f.b).join(' '); }
+let sw = null;
+$('c').addEventListener('pointerdown', e => { if (state !== 'aim') return; audio(); sw = [{x: e.clientX, y: e.clientY, t: performance.now()}]; });
+$('c').addEventListener('pointermove', e => { if (!sw) return; sw.push({x: e.clientX, y: e.clientY, t: performance.now()}); const s = shot(sw); $('meter').hidden = !s; if (s) { $('mFill').style.width = s.p * 100 + '%'; $('mTxt').textContent = (s.p < .45 ? 'ZACHT' : s.p > .85 ? 'KEIHARD' : 'GOED') + (Math.abs(s.spin) > .25 ? ' · EFFECT ' + (s.spin > 0 ? '↷' : '↶') : ''); } });
+$('c').addEventListener('pointerup', () => { if (!sw) return; const s = shot(sw); sw = null; $('meter').hidden = true; if (s) roll(s); });
+function shot(s) {
+  const a = s[0], z = s[s.length - 1], dx = z.x - a.x, dy = z.y - a.y; if (dy > -40) return null;
+  const len = Math.hypot(dx, dy), dur = Math.max(60, z.t - a.t), p = Math.max(0, Math.min(1, (len / dur) / 2.2));
+  let dev = 0; for (const q of s) { const d = ((q.x - a.x) * -dy + (q.y - a.y) * dx) / len; if (Math.abs(d) > Math.abs(dev)) dev = d; }
+  return {p, aim: dx / innerWidth, spin: Math.max(-1, Math.min(1, -dev / (len * .25))), start: (a.x / innerWidth - .5) * .8};
+}
+function roll(s) {
+  B.x = Math.max(-.4, Math.min(.4, s.start)); const sp = 5 + s.p * 5;
+  B.vz = -sp; B.vx = s.aim * 1.6; B.spin = s.spin; B.roll = true; state = 'roll'; B.t = 0; rollStart();
+}
+function step(dt) {
+  if (state !== 'roll') return;
+  B.t += dt;
+  const sub = 4, h = dt / sub;
+  for (let k = 0; k < sub; k++) {
+    if (B.z > -LEN + 1.5 && !B.gutter && B.z < -6) B.vx += B.spin * 1.4 * h * Math.min(1, (-B.z - 6) / 6);
+    B.x += B.vx * h; B.z += B.vz * h;
+    if (!B.gutter && Math.abs(B.x) > LW / 2 + .02) { B.gutter = true; B.x = Math.sign(B.x) * (LW / 2 + .12); B.vx = 0; pop('GOOT!', ''); tone(160, .4, 'sawtooth', .06, 90); }
+    // botsing bal-kegel en kegel-kegel
+    if (!B.gutter) for (const p of pins) { if (p.out) continue; const dx = p.x - B.x, dz = p.z - B.z, d = Math.hypot(dx, dz); if (d < BR + .06 && d > 0) { const nx = dx / d, nz = dz / d; const rel = (B.vx * nx + B.vz * nz); if (rel > 0) { p.vx += nx * rel * 1.7 + (Math.random() - .5) * .6; p.vz += nz * rel * 1.7; B.vx -= nx * rel * .25; B.vz -= nz * rel * .25; if (!p.down) { p.down = true; p.dir = Math.atan2(p.vx, p.vz); } } } }
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) { const a = pins[i], b = pins[j]; if (a.out || b.out) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < .14 && d > 0) { const nx = dx / d, nz = dz / d, rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (rel > 0) { a.vx -= nx * rel * .9; a.vz -= nz * rel * .9; b.vx += nx * rel * .9; b.vz += nz * rel * .9; [a, b].forEach(q => { if (!q.down && Math.hypot(q.vx, q.vz) > .25) { q.down = true; q.dir = Math.atan2(q.vx, q.vz); } }); } } }
+    for (const p of pins) { if (p.out) continue; p.x += p.vx * h; p.z += p.vz * h; p.vx *= 1 - 2.2 * h; p.vz *= 1 - 2.2 * h; if (Math.abs(p.x) > LW / 2 + .1 && !p.down) { p.down = true; p.dir = Math.atan2(p.vx, p.vz); } }
+  }
+  pins.forEach(p => { if (p.down) p.tip = Math.min(Math.PI / 2, p.tip + dt * 7); });
+  if (!G.crashed && pins.some(p => p.down)) { G.crashed = true; crash(pins.filter(p => p.down).length); }
+  if (B.z < -LEN - .6) { ball.visible = false; B.vz = 0; B.vx = 0; }
+  if (B.t > 4.2 || (!ball.visible && B.t > 2.6)) { rollStop(); settle(); }
+}
+function settle() {
+  state = 'wait'; G.crashed = false;
+  const downNow = pins.filter(p => p.down && !p.out).length;
+  const f = G.frames[G.frame] || (G.frames[G.frame] = {a: 0, b: 0});
+  if (G.throw === 0) {
+    f.a = downNow;
+    if (downNow === 10) { f.strike = true; G.strikes++; G.score += 20; pop('STRIKE!', '+20'); celebrate(); setTimeout(nextFrame, 1800); }
+    else { G.score += downNow; pop(downNow ? downNow + ' KEGELS' : 'MIS', downNow ? '+' + downNow : ''); setTimeout(() => { setPins(true); resetBall(); G.throw = 1; state = 'aim'; drawHud(); }, 1500); }
+  } else {
+    f.b = downNow; G.score += downNow;
+    if (f.a + f.b === 10) { f.spare = true; G.spares++; G.score += 5; pop('SPARE!', '+' + (downNow + 5)); celebrate(); } else pop(downNow ? '+' + downNow : 'MIS', '');
+    setTimeout(nextFrame, 1600);
+  }
+  drawHud();
+}
+function nextFrame() { G.frame++; drawHud(); if (G.frame >= 5) return end(); newFrame(); state = 'aim'; }
+function celebrate() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'square', .05, null, i * .08)); flashT = 1; try { navigator.vibrate && navigator.vibrate([40, 40, 80]); } catch (e) {} }
+let flashT = 0;
+function end() {
+  state = 'end'; $('hud').hidden = true; $('pauseBtn').hidden = true;
+  const best = store.get('best', 0), rec = G.score > best; if (rec) store.set('best', G.score);
+  const st = G.score >= 80 ? 3 : G.score >= 50 ? 2 : G.score >= 25 ? 1 : 0;
+  $('eStars').innerHTML = [0, 1, 2].map(i => i < st ? '★' : '<i>★</i>').join('');
+  $('eTitle').textContent = G.strikes >= 3 ? 'STRIKE-KONING!' : 'KLAAR!';
+  $('eScore').textContent = G.score; $('eStrikes').textContent = G.strikes; $('eSpares').textContent = G.spares;
+  $('eRec').textContent = rec ? 'NIEUW RECORD!' : 'Record: ' + best; show('sEnd');
+}
+// ---------- Lus ----------
+let last = performance.now(), T = 0;
+const camT = new THREE.Vector3(), lookT = new THREE.Vector3(), look = new THREE.Vector3(0, .3, -10);
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; T += dt;
+  step(dt);
+  ball.position.set(B.x, BR - (B.gutter ? .07 : 0), B.z); ball.rotation.x -= B.vz * dt / BR; ball.rotation.z -= B.vx * dt / BR;
+  if (state === 'aim') ball.position.x = B.x + Math.sin(T * 2) * .01;
+  pins.forEach(p => { p.m.position.set(p.x, 0, p.z); p.m.rotation.set(Math.cos(p.dir) * p.tip, 0, -Math.sin(p.dir) * p.tip, 'YXZ'); });
+  flashT = Math.max(0, flashT - dt); hoodN.material.color.setHSL((T * .5) % 1, 1, .5 + flashT * .3); pinLight.intensity = 1.8 + flashT * 4;
+  const port = innerWidth / innerHeight < .8;
+  if (state === 'roll' && B.z < -2 && ball.visible) { camT.set(B.x * .5, .9, Math.max(B.z + 3.2, -LEN + 4.5)); lookT.set(0, .2, -LEN + .3); }
+  else if (state === 'menu') { camT.set(Math.sin(T * .3) * .6, 1.2, -LEN + 5 + Math.sin(T * .2)); lookT.set(0, .2, -LEN); }
+  else { camT.set(0, port ? 1.5 : 1.2, port ? 2.6 : 1.9); lookT.set(0, .2, -LEN * .55); }
+  camera.position.lerp(camT, 1 - Math.exp(-dt * 3.5)); look.lerp(lookT, 1 - Math.exp(-dt * 4)); camera.lookAt(look);
+  if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').innerHTML = ''; }
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+function pause() { if (state === 'menu' || state === 'end') return; G.paused = state; state = 'pause'; rollStop(); show('sPause'); }
+$('pauseBtn').onclick = pause; $('resume').onclick = () => { state = G.paused === 'roll' ? 'aim' : G.paused; if (G.paused === 'roll') resetBall(); show(null); last = performance.now(); };
+$('quit').onclick = menu; $('again').onclick = start; $('toMenu').onclick = menu; $('play').onclick = start;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function menu() { state = 'menu'; rollStop(); $('hud').hidden = true; $('pauseBtn').hidden = true; setPins(false); resetBall(); $('bestTxt').textContent = store.get('best', 0) ? 'Record: ' + store.get('best', 0) : ''; gfxButtons(menu); show('sMenu'); }
+setupGfx(); menu(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

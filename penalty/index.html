@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Voetbal: strafschoppen</title>
+<meta name="claude:search" content="Een 3D-strafschoppenspel in een verlicht stadion bij nacht. Om de beurt schiet je met een swipe en keep je door op het doel te tikken, tegen de computer of met z'n tweeën op één telefoon. Vijf strafschoppen per kant en daarna sudden death. Lijkt op penaltyspellen zoals Penalty Shooters.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{--pink:#ff2e88;--cyan:#22e6ff;--gold:#ffc23a;--lime:#9dff3a;--glass:rgba(10,12,30,.74)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#050817;font-family:'Chakra Petch',system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#trail{pointer-events:none;z-index:2}
+button{font:inherit;cursor:pointer}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(34,230,255,.4)}
+#gz-bar span{padding-right:54px;color:#d6f6ff}
+#hud{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 50px);z-index:4;pointer-events:none;display:flex;justify-content:center}
+.board{background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;display:grid;grid-template-columns:auto auto auto;gap:4px 12px;align-items:center;backdrop-filter:blur(6px)}
+.board .nm{font:400 13px 'Russo One',sans-serif;letter-spacing:1px;color:#d6e2ff;max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .dots{display:flex;gap:5px}
+.board .dots i{width:13px;height:13px;border-radius:50%;border:1px solid rgba(255,255,255,.4)}
+.board .dots i.g{background:var(--lime);border-color:var(--lime);box-shadow:0 0 8px var(--lime)}
+.board .dots i.m{background:#ff3a5a;border-color:#ff3a5a;box-shadow:0 0 8px #ff3a5a}
+.board b{font:400 22px 'Russo One',sans-serif;text-align:right}
+#meter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:4;width:min(280px,70vw);text-align:center;pointer-events:none;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:2px;color:#d6f6ff}
+#meter .mbar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}
+#meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#22e6ff,#9dff3a 55%,#ffc23a 75%,#ff3a5a);border-radius:6px}
+#meter .sweet{position:absolute;top:0;bottom:0;left:45%;width:33%;border:2px solid rgba(255,255,255,.85);border-radius:6px}
+#meter span{display:inline-block;margin:0 6px}
+#mFx{color:#ff9ad0}
+#role{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;z-index:4;pointer-events:none;font:400 16px 'Russo One',sans-serif;letter-spacing:2px;text-shadow:0 2px 8px #000}
+#role small{display:block;font:600 14px 'Chakra Petch',sans-serif;letter-spacing:0;color:#d6f6ff;margin-top:4px}
+#pauseBtn{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:7;width:44px;height:44px;border-radius:10px;background:var(--glass);border:1px solid rgba(34,230,255,.4);color:#fff;font:400 16px 'Russo One',sans-serif}
+#banner{position:fixed;left:0;right:0;top:32%;z-index:4;text-align:center;pointer-events:none;opacity:0;transform:scale(1.5);transition:opacity .2s,transform .25s}
+#banner b{display:block;font:400 clamp(44px,14vw,84px)/1 'Russo One',sans-serif;text-shadow:0 0 18px var(--c,#9dff3a),0 0 46px var(--c,#9dff3a)}
+#banner small{display:block;margin-top:8px;font:700 17px 'Chakra Petch',sans-serif;letter-spacing:4px;color:var(--gold);text-shadow:0 0 10px var(--gold)}
+#banner.on{opacity:1;transform:scale(1)}
+#flash{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle,transparent 40%,rgba(157,255,58,.45));opacity:0;transition:opacity .6s}
+#flash.on{opacity:1;transition:none}
+.screen{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:64px 16px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,6,18,.82)}
+.screen.low{justify-content:flex-end;background:linear-gradient(180deg,rgba(4,6,18,0),rgba(4,6,18,.92) 45%)}
+.card{width:min(460px,100%);text-align:center}
+.logo b{display:block;font:400 clamp(42px,12vw,66px)/.92 'Russo One',sans-serif;text-shadow:0 0 16px var(--cyan),0 0 42px var(--cyan)}
+.logo small{display:block;font:700 15px 'Chakra Petch',sans-serif;letter-spacing:7px;color:var(--lime);text-shadow:0 0 12px var(--lime);margin:8px 0 14px}
+.card p{color:#d6e2ff;margin:0 0 14px;font-size:17px}
+.big{border:0;border-radius:14px;padding:15px 30px;font:400 20px 'Russo One',sans-serif;letter-spacing:1px;background:linear-gradient(90deg,var(--cyan),var(--lime));color:#03141a;box-shadow:0 0 24px rgba(34,230,255,.45);min-height:54px;width:100%;margin-top:10px}
+.big.alt{background:linear-gradient(90deg,var(--pink),#ff7a1a);color:#fff;box-shadow:0 0 24px rgba(255,46,136,.45)}
+.ghost{border:1px solid rgba(255,255,255,.35);background:var(--glass);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:600;min-height:44px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.names input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;min-height:44px}
+.help{font-size:14px;color:#a9b4d6;margin-top:14px}
+.zones{position:fixed;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:6px}
+.zones button{border:2px solid rgba(34,230,255,.7);background:rgba(34,230,255,.12);border-radius:10px;color:#fff;font:400 13px 'Russo One',sans-serif}
+.zones button:active{background:rgba(34,230,255,.4)}
+.endcard h1{font:400 clamp(36px,11vw,58px)/1 'Russo One',sans-serif;margin:0 0 10px;text-shadow:0 0 18px var(--c,#9dff3a),0 0 40px var(--c,#9dff3a)}
+.score{font:400 56px 'Russo One',sans-serif;margin:6px 0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);margin:4px 0 14px}
+.modes a{display:grid;place-items:center;min-height:48px;border-radius:12px;font:400 15px 'Russo One',sans-serif;letter-spacing:1px;color:#cfd6ff;text-decoration:none}
+.modes a[aria-current=page]{background:linear-gradient(90deg,#9dff3a,#22e6ff);color:#04121a;box-shadow:0 0 18px rgba(34,230,255,.45)}
+</style>
+</head>
+<body>
+<div id="hud" hidden><div class="board"><span class="nm" id="nmA">JIJ</span><span class="dots" id="dotsA"></span><b id="scA">0</b><span class="nm" id="nmB">CPU</span><span class="dots" id="dotsB"></span><b id="scB">0</b></div></div>
+<div id="role" hidden></div>
+<div id="meter" hidden><div class="mbar"><i id="mFill"></i><b class="sweet"></b></div><span id="mTxt">KRACHT</span><span id="mFx"></span></div>
+<button id="pauseBtn" hidden aria-label="Pauze">II</button>
+<div id="banner"><b id="bannerT"></b><small id="bannerS"></small></div>
+<div id="flash"></div>
+<div class="zones" id="zones" hidden></div>
+
+<div class="screen low" id="sMenu">
+  <div class="card">
+    <div class="logo"><b>NEON<br>VOETBAL</b><small>NIGHT CUP</small></div>
+    <nav class="modes" aria-label="Spelvorm"><a href="../voetbal/index.html">VRIJE TRAPPEN</a><a href="../penalty/index.html" aria-current="page">STRAFSCHOPPEN</a></nav>
+    <p>Vijf strafschoppen per kant, om de beurt schieten en keepen. Staat het gelijk, dan volgt sudden death.</p>
+    <button class="big" id="cpuBtn">TEGEN DE COMPUTER</button>
+    <button class="big alt" id="duoBtn">MET Z'N TWEEËN</button>
+    <div class="row"><button class="ghost" id="soundBtn"></button><button class="ghost" id="gfxBtn"></button></div>
+    <div class="help">Schieten: swipe omhoog naar een hoek, krom swipen geeft effect. Keepen: tik op het doel waar je naartoe duikt, het liefst vlak voor of tijdens het schot.</div>
+  </div>
+</div>
+<div class="screen" id="sNames" hidden>
+  <div class="card">
+    <div class="logo"><b>MET Z'N<br>TWEEËN</b></div>
+    <p>Om de beurt schieten. De keeper kiest stiekem een hoek, daarna geef je de telefoon door aan de schutter.</p>
+    <div class="names"><input id="n1" maxlength="12" placeholder="Speler 1" autocomplete="off"><input id="n2" maxlength="12" placeholder="Speler 2" autocomplete="off"></div>
+    <button class="big alt" id="duoStart">AFTRAP</button>
+    <div class="row"><button class="ghost" id="namesBack">Terug</button></div>
+  </div>
+</div>
+<div class="screen" id="sPass" hidden>
+  <div class="card">
+    <div class="logo"><b id="passT">GEEF DOOR</b></div>
+    <p id="passS"></p>
+    <button class="big" id="passBtn">IK BEN KLAAR</button>
+  </div>
+</div>
+<div class="screen" id="sEnd" hidden>
+  <div class="card endcard">
+    <h1 id="endTitle"></h1>
+    <div class="score" id="endScore"></div>
+    <p id="endText"></p>
+    <button class="big" id="again">REVANCHE</button>
+    <div class="row"><button class="ghost" id="toMenu">Menu</button></div>
+  </div>
+</div>
+<div class="screen" id="sPause" hidden>
+  <div class="card endcard"><h1>PAUZE</h1><button class="big" id="resume">VERDER</button><div class="row"><button class="ghost" id="quit">Stoppen</button></div></div>
+</div>
+<canvas id="trail"></canvas>
+
+<script src="../vendor/three/build/three.min.js"></script>
+<script src="../vendor/three/examples/js/shaders/CopyShader.js"></script>
+<script src="../vendor/three/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/RenderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="../common/figure.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pen.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pen.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let soundOn = store.get('sound', true);
+let gfxHigh = store.get('gfx', true);
+const C = {pink: 0xff2e88, cyan: 0x22e6ff, gold: 0xffc23a, lime: 0x9dff3a, red: 0xff3a5a, white: 0xffffff};
+// ---------- Geluid ----------
+let ac = null, master = null, noiseBuf = null;
+function audioInit() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    crowdLoop();
+  } catch (e) { ac = null; }
+}
+const now = () => ac ? ac.currentTime : 0;
+function tone(freq, dur, type, vol, slide, when) {
+  if (!ac || !soundOn) return;
+  const t = when || ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, freq, type, when, sweep, q) {
+  if (!ac || !soundOn) return;
+  const t = when || ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq || 1000, t); if (q) f.Q.value = q;
+  if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.15, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur);
+}
+// Publieksgeluid: een zacht geroezemoes dat blijft lopen, met juichen bij een goal.
+let crowdGain = null;
+function crowdLoop() {
+  if (!ac) return;
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(); crowdGain = ac.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.6;
+  crowdGain.gain.value = soundOn ? 0.05 : 0;
+  s.connect(f).connect(crowdGain).connect(master); s.start();
+}
+const sfx = {
+  kick() { tone(90, 0.15, 'sine', 0.5, 40); noise(0.08, 0.25, 2500, 'highpass'); },
+  whistle() { tone(2600, 0.35, 'square', 0.04); tone(2750, 0.35, 'square', 0.03); },
+  net() { noise(0.4, 0.2, 500, 'lowpass'); },
+  post() { tone(880, 0.5, 'triangle', 0.15, 860); tone(1320, 0.4, 'sine', 0.08); },
+  save() { noise(0.2, 0.3, 300, 'lowpass'); tone(150, 0.2, 'sine', 0.3, 60); },
+  cheer() { noise(2.6, 0.35, 900, 'bandpass', null, 1400, 0.5); noise(2.2, 0.15, 2500, 'bandpass', now() + 0.2, null, 1); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.05, null, now() + i * 0.09)); },
+  ooh() { noise(1.4, 0.22, 500, 'bandpass', null, 300, 1.2); },
+  ring() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.25, 'square', 0.04, null, now() + i * 0.06)); },
+  boom() { noise(0.8, 0.12, 300, 'lowpass'); }
+};
+
+// ---------- Renderer en bloom ----------
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050817);
+scene.fog = new THREE.Fog(0x0a0f2a, 70, 190);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x10301a, 0.55));
+const flood = new THREE.DirectionalLight(0xffffff, 0.7); flood.position.set(10, 30, 20); scene.add(flood);
+const flood2 = new THREE.DirectionalLight(0xcfe8ff, 0.5); flood2.position.set(-15, 25, -10); scene.add(flood2);
+let composer = null, baseFov = 55;
+function setupGfx() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfxHigh ? 1.75 : 1));
+  composer = null;
+  if (gfxHigh && THREE.EffectComposer && THREE.UnrealBloomPass) {
+    try {
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.95, 0.5, 0.7));
+    } catch (e) { composer = null; }
+  }
+  resize();
+}
+const trailCv = $('trail'), tctx = trailCv.getContext('2d');
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+  camera.aspect = w / h; baseFov = w < h ? 68 : 52; camera.fov = baseFov; camera.updateProjectionMatrix();
+  trailCv.width = w * devicePixelRatio; trailCv.height = h * devicePixelRatio;
+}
+addEventListener('resize', resize);
+
+const mats = {};
+const lam = c => mats['l' + c] || (mats['l' + c] = new THREE.MeshLambertMaterial({color: c}));
+const pho = (c, s) => mats['p' + c + (s || 60)] || (mats['p' + c + (s || 60)] = new THREE.MeshPhongMaterial({color: c, shininess: s || 60, specular: 0x888899}));
+const neon = c => mats['n' + c] || (mats['n' + c] = new THREE.MeshBasicMaterial({color: c}));
+function box(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x || 0, y || 0, z || 0); return o; }
+function cyl(r, h, m, s) { return new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, s || 12), m); }
+const glowTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv);
+})();
+function glow(color, size, opacity) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: opacity == null ? 1 : opacity, fog: false}));
+  s.scale.setScalar(size); return s;
+}
+
+// ---------- Stadion ----------
+const GW = 7.32, GH = 2.44, HW = GW / 2;
+{
+  // Lucht
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {top: {value: new THREE.Color(0x02030c)}, hor: {value: new THREE.Color(0x14204a)}},
+    vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vp; void main(){ gl_FragColor = vec4(mix(hor, top, smoothstep(0.0, 0.5, vp.y)), 1.0); }'
+  }));
+  scene.add(sky);
+  for (let i = 0; i < 120; i++) { const s = glow(0xffffff, 0.8 + Math.random(), 0.4 + Math.random() * 0.4); const a = Math.random() * Math.PI * 2, e = 0.35 + Math.random() * 0.9; s.position.set(Math.cos(a) * 350 * Math.cos(e), Math.sin(e) * 350, Math.sin(a) * 350 * Math.cos(e)); scene.add(s); }
+
+  // Gras met maaibanen
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 512; const x = cv.getContext('2d');
+  for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#145a26' : '#18692c'; x.fillRect(0, i * 32, 64, 32); }
+  for (let i = 0; i < 3000; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; x.fillRect(Math.random() * 64, Math.random() * 512, 1, 2); }
+  const gt = new THREE.CanvasTexture(cv); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(8, 1);
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(90, 120), new THREE.MeshLambertMaterial({map: gt}));
+  pitch.rotation.x = -Math.PI / 2; pitch.position.z = 40; scene.add(pitch);
+  const surround = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), lam(0x0b1a10)); surround.rotation.x = -Math.PI / 2; surround.position.y = -0.02; scene.add(surround);
+
+  // Lijnen
+  const lineM = new THREE.MeshBasicMaterial({color: 0xeef7ef});
+  const L = (w, d, xx, zz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM); m.rotation.x = -Math.PI / 2; m.position.set(xx, 0.01, zz); scene.add(m); };
+  L(80, 0.12, 0, 0);                 // doellijn
+  L(0.12, 5.5, -9.16, 2.75); L(0.12, 5.5, 9.16, 2.75); L(18.32, 0.12, 0, 5.5);     // doelgebied
+  L(0.12, 16.5, -20.16, 8.25); L(0.12, 16.5, 20.16, 8.25); L(40.32, 0.12, 0, 16.5); // strafschopgebied
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), lineM); spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.012, 11); scene.add(spot);
+  const arc = new THREE.Mesh(new THREE.RingGeometry(9.1, 9.22, 48, 1, Math.PI * 0.205, Math.PI * 0.59), lineM); arc.rotation.x = -Math.PI / 2; arc.position.set(0, 0.012, 11); arc.rotation.z = Math.PI; scene.add(arc);
+  L(0.12, 120, -40, 40); L(0.12, 120, 40, 40);
+
+  // Doel met net
+  const postM = pho(0xffffff, 120);
+  [-HW, HW].forEach(px => { const p = cyl(0.06, GH, postM); p.position.set(px, GH / 2, 0); scene.add(p); });
+  const bar = cyl(0.06, GW + 0.12, postM); bar.rotation.z = Math.PI / 2; bar.position.set(0, GH, 0); scene.add(bar);
+  const netM = new THREE.MeshBasicMaterial({color: 0xdfe8ff, wireframe: true, transparent: true, opacity: 0.35});
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH, 28, 10), netM); back.position.set(0, GH / 2, -2); scene.add(back);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(GW, 2, 28, 8), netM); top.rotation.x = -Math.PI / 2; top.position.set(0, GH, -1); scene.add(top);
+  [-HW, HW].forEach(px => { const sd = new THREE.Mesh(new THREE.PlaneGeometry(2, GH, 8, 10), netM); sd.rotation.y = Math.PI / 2; sd.position.set(px, GH / 2, -1); scene.add(sd); });
+  scene.userData.net = back;
+}
+
+// LED-borden met lopende tekst.
+const ledTexts = [];
+function ledTexture(text, color) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64; const x = cv.getContext('2d');
+  x.fillStyle = '#05060d'; x.fillRect(0, 0, 1024, 64);
+  x.font = '44px "Russo One", Impact, sans-serif'; x.textBaseline = 'middle'; x.shadowBlur = 14;
+  let px = 10, i = 0;
+  while (px < 1024) { const c = Array.isArray(color) ? color[i++ % color.length] : color; x.shadowColor = x.fillStyle = c; x.fillText(text, px, 34); px += x.measureText(text).width + 50; }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; return t;
+}
+const ledDefault = ledTexture('NEON NIGHT CUP  ★  SCOOR!', ['#22e6ff', '#ff2e88', '#9dff3a']);
+const ledGoal = ledTexture('GOAL!  GOAL!', ['#9dff3a', '#ffc23a']);
+const ledMat = new THREE.MeshBasicMaterial({map: ledDefault});
+{
+  const b1 = new THREE.Mesh(new THREE.PlaneGeometry(60, 1), ledMat); b1.position.set(0, 0.5, -4.5); scene.add(b1);
+  [-1, 1].forEach(s => { const b = new THREE.Mesh(new THREE.PlaneGeometry(60, 1), ledMat); b.rotation.y = -s * Math.PI / 2; b.position.set(s * 42, 0.5, 26); scene.add(b); });
+}
+
+// Tribunes met publiek (instanced) en telefoonlampjes.
+const crowd = [];
+let crowdMesh;
+{
+  const standM = pho(0x141a33, 30);
+  const stands = [
+    {cx: 0, cz: -12, w: 90, dir: 0},
+    {cx: -50, cz: 25, w: 90, dir: 1},
+    {cx: 50, cz: 25, w: 90, dir: -1}
+  ];
+  const seats = [];
+  stands.forEach(st => {
+    for (let r = 0; r < 9; r++) {
+      const h = 1 + r * 1.3, off = r * 1.5;
+      const step = box(st.w, 0.5, 1.5, standM);
+      if (st.dir === 0) step.position.set(st.cx, h, st.cz - off);
+      else { step.rotation.y = Math.PI / 2; step.position.set(st.cx + st.dir * -off, h, st.cz); }
+      scene.add(step);
+      for (let i = 0; i < 44; i++) {
+        if (Math.random() < 0.12) continue;
+        const along = -st.w / 2 + 1 + i * (st.w - 2) / 44 + Math.random() * 0.4;
+        const p = st.dir === 0 ? new THREE.Vector3(st.cx + along, h + 0.75, st.cz - off) : new THREE.Vector3(st.cx + st.dir * -off, h + 0.75, st.cz + along);
+        seats.push(p);
+      }
+    }
+    // Dak met lichtstrook
+    const roof = box(st.w, 0.6, 16, pho(0x0b0f22, 20));
+    const rl = box(st.w, 0.2, 0.3, neon(C.cyan));
+    if (st.dir === 0) { roof.position.set(st.cx, 15, st.cz - 7); rl.position.set(st.cx, 14.6, st.cz + 1); }
+    else { roof.rotation.y = rl.rotation.y = Math.PI / 2; roof.position.set(st.cx + st.dir * -7, 15, st.cz); rl.position.set(st.cx + st.dir * 1, 14.6, st.cz); }
+    scene.add(roof, rl);
+  });
+  crowdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.9, 0.4), new THREE.MeshLambertMaterial(), seats.length);
+  const cols = [0x9dff3a, 0x22e6ff, 0xffffff, 0x2b6cff, 0xff2e88, 0xffc23a, 0x3a3f5c];
+  const m = new THREE.Matrix4(), col = new THREE.Color();
+  seats.forEach((p, i) => {
+    m.makeTranslation(p.x, p.y, p.z); crowdMesh.setMatrixAt(i, m);
+    col.setHex(cols[Math.random() < 0.55 ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * cols.length)]); crowdMesh.setColorAt(i, col);
+    crowd.push({p, ph: Math.random() * 6});
+  });
+  scene.add(crowdMesh);
+  for (let i = 0; i < 90; i++) { const p = seats[Math.floor(Math.random() * seats.length)]; const g = glow(0xffffff, 0.7, 0.8); g.position.set(p.x, p.y + 0.6, p.z); g.userData.ph = Math.random() * 10; scene.add(g); crowd.lights = crowd.lights || []; crowd.lights.push(g); }
+}
+let cheerT = 0;
+function updateCrowd(dt, t) {
+  if (cheerT <= 0 && Math.floor(t * 4) % 2) return;
+  const m = new THREE.Matrix4();
+  crowd.forEach((c, i) => {
+    const jump = cheerT > 0 ? Math.max(0, Math.sin(t * 12 + c.ph)) * 0.6 : Math.max(0, Math.sin(t * 2 + c.ph)) * 0.05;
+    m.makeTranslation(c.p.x, c.p.y + jump, c.p.z); crowdMesh.setMatrixAt(i, m);
+  });
+  crowdMesh.instanceMatrix.needsUpdate = true;
+}
+
+// Lichtmasten
+{
+  [[-38, -10], [38, -10], [-46, 55], [46, 55]].forEach(([x, z]) => {
+    const g = new THREE.Group();
+    g.add(box(0.8, 34, 0.8, pho(0x1a2140), 0, 17, 0));
+    const panel = box(6, 3.2, 0.6, pho(0x101428), 0, 34.5, 0); g.add(panel);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) g.add(box(0.9, 0.7, 0.1, neon(0xffffff), -2.2 + c * 1.1, 33.5 + r * 1, 0.35));
+    const gl = glow(0xeaf4ff, 26, 0.65); gl.position.set(0, 34.5, 1); g.add(gl);
+    const gl2 = glow(0xffffff, 10, 1); gl2.position.set(0, 34.5, 1.2); g.add(gl2);
+    g.position.set(x, 0, z); g.lookAt(0, 0, 15); scene.add(g);
+  });
+}
+
+// ---------- Bal, keeper, muur, schutter ----------
+const ball = new THREE.Group();
+{
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#f4f6ff'; x.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 14; i++) { x.fillStyle = i % 3 ? '#12142a' : '#22e6ff'; x.beginPath(); const cx = (i * 47) % 256, cy = 20 + ((i * 53) % 90); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; x.lineTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14); } x.fill(); }
+  const bm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshPhongMaterial({map: new THREE.CanvasTexture(cv), shininess: 80, specular: 0x666666}));
+  ball.add(bm); ball.userData.mesh = bm;
+  scene.add(ball);
+}
+const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({color: 0, transparent: true, opacity: 0.4}));
+ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
+
+function makePlayer(shirt, trim, keeper) {
+  return Figure.make(keeper
+    ? {shirt, trim, shorts: 0x111111, socks: 0x111111, shoes: 0x0a0a0a, keeper: true, height: 1.86, build: 1.06}
+    : {shirt, trim, shorts: shirt === 0xd21f3c ? 0xffffff : 0x0e1226, socks: shirt === 0xd21f3c ? 0xd21f3c : 0xffffff, shoes: shirt === 0xd21f3c ? 0x111111 : 0xf4f4f4, height: 1.8});
+}
+const keeper = makePlayer(0xff7a1a, C.gold, true); scene.add(keeper);
+const kicker = makePlayer(0x1a1f3a, C.lime); scene.add(kicker);
+const wall = [];
+const rings = [];
+const ringGroup = new THREE.Group(); scene.add(ringGroup);
+
+// ---------- Deeltjes en vuurwerk ----------
+const parts = [];
+function particle(o, v, life, grav, spin) { o.userData = {v, life, max: life, grav: grav || 0, spin: spin || 0}; scene.add(o); parts.push(o); }
+const FW = [C.lime, C.cyan, C.pink, C.gold, 0xffffff];
+function firework(big) {
+  const c = FW[Math.floor(Math.random() * FW.length)];
+  const o = new THREE.Vector3(-40 + Math.random() * 80, 30 + Math.random() * 20, -25 - Math.random() * 20);
+  for (let i = 0; i < (big ? 60 : 36); i++) {
+    const a = Math.random() * Math.PI * 2, b = Math.acos(Math.random() * 2 - 1), sp = (big ? 12 : 8) + Math.random() * 3;
+    const s = glow(c, 2.4); s.position.copy(o);
+    particle(s, new THREE.Vector3(Math.sin(b) * Math.cos(a) * sp, Math.cos(b) * sp, Math.sin(b) * Math.sin(a) * sp * 0.5), 1.6, 5);
+  }
+  const fl = glow(c, 26, 0.8); fl.position.copy(o); particle(fl, new THREE.Vector3(), 0.35, 0);
+  setTimeout(() => sfx.boom(), 250);
+}
+function confetti() {
+  for (let i = 0; i < 120; i++) {
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshBasicMaterial({color: FW[i % FW.length], side: THREE.DoubleSide}));
+    c.position.set((Math.random() - 0.5) * 14, 8 + Math.random() * 4, -2 + Math.random() * 4);
+    particle(c, new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 4, (Math.random() - 0.3) * 5), 3.5, 6, 8);
+  }
+}
+
+function pose(p, run, kick) {
+  const {legs, arms, b} = p.userData;
+  legs[0].rotation.x = Math.sin(run) * 0.7 - kick * 1.4;
+  legs[1].rotation.x = -Math.sin(run) * 0.7 + kick * 0.3;
+  arms[0].rotation.x = -Math.sin(run) * 0.6; arms[1].rotation.x = Math.sin(run) * 0.6 + kick * 0.8;
+  b.rotation.x = kick * -0.25;
+}
+
+function stepBall(p, v, dt, curve, g) {
+  // Effect: zijwaartse versnelling loodrecht op de vluchtrichting.
+  const hz = Math.hypot(v.x, v.z) || 1;
+  const ax = (-v.z / hz) * curve, az = (v.x / hz) * curve;
+  v.x += ax * dt; v.z += az * dt;
+  v.y -= (g || 9.8) * dt;
+  v.multiplyScalar(1 - 0.015 * dt);
+  p.addScaledVector(v, dt);
+}
+
+
+// ---------- Strafschoppen ----------
+const netMeshes = []; scene.traverse(o => { if (o.material && o.material.wireframe && o.material.opacity < 0.5) netMeshes.push(o); });
+const SPOT = 11;
+const M = {mode: 'cpu', names: ['JIJ', 'CPU'], res: [[], []], k: 0, state: 'menu', phase: 'idle', pending: null, zone: null, tap: null};
+const S = {bp: new THREE.Vector3(), bv: new THREE.Vector3(), curve: 0, g: 9.8, flightT: 0, outcome: null, kp: {tx: 0, ty: 0, y: 0, dive: 0, dir: 0, react: 0, speed: 5, moving: false}, slow: 1, shake: 0, runT: 0, fwT: 3, t: 0};
+const shooter = () => M.k % 2;
+const keeperSide = () => 1 - shooter();
+const humanShoots = () => M.mode === 'duo' || shooter() === 0;
+const goals = i => M.res[i].filter(Boolean).length;
+
+function resetBall() {
+  S.bp.set(0, 0.11, SPOT); S.bv.set(0, 0, 0); S.curve = 0; S.flightT = 0; S.outcome = null; S.slow = 1;
+  ball.position.copy(S.bp);
+  kicker.position.set(-1.25, 0, SPOT + 2.5); kicker.lookAt(0, 0, SPOT); kicker.userData.runFrom = kicker.position.clone(); pose(kicker, 0, 0);
+  Object.assign(S.kp, {tx: 0, ty: 0, y: 0, dive: 0, dir: 0, react: 0, moving: false});
+  keeper.position.set(0, 0, -0.4); keeper.userData.b.rotation.set(0, 0, 0);
+}
+function renderBoard() {
+  $('nmA').textContent = M.names[0]; $('nmB').textContent = M.names[1];
+  const n = Math.max(5, M.res[0].length, M.res[1].length);
+  [0, 1].forEach(i => {
+    $(i ? 'dotsB' : 'dotsA').innerHTML = Array.from({length: n}, (_, j) => `<i class="${j < M.res[i].length ? (M.res[i][j] ? 'g' : 'm') : ''}"></i>`).join('');
+    $(i ? 'scB' : 'scA').textContent = goals(i);
+  });
+}
+function roleText() {
+  const sh = shooter(), r = $('role'); r.hidden = false;
+  if (M.mode === 'cpu') r.innerHTML = sh === 0 ? 'JIJ SCHIET<small>Swipe omhoog naar een hoek</small>' : 'JIJ KEEPT<small>Tik op het doel waar je naartoe duikt</small>';
+  else r.innerHTML = esc(M.names[sh]) + ' SCHIET<small>Swipe omhoog naar een hoek</small>';
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+
+function nextKick() {
+  if (M.state !== 'play') return;
+  resetBall(); renderBoard();
+  const sh = shooter();
+  if (M.mode === 'duo') {
+    // Keeper kiest eerst stiekem een hoek.
+    M.phase = 'pass';
+    $('passT').textContent = M.names[1 - sh].toUpperCase() + ' KEEPT';
+    $('passS').textContent = `${M.names[sh]} kijkt even weg. ${M.names[1 - sh]}, kies zo stiekem een hoek.`;
+    $('passBtn').textContent = 'IK BEN DE KEEPER';
+    $('passBtn').onclick = () => { show(null); chooseZone(); };
+    show('sPass'); $('role').hidden = true;
+  } else if (sh === 0) { M.phase = 'aim'; roleText(); }
+  else { M.phase = 'cpuWait'; M.tap = null; roleText(); setTimeout(() => { if (M.state === 'play' && M.phase === 'cpuWait') { M.phase = 'cpuRun'; S.runT = 0; } }, 900); }
+}
+function chooseZone() {
+  M.phase = 'zone';
+  setShooterCam(true);
+  const z = $('zones');
+  const a = new THREE.Vector3(-HW, GH, 0).project(camera), b = new THREE.Vector3(HW, 0, 0).project(camera);
+  const x1 = (a.x + 1) / 2 * innerWidth, y1 = (1 - a.y) / 2 * innerHeight, x2 = (b.x + 1) / 2 * innerWidth, y2 = (1 - b.y) / 2 * innerHeight;
+  Object.assign(z.style, {left: x1 + 'px', top: y1 + 'px', width: (x2 - x1) + 'px', height: (y2 - y1) + 'px'});
+  z.innerHTML = ['↖', '↑', '↗', '↙', '↓', '↘'].map((t, i) => `<button data-z="${i}">${t}</button>`).join('');
+  z.hidden = false;
+  $('role').hidden = false; $('role').innerHTML = esc(M.names[keeperSide()]) + ' KEEPT<small>Kies stiekem een hoek</small>';
+}
+$('zones').addEventListener('click', e => {
+  const b = e.target.closest('[data-z]'); if (!b) return;
+  const i = +b.dataset.z; M.zone = {x: [-2.6, 0, 2.6][i % 3], y: i < 3 ? 1.8 : 0.5};
+  $('zones').hidden = true;
+  const sh = shooter();
+  $('passT').textContent = 'GEEF DOOR';
+  $('passS').textContent = `Geef de telefoon aan ${M.names[sh]}. Niet spieken!`;
+  $('passBtn').textContent = 'IK BEN DE SCHUTTER';
+  $('passBtn').onclick = () => { show(null); M.phase = 'aim'; roleText(); };
+  show('sPass'); $('role').hidden = true;
+});
+
+// Schieten met een swipe. Kracht = snelheid van de swipe, hoogte = lengte, effect = boog.
+function shotFrom(p) {
+  const a = p[0], z = p[p.length - 1], dx = z.x - a.x, dy = z.y - a.y, len = Math.hypot(dx, dy);
+  if (dy > -30 || len < 50) return null;
+  const dur = Math.max(60, z.t - a.t), speed = len / dur;
+  const power = Math.max(0, Math.min(1, (speed - 0.6) / 2.4 * 0.7 + (len / innerHeight) * 0.6));
+  let dev = 0; for (const q of p) { const d = ((q.x - a.x) * -dy + (q.y - a.y) * dx) / len; if (Math.abs(d) > Math.abs(dev)) dev = d; }
+  return {aimX: dx / innerWidth, up: Math.min(1, -dy / innerHeight), power, curve: Math.max(-1, Math.min(1, -dev / (len * 0.3)))};
+}
+function shotVel(sh, v) {
+  const ang = sh.aimX * 0.9, F = 17 + sh.power * 13;
+  v.set(Math.sin(ang) * F, 0.6 + sh.up * 6.8 + sh.power * 1.4, -Math.cos(ang) * F);
+  return {curve: sh.curve * 9, g: 9.8 + sh.power * 5};
+}
+// Voorspelde baan tijdens het richten
+const aimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length: 40}, () => new THREE.Vector3())), new THREE.LineBasicMaterial({color: 0x9dff3a, transparent: true, opacity: .8}));
+aimLine.visible = false; scene.add(aimLine);
+const aimDot = glow(0x9dff3a, 1.1, 1); aimDot.visible = false; scene.add(aimDot);
+function preview(p) {
+  const sh = p && p.length > 2 ? shotFrom(p) : null;
+  $('meter').hidden = !sh; aimLine.visible = aimDot.visible = !!sh;
+  if (!sh) return;
+  const pos = new THREE.Vector3(0, 0.11, SPOT), v = new THREE.Vector3(), o = shotVel(sh, v), arr = aimLine.geometry.attributes.position;
+  let cross = null;
+  for (let i = 0; i < 40; i++) { for (let k = 0; k < 3; k++) { const pz = pos.z; stepBall(pos, v, 1 / 120, o.curve, o.g); if (!cross && pz > 0 && pos.z <= 0) cross = pos.clone(); } arr.setXYZ(i, pos.x, Math.max(.05, pos.y), pos.z); }
+  arr.needsUpdate = true;
+  // alleen het eerste deel tonen: de rest moet je zelf inschatten
+  aimLine.geometry.setDrawRange(0, 16);
+  const good = cross && Math.abs(cross.x) < HW - 0.12 && cross.y < GH - 0.12, corner = good && Math.abs(cross.x) > HW - 1.2;
+  const col = !good ? 0xff3a5a : corner ? 0x9dff3a : 0xffc23a;
+  aimLine.material.color.setHex(col); aimDot.material.color.setHex(col);
+  if (cross) aimDot.position.set(cross.x, cross.y, 0.05);
+  $('mFill').style.width = (sh.power * 100) + '%';
+  $('mTxt').textContent = sh.power < .45 ? 'TE ZACHT' : sh.power > .78 ? 'VOL OP KRACHT' : 'GOEDE KRACHT';
+  $('mFx').textContent = Math.abs(sh.curve) > .25 ? (sh.curve > 0 ? '↶ EFFECT' : 'EFFECT ↷') : '';
+}
+let pts = null, trailPts = [], trailFade = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  audioInit();
+  if (M.state !== 'play') return;
+  if (M.phase === 'aim') { pts = [{x: e.clientX, y: e.clientY, t: performance.now()}]; trailPts = [pts[0]]; trailFade = 1; return; }
+  if ((M.phase === 'cpuWait' || M.phase === 'cpuRun' || M.phase === 'flight') && !humanShoots() && !M.tap) {
+    // Keepen: tik op het doel
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const t = -ray.ray.origin.z / ray.ray.direction.z;
+    if (t > 0) {
+      const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
+      M.tap = {x: Math.max(-HW, Math.min(HW, p.x)), y: Math.max(0, Math.min(GH, p.y))};
+      if (M.phase === 'flight') diveTo(M.tap.x, M.tap.y, 0, 5.8);
+      sparkleAt(p);
+    }
+  }
+});
+function sparkleAt(p) { const g = glow(C.cyan, 1.2, 0.9); g.position.set(p.x, p.y, 0.1); particle(g, new THREE.Vector3(), 0.5, 0); }
+renderer.domElement.addEventListener('pointermove', e => { if (!pts) return; const p = {x: e.clientX, y: e.clientY, t: performance.now()}; pts.push(p); trailPts.push(p); preview(pts); });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!pts) return; pts.push({x: e.clientX, y: e.clientY, t: performance.now()});
+  const p = pts; pts = null; preview(null);
+  const sh = shotFrom(p); if (!sh) return;
+  M.pending = sh;
+  M.phase = 'runup'; S.runT = 0; $('role').hidden = true;
+});
+function launchHuman() {
+  const sh = M.pending, o = shotVel(sh, S.bv);
+  S.curve = o.curve; S.g = o.g;
+  M.phase = 'flight'; S.flightT = 0; sfx.kick();
+  // waar komt hij echt, en wat 'ziet' de keeper (zonder effect)?
+  const sim = S.bp.clone(), v = S.bv.clone(), naive = S.bp.clone(), v2 = S.bv.clone();
+  for (let i = 0; i < 300 && sim.z > 0; i++) stepBall(sim, v, 1 / 120, S.curve, S.g);
+  for (let i = 0; i < 300 && naive.z > 0; i++) stepBall(naive, v2, 1 / 120, 0, S.g);
+  M.shotInfo = {x: sim.x, y: sim.y, power: sh.power, curve: Math.abs(sh.curve)};
+  if (M.mode === 'duo') diveTo(M.zone.x, M.zone.y, 0.02, 5.2);
+  else {
+    // Computerkeeper: leest de richting van de bal, maar niet het effect.
+    // Middenin = makkelijk. Hard in de hoek = bijna onhoudbaar. Te zacht = gepakt.
+    const corner = Math.abs(sim.x) > HW - 1.2, high = sim.y > GH - 0.8;
+    let readOk = Math.random() < (Math.abs(naive.x) < 1.2 ? 0.92 : corner ? 0.4 : 0.6);
+    const tx = readOk ? naive.x : -Math.sign(naive.x || 1) * (1.5 + Math.random());
+    const ty = readOk ? naive.y : 0.8 + Math.random();
+    const spd = 5.6 - sh.power * 2.4 - (corner ? 0.6 : 0) - (high && corner ? 0.6 : 0);
+    diveTo(tx, ty, 0.1 + sh.power * 0.08, Math.max(2.2, spd));
+  }
+}
+function launchCpu() {
+  const corner = Math.random() < 0.75;
+  let tx = corner ? (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 1.1) : (Math.random() - 0.5) * 2;
+  let ty = 0.3 + Math.random() * 1.8;
+  if (Math.random() < 0.1) { if (Math.random() < 0.5) tx = Math.sign(tx || 1) * (HW + 0.5); else ty = GH + 0.5; }
+  const T = 0.5 + Math.random() * 0.15;
+  S.bv.set((tx - S.bp.x) / T, (ty - S.bp.y) / T + 0.5 * 9.8 * T, -S.bp.z / T);
+  S.curve = 0; S.g = 9.8;
+  M.phase = 'flight'; S.flightT = 0; sfx.kick();
+  if (M.tap) diveTo(M.tap.x, M.tap.y, 0, 5.8);
+}
+function diveTo(x, y, react, speed) {
+  S.kp.tx = Math.max(-HW + 0.3, Math.min(HW - 0.3, x)); S.kp.ty = Math.max(0, Math.min(GH, y)); S.kp.react = react; S.kp.speed = speed; S.kp.moving = true;
+}
+
+function say(t, s, col) { $('banner').style.setProperty('--c', col || '#9dff3a'); $('bannerT').textContent = t; $('bannerS').textContent = s || ''; $('banner').classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => $('banner').classList.remove('on'), 1500); }
+function resolve(kind) {
+  if (S.outcome) return;
+  S.outcome = kind; M.phase = 'after'; S.slow = 1;
+  const sh = shooter(), goal = kind === 'goal';
+  M.res[sh].push(goal);
+  const humanKeeper = M.mode === 'cpu' && sh === 1;
+  if (goal) {
+    const si = M.shotInfo, how = !humanKeeper && si ? (si.curve > .35 ? 'Met effect erin gedraaid!' : Math.abs(si.x) > HW - 1.2 && si.y > GH - .9 ? 'Kruising! Onhoudbaar' : Math.abs(si.x) > HW - 1.2 ? 'Strak in de hoek' : 'Erin, maar dat was spannend') : '';
+    say('GOAL', M.mode === 'duo' ? M.names[sh] : (humanKeeper ? 'De computer scoort' : how), humanKeeper ? '#ff3a5a' : '#9dff3a');
+    sfx.cheer(); cheerT = 2.5; S.shake = 0.35; confetti(); setTimeout(() => firework(true), 300);
+    ledMat.map = ledGoal; setTimeout(() => ledMat.map = ledDefault, 2500);
+    if (!humanKeeper) { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
+  } else {
+    const txt = {save: humanKeeper ? ['GEKEEPT', 'Wat een redding'] : ['GERED', 'De keeper heeft hem'], post: ['PAAL', 'Zó dichtbij'], miss: ['MIS', 'Naast of over']}[kind];
+    say(txt[0], txt[1], humanKeeper && kind === 'save' ? '#9dff3a' : '#ff3a5a');
+    if (kind === 'post') sfx.post(); else if (kind === 'save') { sfx.save(); if (humanKeeper) { sfx.cheer(); cheerT = 2; } }
+    if (!humanKeeper || kind !== 'save') sfx.ooh();
+  }
+  renderBoard();
+  setTimeout(() => { M.k++; if (!checkEnd()) nextKick(); }, goal ? 2300 : 1900);
+}
+function checkEnd() {
+  const a = goals(0), b = goals(1), na = M.res[0].length, nb = M.res[1].length;
+  let done = false;
+  if (na <= 5 && nb <= 5) {
+    if (a + (5 - na) < b || b + (5 - nb) < a) done = true;
+    else if (na === 5 && nb === 5 && a !== b) done = true;
+  } else if (na === nb && a !== b) done = true;
+  if (!done) { if (na === 5 && nb === 5 && a === b && M.k === 10) say('SUDDEN DEATH', 'Wie mist, verliest', '#ffc23a'); return false; }
+  M.state = 'end';
+  const win = a > b ? 0 : 1;
+  const card = document.querySelector('#sEnd .endcard');
+  if (M.mode === 'cpu') {
+    card.style.setProperty('--c', win === 0 ? '#9dff3a' : '#ff3a5a');
+    $('endTitle').textContent = win === 0 ? 'GEWONNEN' : 'VERLOREN';
+    $('endText').textContent = win === 0 ? 'Jij wint de strafschoppenserie.' : 'De computer was je deze keer de baas.';
+    if (win === 0) { store.set('wins', store.get('wins', 0) + 1); for (let i = 0; i < 5; i++) setTimeout(() => firework(true), i * 250); sfx.cheer(); }
+  } else {
+    card.style.setProperty('--c', '#ffc23a');
+    $('endTitle').textContent = M.names[win].toUpperCase() + ' WINT';
+    $('endText').textContent = 'Revanche? Dan begint de ander met schieten.';
+    for (let i = 0; i < 5; i++) setTimeout(() => firework(true), i * 250); sfx.cheer();
+  }
+  $('endScore').textContent = a + ' - ' + b;
+  $('hud').hidden = $('role').hidden = $('pauseBtn').hidden = true;
+  setTimeout(() => show('sEnd'), 700);
+  return true;
+}
+
+// ---------- Menu en schermen ----------
+function show(id) { ['sMenu', 'sNames', 'sPass', 'sEnd', 'sPause'].forEach(s => $(s).hidden = s !== id); }
+function renderMenu() {
+  M.state = 'menu'; M.phase = 'idle';
+  $('soundBtn').textContent = soundOn ? 'Geluid: aan' : 'Geluid: uit';
+  $('gfxBtn').textContent = gfxHigh ? 'Graphics: hoog' : 'Graphics: snel';
+  $('hud').hidden = $('role').hidden = $('pauseBtn').hidden = $('zones').hidden = true;
+  resetBall(); show('sMenu');
+}
+function startMatch(mode, names, swap) {
+  audioInit();
+  M.mode = mode; M.names = names; M.res = [[], []]; M.k = 0; M.state = 'play';
+  if (swap) { M.names = [names[1], names[0]]; }
+  show(null); $('hud').hidden = $('pauseBtn').hidden = false;
+  sfx.whistle(); say('AFTRAP', 'Vijf strafschoppen per kant', '#22e6ff');
+  fpsCheck = {t: 0, n: 0, done: !gfxHigh};
+  setTimeout(nextKick, 900); resetBall(); renderBoard();
+}
+$('cpuBtn').addEventListener('click', () => startMatch('cpu', ['JIJ', 'CPU']));
+$('duoBtn').addEventListener('click', () => show('sNames'));
+$('namesBack').addEventListener('click', renderMenu);
+$('duoStart').addEventListener('click', () => startMatch('duo', [($('n1').value.trim() || 'Speler 1'), ($('n2').value.trim() || 'Speler 2')]));
+$('again').addEventListener('click', () => M.mode === 'duo' ? startMatch('duo', M.names, true) : startMatch('cpu', ['JIJ', 'CPU']));
+$('toMenu').addEventListener('click', renderMenu);
+$('pauseBtn').addEventListener('click', () => { if (M.state === 'play') { M.state = 'pause'; show('sPause'); } });
+$('resume').addEventListener('click', () => { M.state = 'play'; show(null); });
+$('quit').addEventListener('click', renderMenu);
+$('soundBtn').addEventListener('click', () => { soundOn = !soundOn; store.set('sound', soundOn); if (crowdGain) crowdGain.gain.value = soundOn ? 0.05 : 0; renderMenu(); });
+$('gfxBtn').addEventListener('click', () => { gfxHigh = !gfxHigh; store.set('gfx', gfxHigh); setupGfx(); renderMenu(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && M.state === 'play') { M.state = 'pause'; show('sPause'); } });
+
+// ---------- Camera ----------
+const camPos = new THREE.Vector3(0, 3, 20), camLook = new THREE.Vector3(0, 1.2, 0), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+function setShooterCam(instant) {
+  tmp.set(0, 2.3, SPOT + 4.6); tmp2.set(0, 1.1, 0);
+  if (instant) { camPos.copy(tmp); camLook.copy(tmp2); camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld(); }
+}
+
+// ---------- Spellus ----------
+let fpsCheck = {t: 0, n: 0, done: true};
+let last = performance.now();
+function loop(nowT) {
+  requestAnimationFrame(loop);
+  const rdt = Math.max(0, Math.min(0.05, (nowT - last) / 1000)); last = nowT;
+  const dt = rdt * S.slow; S.t += rdt;
+  if (M.state === 'play' && !fpsCheck.done) { fpsCheck.t += rdt; fpsCheck.n++; if (fpsCheck.t > 3) { fpsCheck.done = true; if (fpsCheck.n / fpsCheck.t < 32) { gfxHigh = false; store.set('gfx', false); setupGfx(); } } }
+  if (cheerT > 0) cheerT -= rdt;
+  updateCrowd(rdt, S.t);
+  if (crowd.lights) crowd.lights.forEach(g => g.material.opacity = 0.35 + Math.max(0, Math.sin(S.t * 3 + g.userData.ph)) * 0.6);
+  ledMat.map.offset.x = (ledMat.map.offset.x + rdt * 0.05) % 1;
+  S.fwT -= rdt; if (S.fwT <= 0) { firework(false); S.fwT = 3 + Math.random() * 4; }
+
+  if (M.state === 'play') {
+    if (M.phase === 'runup' || M.phase === 'cpuRun') {
+      S.runT += rdt;
+      const dur = M.phase === 'cpuRun' ? 0.9 : 0.45, k = Math.min(1, S.runT / dur);
+      kicker.position.lerpVectors(kicker.userData.runFrom, tmp.set(-0.35, 0, SPOT + 0.4), k);
+      pose(kicker, S.runT * 16, k > 0.8 ? (k - 0.8) * 5 : 0);
+      if (k >= 1) M.phase === 'cpuRun' ? launchCpu() : launchHuman();
+    } else if (M.phase === 'flight' || M.phase === 'after') {
+      if (M.phase === 'flight' || S.outcome === 'goal') {
+        const steps = 4, h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          const prevZ = S.bp.z;
+          if (M.phase === 'flight') stepBall(S.bp, S.bv, h, S.curve, S.g);
+          else { S.bv.multiplyScalar(0.9); S.bv.y -= 9.8 * h; S.bp.addScaledVector(S.bv, h); if (S.bp.z < -1.9) { S.bp.z = -1.9; S.bv.z = 0; } }
+          if (S.bp.y < 0.11) { S.bp.y = 0.11; S.bv.y = Math.abs(S.bv.y) * 0.45; }
+          if (M.phase !== 'flight') continue;
+          S.flightT += h;
+          const kx = keeper.position.x, ky = S.kp.y, reach = S.kp.dive ? 0.9 : 0.55, top = S.kp.dive ? 2.3 : 2.05;
+          if (S.bp.z < 0.75 && S.bp.z > -0.2 && Math.abs(S.bp.x - kx) < reach && S.bp.y < top + ky * 0.3 && S.bp.y > ky - 0.25) {
+            S.bv.set((S.bp.x - kx) * 4 + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 2, 7 + Math.random() * 3); resolve('save'); break;
+          }
+          if (prevZ > 0 && S.bp.z <= 0.12) {
+            const nearPost = Math.abs(Math.abs(S.bp.x) - HW) < 0.17 && S.bp.y < GH + 0.1, nearBar = Math.abs(S.bp.y - GH) < 0.17 && Math.abs(S.bp.x) < HW + 0.1;
+            if (nearPost || nearBar) { S.bv.set(S.bv.x * 0.4 + (nearPost ? Math.sign(S.bp.x) * 3 : 0), nearBar ? -2 : S.bv.y * 0.5, Math.abs(S.bv.z) * 0.45); S.bp.z = 0.15; resolve('post'); break; }
+          }
+          if (prevZ > 0 && S.bp.z <= 0) { if (Math.abs(S.bp.x) < HW - 0.11 && S.bp.y < GH - 0.11) { resolve('goal'); break; } }
+          if (S.bp.z < -3 || S.flightT > 3 || Math.abs(S.bp.x) > 30) { resolve('miss'); break; }
+        }
+      } else { S.bv.y -= 9.8 * dt; S.bp.addScaledVector(S.bv, dt); if (S.bp.y < 0.11) { S.bp.y = 0.11; S.bv.y = Math.abs(S.bv.y) * 0.4; S.bv.multiplyScalar(0.96); } }
+      S.slow = M.phase === 'flight' && S.bp.z < 4 && S.bp.z > -0.5 && Math.abs(S.bp.x) < HW + 2 ? 0.35 : 1;
+      ball.position.copy(S.bp);
+      ball.userData.mesh.rotation.x -= S.bv.z * dt * 6; ball.userData.mesh.rotation.z += S.curve * dt * 2;
+      if (M.phase === 'flight') { const g = glow(Math.abs(S.curve) > 3 ? C.pink : C.cyan, 0.45, 0.7); g.position.copy(S.bp); particle(g, new THREE.Vector3(), 0.35, 0); }
+      if (S.kp.moving && (M.phase === 'flight' || S.outcome === 'save') && S.flightT > S.kp.react) {
+        const d = S.kp.tx - keeper.position.x;
+        keeper.position.x += Math.sign(d) * Math.min(Math.abs(d), S.kp.speed * dt);
+        if (!S.kp.dive && (Math.abs(d) > 0.8 || S.kp.ty > 1.6)) { S.kp.dive = 1; S.kp.dir = Math.sign(d) || (Math.random() < 0.5 ? -1 : 1); }
+        if (S.kp.dive) { S.kp.y += (Math.min(S.kp.ty, 1.6) - S.kp.y) * Math.min(1, dt * 7); keeper.userData.b.rotation.z += ((Math.abs(d) > 0.3 ? -S.kp.dir * 1.25 : 0) - keeper.userData.b.rotation.z) * Math.min(1, dt * 9); keeper.userData.arms.forEach(a => a.rotation.z = -S.kp.dir * 2.6); }
+        keeper.position.y = S.kp.y;
+      }
+    }
+    if (M.phase === 'aim' || M.phase === 'cpuWait' || M.phase === 'zone' || M.phase === 'pass') { keeper.position.x = Math.sin(S.t * 2.2) * 0.3; pose(keeper, S.t * 5, 0); keeper.userData.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 0.7); }
+  } else if (M.state === 'menu') keeper.position.x = Math.sin(S.t * 1.3) * 1.2;
+  ballShadow.position.set(ball.position.x, 0.01, ball.position.z); ballShadow.scale.setScalar(Math.max(0.4, 1 - ball.position.y * 0.15));
+
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i], d = p.userData;
+    d.life -= rdt; d.v.y -= d.grav * rdt; p.position.addScaledVector(d.v, rdt);
+    if (d.spin) { p.rotation.x += rdt * d.spin; p.rotation.y += rdt * d.spin * 0.7; }
+    if (p.isSprite) p.material.opacity = Math.max(0, d.life / d.max);
+    if (d.life <= 0) { scene.remove(p); if (p.isSprite) p.material.dispose(); parts.splice(i, 1); }
+  }
+
+  // Camera: achter de schutter, of achter de keeper als jij keept.
+  if (M.state === 'menu') { const a = S.t * 0.08; tmp.set(Math.sin(a) * 22, 8, 12 + Math.cos(a) * 12); tmp2.set(0, 1.5, 0); }
+  else if (!humanShoots() && M.state !== 'end') { tmp.set(0, 2.25, -5.6); tmp2.set(0, 1.0, SPOT); }
+  else {
+    tmp.set(0, 2.3, SPOT + 4.6); tmp2.set(0, 1.1, 0);
+    if (M.phase === 'flight' || M.phase === 'after') { const k = Math.min(1, Math.max(0, (SPOT - S.bp.z) / SPOT)); tmp.lerp(new THREE.Vector3(S.bp.x * 0.6, 2 + S.bp.y * 0.3, Math.max(4, S.bp.z + 4)), k * 0.6); tmp2.lerp(new THREE.Vector3(S.bp.x, Math.max(0.6, S.bp.y), S.bp.z - 3), 0.6); }
+  }
+  const keepView = M.state !== 'menu' && !humanShoots() && M.state !== 'end';
+  netMeshes.forEach(n => n.visible = !keepView);
+  camPos.lerp(tmp, Math.min(1, rdt * 4)); camLook.lerp(tmp2, Math.min(1, rdt * 6));
+  if (S.shake > 0) { S.shake -= rdt; camPos.x += (Math.random() - 0.5) * S.shake * 0.5; camPos.y += (Math.random() - 0.5) * S.shake * 0.5; }
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  const tf = baseFov - (S.slow < 1 ? 8 : 0);
+  if (Math.abs(camera.fov - tf) > 0.05) { camera.fov += (tf - camera.fov) * Math.min(1, rdt * 5); camera.updateProjectionMatrix(); }
+
+  tctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  tctx.clearRect(0, 0, innerWidth, innerHeight);
+  if (trailPts.length > 1 && trailFade > 0) {
+    if (!pts) trailFade -= rdt * 2.5;
+    tctx.lineCap = tctx.lineJoin = 'round'; tctx.strokeStyle = `rgba(34,230,255,${Math.max(0, trailFade) * 0.9})`; tctx.lineWidth = 7; tctx.shadowColor = '#22e6ff'; tctx.shadowBlur = 18;
+    tctx.beginPath(); trailPts.forEach((q, i) => i ? tctx.lineTo(q.x, q.y) : tctx.moveTo(q.x, q.y)); tctx.stroke();
+  }
+  { const airK = keeper.position.y > 0.05; Figure.update(keeper, rdt, {air: airK, crouch: airK ? 0 : 0.35, armsBend: airK ? 0.1 : 0.6, lean: airK ? 0 : 0.25});
+    Figure.update(kicker, rdt, {run: 1, lean: 0.1});
+    if (typeof wall !== 'undefined') wall.forEach(w => Figure.update(w, rdt, {armsBend: 1.6, air: w.position.y > 0.05})); }
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+setupGfx();
+renderMenu();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

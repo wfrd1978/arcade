@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buzzerduel</title>
+<meta name="claude:search" content="Quizduel voor 2 spelers aan één telefoon of tablet: de vraag staat in het midden, wie het eerst op zijn buzzer drukt mag antwoorden. Vragen over muziek, films en series. Wie het eerst 7 punten heeft, wint.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<script src="../common/hits.js"></script>
+<script src="../common/tijdlijn.js"></script>
+<style>:root{--acc:#ff4a6a;--glow1:#3a0a1a;--glow2:#0a1a3a}
+h1{text-shadow:0 0 18px #ff4a6a,0 0 50px #ff4a6a}
+.pl input{width:100%;font:inherit;font-weight:700;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff}
+body.duelmode main{max-width:none;padding:0;height:100dvh}
+.duel{height:100dvh;display:grid;grid-template-rows:1fr auto 1fr}
+.half{display:flex;flex-direction:column;gap:8px;padding:12px 14px;min-height:0}
+.h1{padding-bottom:max(76px,calc(env(safe-area-inset-top) + 66px));transform:rotate(180deg);background:linear-gradient(180deg,rgba(34,230,255,.18),transparent)}.h0{background:linear-gradient(0deg,rgba(255,74,106,.2),transparent)}
+.hd{display:flex;justify-content:space-between;font:400 20px 'Russo One',sans-serif}.hd b{color:var(--gold)}
+.qq{font-weight:700;font-size:clamp(16px,4.6vw,21px);line-height:1.25}
+.ans{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;min-height:0}
+.ans button{font:inherit;font-weight:700;font-size:14px;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;min-height:48px}
+.ans button.good{background:#3ee88a;color:#03220f}.ans button.bad{background:#ff4a6a}
+.wait{grid-column:1/-1;text-align:center;color:var(--muted)}
+.buzz{font:400 26px 'Russo One',sans-serif;letter-spacing:3px;padding:16px;border-radius:999px;border:0;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.4),0 0 30px currentColor}
+.h0 .buzz{background:radial-gradient(circle at 50% 30%,#ff8aa2,#d01e48)}.h1 .buzz{background:radial-gradient(circle at 50% 30%,#8af2ff,#0a9ec0)}
+.buzz.on{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.4),0 0 50px #fff}.buzz:disabled{opacity:.25}
+.mid{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px;font:700 12px 'Chakra Petch';letter-spacing:3px;color:var(--muted);border-block:1px solid rgba(255,255,255,.15)}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}.score>div{display:flex;flex-direction:column;align-items:center}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+
+const P = Party, $ = id => document.getElementById(id), root = document.querySelector('main');
+let names = P.get('bz.names', ['Speler 1', 'Speler 2']), mode = P.get('bz.mode', 2), G;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function makeQ() {
+  const kind = mode === 2 ? pick([0, 1]) : mode, r = Math.random();
+  if (kind === 0) { // muziek
+    const h = pick(HITS);
+    if (r < .5) return {q: `Wie zingt "${h.t}"?`, a: h.a, o: P.shuffle([...new Set(HITS.map(x => x.a))].filter(x => x !== h.a)).slice(0, 3)};
+    const o = HITS.filter(x => Math.abs(x.y - h.y) > 4); const b = pick(o); return {q: `Welke hit is het oudst?`, a: h.y < b.y ? h.t : b.t, o: [h.y < b.y ? b.t : h.t]};
+  }
+  if (r < .6) { const q = pick(TVQ); return {q: q.q, a: q.a, o: q.o}; }
+  const e = pick(EMOJI); return {q: `Welke film of serie is dit? ${e.e}`, a: e.t, o: P.shuffle(EMOJI.filter(x => x.t !== e.t)).slice(0, 3).map(x => x.t)};
+}
+function setup() {
+  root.innerHTML = `<h1>BUZZER<br>DUEL</h1><span class="tag">WIE DRUKT HET EERST?</span>
+  <div class="panel"><p>Leg de telefoon of tablet plat tussen jullie in. De vraag staat voor allebei leesbaar. Weet je het? Druk op jouw buzzer en kies het antwoord. Fout? Dan mag de ander. Wie het eerst 7 punten heeft, wint.</p></div>
+  <h2>SPELERS</h2><div class="players"><div class="pl"><input id="n0" value="${P.esc(names[0])}" maxlength="14"></div><div class="pl"><input id="n1" value="${P.esc(names[1])}" maxlength="14"></div></div>
+  <h2>VRAGEN</h2><div class="chips" id="mc"></div><button class="big pulse" id="go">START</button>`;
+  const chips = () => $('mc').innerHTML = ['Muziek', 'Films & series', 'Alles'].map((n, i) => `<button data-m="${i}" aria-pressed="${i === mode}">${n}</button>`).join('');
+  chips(); $('mc').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mode = +b.dataset.m; P.set('bz.mode', mode); chips(); } };
+  $('go').onclick = () => { P.audio(); names = [$('n0').value.trim() || 'Speler 1', $('n1').value.trim() || 'Speler 2']; P.set('bz.names', names); G = {pts: [0, 0]}; document.body.classList.add('duelmode'); round(); };
+}
+function half(p, q) {
+  return `<div class="half h${p}"><div class="hd"><span>${P.esc(names[p])}</span><b>${G.pts[p]}</b></div><div class="qq">${P.esc(q.q)}</div><div class="ans" id="a${p}"></div><button class="buzz" id="b${p}">BUZZ</button></div>`;
+}
+function round() {
+  const q = makeQ(); q.all = P.shuffle([q.a, ...q.o]); G.q = q; G.locked = [false, false];
+  root.innerHTML = `<div class="duel">${half(1, q)}<div class="mid"><button class="icoBtn" id="quit">✕</button><span>EERSTE TOT 7</span></div>${half(0, q)}</div>`;
+  $('quit').onclick = () => { document.body.classList.remove('duelmode'); setup(); };
+  [0, 1].forEach(p => $('b' + p).onclick = () => buzz(p));
+}
+function buzz(p) {
+  if (G.active !== undefined && G.active !== null) return; if (G.locked[p]) return;
+  G.active = p; P.tone(520 + p * 200, .15, 'square', .08); P.vibrate(40);
+  $('b' + p).classList.add('on'); $('b' + (1 - p)).disabled = true;
+  $('a' + p).innerHTML = G.q.all.map((o, k) => `<button data-k="${k}">${P.esc(o)}</button>`).join('');
+  $('a' + p).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; answer(p, G.q.all[+b.dataset.k], b); };
+}
+function answer(p, val, btn) {
+  const ok = val === G.q.a; $('a' + p).onclick = null;
+  btn.classList.add(ok ? 'good' : 'bad');
+  if (ok) { G.pts[p]++; P.sfx.good(); setTimeout(after, 1100); }
+  else { P.sfx.skip(); G.locked[p] = true; G.active = null;
+    if (G.locked[1 - p]) { reveal(); setTimeout(after, 1800); return; }
+    setTimeout(() => { $('a' + p).innerHTML = '<p class="wait">Fout! Nu mag de ander.</p>'; $('b' + p).classList.remove('on'); $('b' + p).disabled = true; $('b' + (1 - p)).disabled = false; }, 700);
+  }
+}
+function reveal() { [0, 1].forEach(p => $('a' + p).innerHTML = `<p class="wait">Het was: <b>${P.esc(G.q.a)}</b></p>`); }
+function after() {
+  G.active = null;
+  const w = G.pts.findIndex(s => s >= 7);
+  if (w < 0) return round();
+  document.body.classList.remove('duelmode'); P.sfx.win();
+  root.innerHTML = `<h1 style="font-size:44px">${P.esc(names[w]).toUpperCase()}</h1><span class="tag">WINT HET BUZZERDUEL</span><div class="score"><div><span>${P.esc(names[0])}</span><b>${G.pts[0]}</b></div><div><span>${P.esc(names[1])}</span><b>${G.pts[1]}</b></div></div><button class="big" id="again">NOG EEN KEER</button>`;
+  $('again').onclick = setup;
+}
+setup();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tikkende Bom</title>
+<meta name="claude:search" content="Een gezelschapsspel voor twee tot tien spelers op één telefoon. Je krijgt een opdracht, zoals noem een dier, en geeft de telefoon snel door voordat de bom ontploft. Hoe lang de lont is, weet niemand. Wie de bom vasthoudt als hij afgaat, krijgt een strafpunt.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<style>
+:root{--acc:#ff7a1a;--acc2:#ffc23a;--glow1:#4a1a04;--glow2:#3a0a1a}
+h1{text-shadow:0 0 18px #ff7a1a,0 0 50px #ff2a4a}
+.stage{position:relative;display:grid;place-items:center;height:min(48vh,380px);margin:4px 0 8px}
+.bomb{position:relative;width:min(62vw,250px);aspect-ratio:1;transition:transform .08s}
+.bomb svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 30px rgba(255,90,30,.35))}
+.spark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#ffe14a 35%,#ff7a1a 60%,transparent 70%);box-shadow:0 0 30px 10px rgba(255,170,40,.65);animation:flick .09s infinite alternate}
+@keyframes flick{from{transform:scale(.8) rotate(0)}to{transform:scale(1.25) rotate(30deg)}}
+.prompt{text-align:center;min-height:150px}
+.prompt small{display:block;font:700 13px 'Chakra Petch';letter-spacing:5px;color:var(--muted)}
+.prompt b{display:block;font:400 clamp(28px,8.5vw,42px)/1.1 'Russo One',sans-serif;color:#fff;margin:8px 0;text-shadow:0 0 18px rgba(255,122,26,.7)}
+.pass{display:block;width:100%;border:0;border-radius:20px;padding:22px;font:400 26px 'Russo One',sans-serif;background:linear-gradient(90deg,#ff2a4a,#ff7a1a,#ffc23a);color:#fff;box-shadow:0 0 34px rgba(255,90,30,.6);min-height:84px}
+.pass:active{transform:scale(.97)}
+.flash{position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(circle,#fff,#ffcc66 30%,#ff4a1a 60%,#300 100%);opacity:0}
+.flash.go{animation:flash 1.1s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.shake{animation:shake .6s}
+@keyframes shake{0%,100%{transform:none}10%{transform:translate(-14px,8px)}20%{transform:translate(12px,-10px)}30%{transform:translate(-10px,-6px)}40%{transform:translate(8px,10px)}55%{transform:translate(-6px,4px)}70%{transform:translate(4px,-3px)}}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:21}
+.boomTxt{font:400 clamp(64px,22vw,120px)/1 'Russo One',sans-serif;text-align:center;color:#fff;text-shadow:0 0 20px #ff7a1a,0 0 60px #ff2a4a;margin:10px 0}
+.cnt{display:flex;justify-content:space-between;color:var(--muted);font-weight:600;margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<section id="sSetup">
+  <h1>TIKKENDE<br>BOM</h1>
+  <span class="tag">GEEF HEM SNEL DOOR</span>
+  <div class="panel"><p>Je krijgt een opdracht. Roep een antwoord, tik op <b>DOOR!</b> en geef de telefoon aan de volgende. Niemand weet wanneer de bom ontploft. Herhalen mag niet!</p></div>
+  <h2>SPELERS (2 TOT 10)</h2>
+  <div class="players" id="players"></div>
+  <h2>LONT</h2>
+  <div class="chips" id="fuse"></div>
+  <h2>RONDES</h2>
+  <div class="chips" id="rounds"></div>
+  <button class="big pulse" id="start">STEEK DE LONT AAN</button>
+  <div class="row"><button class="ghost" id="resetScore">Strafpunten op nul</button></div>
+  <h2>STRAFPUNTEN</h2>
+  <div class="score" id="score"></div>
+</section>
+
+<section id="sPlay" hidden>
+  <div class="cnt"><span id="roundLbl"></span><span id="passLbl"></span></div>
+  <div class="stage" id="stage">
+    <div class="bomb" id="bomb">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <radialGradient id="bg" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#5a5f78"/><stop offset=".35" stop-color="#23263a"/><stop offset="1" stop-color="#07080f"/></radialGradient>
+          <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#3a3d50"/><stop offset=".5" stop-color="#8a8fa8"/><stop offset="1" stop-color="#2a2c3a"/></linearGradient>
+          <radialGradient id="rim" cx="50%" cy="50%" r="50%"><stop offset=".82" stop-color="transparent"/><stop offset="1" stop-color="rgba(255,122,26,.55)"/></radialGradient>
+        </defs>
+        <circle cx="100" cy="118" r="72" fill="url(#bg)"/>
+        <circle cx="100" cy="118" r="72" fill="url(#rim)" id="heat" opacity=".2"/>
+        <ellipse cx="74" cy="90" rx="20" ry="11" fill="#fff" opacity=".18" transform="rotate(-30 74 90)"/>
+        <rect x="84" y="40" width="32" height="20" rx="4" fill="url(#cap)"/>
+        <path id="fusePath" d="M100 40 C 104 20, 124 14, 138 22 S 162 30, 168 12" fill="none" stroke="#c8a46a" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 3"/>
+        <text x="100" y="132" text-anchor="middle" font-family="Russo One, sans-serif" font-size="30" fill="#ff7a1a" opacity=".8" id="bombLbl">TNT</text>
+      </svg>
+      <div class="spark" id="spark"></div>
+    </div>
+  </div>
+  <div class="prompt"><small id="pCat">NOEM</small><b id="pText"></b></div>
+  <button class="pass" id="pass">DOOR!</button>
+</section>
+
+<section id="sBoom" hidden>
+  <div class="boomTxt">BOEM!</div>
+  <p class="center">Wie had de bom vast?</p>
+  <div class="pick" id="pick"></div>
+  <div class="row"><button class="ghost" id="nobody">Weet niet meer</button></div>
+</section>
+
+<section id="sEnd" hidden>
+  <h1 style="font-size:48px">EINDSTAND</h1>
+  <span class="tag" id="endTag"></span>
+  <div class="score" id="score2"></div>
+  <button class="big" id="again">NOG EEN POTJE</button>
+  <div class="row"><button class="ghost" id="toSetup">Spelers en instellingen</button></div>
+</section>
+</main>
+<div class="flash" id="flash"></div>
+<canvas id="fx"></canvas>
+<script>
+{
+const P = Party, $ = id => document.getElementById(id);
+const PROMPTS = [
+  ['NOEM', 'Een dier'], ['NOEM', 'Iets wat geel is'], ['NOEM', 'Een land'], ['NOEM', 'Iets in de keuken'], ['NOEM', 'Een sport'],
+  ['NOEM', 'Een voornaam'], ['NOEM', 'Een stad in Nederland'], ['NOEM', 'Iets wat vliegt'], ['NOEM', 'Een fruitsoort'], ['NOEM', 'Iets op school'],
+  ['NOEM', 'Een beroep'], ['NOEM', 'Iets wat je aantrekt'], ['NOEM', 'Een merk'], ['NOEM', 'Een groente'], ['NOEM', 'Iets met wielen'],
+  ['NOEM', 'Iets wat koud is'], ['NOEM', 'Een persoon uit de Bijbel'], ['NOEM', 'Een muziekinstrument'], ['NOEM', 'Iets in de badkamer'], ['NOEM', 'Een snoepje'],
+  ['NOEM', 'Iets in de zee'], ['NOEM', 'Een kleur'], ['NOEM', 'Een lichaamsdeel'], ['NOEM', 'Iets van hout'], ['NOEM', 'Een game'],
+  ['NOEM', 'Een voetbalclub'], ['NOEM', 'Iets wat rond is'], ['NOEM', 'Een vogel'], ['NOEM', 'Iets in een supermarkt'], ['NOEM', 'Een feestdag'],
+  ['NOEM', 'Iets wat lawaai maakt'], ['NOEM', 'Een ijssmaak'], ['NOEM', 'Een boom of plant'], ['NOEM', 'Iets in de ruimte'], ['NOEM', 'Iets op een verjaardag'],
+  ['WOORD MET', '"AA"'], ['WOORD MET', '"OE"'], ['WOORD MET', '"IJ"'], ['WOORD MET', '"UI"'], ['WOORD MET', '"EI"'],
+  ['WOORD MET', '"SCH"'], ['WOORD MET', '"OO"'], ['WOORD MET', '"EE"'], ['WOORD MET', '"ST"'], ['WOORD MET', '"OU"'],
+  ['BEGINT MET', 'B'], ['BEGINT MET', 'K'], ['BEGINT MET', 'S'], ['BEGINT MET', 'P'], ['BEGINT MET', 'M'],
+  ['BEGINT MET', 'T'], ['BEGINT MET', 'R'], ['BEGINT MET', 'D'], ['BEGINT MET', 'V'], ['BEGINT MET', 'G'],
+  ['EINDIGT OP', '-ING'], ['EINDIGT OP', '-EN'], ['EINDIGT OP', '-ER'], ['EINDIGT OP', '-JE'], ['EINDIGT OP', '-EL']
+];
+let fuse = P.get('bom.fuse', 'mid'), rounds = P.get('bom.rounds', 5), score = P.get('bom.score', {});
+const FUSES = {kort: [10, 22], mid: [18, 40], lang: [30, 65]};
+const ed = P.editor($('players'), 2, 10, () => drawScore($('score')));
+function chips() {
+  $('fuse').innerHTML = [['kort', 'Kort'], ['mid', 'Normaal'], ['lang', 'Lang']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${k === fuse}">${l}</button>`).join('');
+  $('rounds').innerHTML = [3, 5, 8, 0].map(n => `<button data-r="${n}" aria-pressed="${n === rounds}">${n || 'Eindeloos'}</button>`).join('');
+}
+function drawScore(el) {
+  const pl = ed.get(); const list = pl.map((p, i) => ({p, i, s: score[p] || 0})).sort((a, b) => a.s - b.s);
+  el.innerHTML = list.map(x => `<div>${P.avatar(x.i, x.p)}<span>${P.esc(x.p)}</span><b>${x.s}</b></div>`).join('');
+}
+$('fuse').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { fuse = b.dataset.f; P.set('bom.fuse', fuse); chips(); } };
+$('rounds').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { rounds = +b.dataset.r; P.set('bom.rounds', rounds); chips(); } };
+$('resetScore').onclick = () => { score = {}; P.set('bom.score', score); drawScore($('score')); };
+const show = v => ['sSetup', 'sPlay', 'sBoom', 'sEnd'].forEach(x => $(x).hidden = x !== v);
+
+let G = null, deck = [], raf = 0;
+function game() { G = {round: 0, players: ed.get(), start: {}}; G.players.forEach(p => G.start[p] = score[p] || 0); nextRound(); }
+function nextPrompt() { if (!deck.length) deck = P.shuffle(PROMPTS.slice()); const [c, t] = deck.pop(); $('pCat').textContent = c; $('pText').textContent = t; }
+function nextRound() {
+  G.round++; G.passes = 0;
+  const [a, b] = FUSES[fuse]; G.len = (a + Math.random() * (b - a)) * 1000; G.t0 = performance.now(); G.lastTick = 0;
+  $('roundLbl').textContent = 'Ronde ' + G.round + (rounds ? ' van ' + rounds : '');
+  $('passLbl').textContent = '';
+  nextPrompt(); show('sPlay'); P.audio(); loop();
+}
+const path = $('fusePath'), plen = path.getTotalLength();
+function loop() {
+  const now = performance.now(), el = now - G.t0, f = Math.min(1, el / G.len);
+  // lont brandt op (visueel tot 85%, zodat niemand de echte tijd kan aflezen)
+  const vis = Math.min(.9, f * 0.6 + Math.sin(el / 2300) * .04 + .05);
+  const pt = path.getPointAtLength(plen * (1 - vis));
+  path.style.strokeDashoffset = 0; path.setAttribute('stroke-dasharray', `${plen * (1 - vis)} ${plen}`);
+  const box = $('bomb').getBoundingClientRect(), sc = box.width / 200;
+  $('spark').style.left = pt.x * sc + 'px'; $('spark').style.top = pt.y * sc + 'px';
+  // tikken versnelt
+  const interval = 620 - 480 * f;
+  if (now - G.lastTick > interval) { G.lastTick = now; P.sfx.tick(f > .7); const s = 1 + .04 + f * .05; $('bomb').style.transform = `scale(${s}) rotate(${(Math.random() - .5) * f * 6}deg)`; setTimeout(() => $('bomb').style.transform = '', 70); if (f > .75) P.vibrate(15); }
+  $('heat').setAttribute('opacity', (.15 + f * .85).toFixed(2));
+  if (el >= G.len) return explode();
+  raf = requestAnimationFrame(loop);
+}
+$('pass').onclick = () => { if (!G) return; P.audio(); G.passes++; $('passLbl').textContent = G.passes + '× doorgegeven'; P.sfx.skip(); nextPrompt(); };
+function explode() {
+  cancelAnimationFrame(raf); P.sfx.boom(); P.vibrate([300, 80, 300]);
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+  burst();
+  $('pick').innerHTML = G.players.map((p, i) => `<button data-p="${i}">${P.avatar(i, p)}<span>${P.esc(p)}</span></button>`).join('');
+  setTimeout(() => show('sBoom'), 350);
+}
+function afterBoom(i) {
+  if (i !== null) { const n = G.players[i]; score[n] = (score[n] || 0) + 1; P.set('bom.score', score); }
+  if (rounds && G.round >= rounds) return end();
+  nextRound();
+}
+$('pick').onclick = e => { const b = e.target.closest('[data-p]'); if (b) afterBoom(+b.dataset.p); };
+$('nobody').onclick = () => afterBoom(null);
+function end() {
+  const list = G.players.map((p, i) => ({p, i, s: (score[p] || 0) - G.start[p]})).sort((a, b) => a.s - b.s);
+  $('score2').innerHTML = list.map((x, k) => `<div>${P.avatar(x.i, x.p)}<span>${P.esc(x.p)}${k === 0 ? ' 👑' : ''}</span><b>${x.s}</b></div>`).join('');
+  $('endTag').textContent = list[0].p.toUpperCase() + ' BLEEF HET KOELST';
+  P.sfx.win(); show('sEnd');
+}
+$('again').onclick = game;
+$('toSetup').onclick = () => { chips(); drawScore($('score')); show('sSetup'); };
+$('start').onclick = () => { P.audio(); game(); };
+
+// vonken
+const cv = $('fx'), cx = cv.getContext('2d'); let parts = [];
+function burst() {
+  const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const b = $('bomb').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height * .6;
+  for (let k = 0; k < 160; k++) { const a = Math.random() * 6.28, s = 2 + Math.random() * 11; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 40 + Math.random() * 50, c: ['#fff', '#ffe14a', '#ff7a1a', '#ff2a4a'][k % 4], r: 1.5 + Math.random() * 3}); }
+  requestAnimationFrame(fxLoop);
+}
+function fxLoop() {
+  cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
+  parts = parts.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += .18; p.vx *= .97; p.life--; cx.globalAlpha = Math.max(0, p.life / 90); cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.28); cx.fill(); return p.life > 0; });
+  cx.globalAlpha = 1; if (parts.length) requestAnimationFrame(fxLoop); else cx.clearRect(0, 0, innerWidth, innerHeight);
+}
+chips(); drawScore($('score'));
+}
+</script>
+</body>
+</html>

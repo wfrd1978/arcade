@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sommenstorm</title>
+<meta name="claude:search" content="Rekenspel: sommen vallen als meteoren naar je basis. Typ het antwoord om ze op te blazen. Levels: plus tot 10, plus en min tot 10, tot 20, tafels 1 tot 5 en alle tafels.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+
+<style>:root{--g1:#3a0a2a;--g2:#0a1a4a;--acc:#ff7a1a}
+.hud2{display:flex;justify-content:space-between;width:100%;font:400 22px 'Russo One',sans-serif}
+.space{position:relative;width:100%;height:34vh;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 120%,#3a1a6a,#07051a 70%);box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+.space::before{content:'';position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#fff,transparent),radial-gradient(2px 2px at 60% 40%,#fff,transparent),radial-gradient(1px 1px at 85% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 75% 85%,#fff,transparent)}
+.space.hit{animation:shake .3s;box-shadow:inset 0 0 60px rgba(255,60,80,.8)}
+.base{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:54px;filter:drop-shadow(0 0 14px #22e6ff)}
+.met{position:absolute;left:0;top:0;width:110px;height:64px;border-radius:40px 40px 50px 50px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffd08a,#c0501a 55%,#5a1a0a);box-shadow:0 -10px 30px rgba(255,120,40,.7);font:400 21px 'Russo One',sans-serif;color:#fff;text-shadow:0 2px 3px #000}
+.met::before{content:'';position:absolute;left:30%;right:30%;bottom:100%;height:60px;background:linear-gradient(0deg,rgba(255,150,60,.7),transparent);border-radius:50%;filter:blur(4px)}
+.ans{min-width:140px;text-align:center;font:400 40px 'Russo One',sans-serif;padding:4px 18px;border-radius:16px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2)}
+.ans.no{background:#ff4a6a;animation:shake .3s}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.pad button{min-height:50px;border-radius:16px;border:0;font:400 26px 'Russo One',sans-serif;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+const LVL = [{n: 'Plus tot 10', d: '3 + 4', ico: '+'}, {n: 'Plus en min tot 10', d: '8 − 3', ico: '±', c: '#22e6ff'}, {n: 'Tot 20', d: '13 + 6, 17 − 9', ico: '20', c: '#9b5cff'}, {n: 'Tafels 1 t/m 5', d: '4 × 3', ico: '×', c: '#3ee88a'}, {n: 'Alle tafels', d: '7 × 8', ico: '10×', c: '#ff5aa8'}];
+function som(lv) {
+  if (lv === 0) { const a = L.rnd(0, 9), b = L.rnd(0, 10 - a); return [a + ' + ' + b, a + b]; }
+  if (lv === 1) { if (Math.random() < .5) { const a = L.rnd(0, 9), b = L.rnd(0, 10 - a); return [a + ' + ' + b, a + b]; } const a = L.rnd(1, 10), b = L.rnd(0, a); return [a + ' − ' + b, a - b]; }
+  if (lv === 2) { if (Math.random() < .5) { const a = L.rnd(2, 15), b = L.rnd(1, 20 - a); return [a + ' + ' + b, a + b]; } const a = L.rnd(8, 20), b = L.rnd(1, a); return [a + ' − ' + b, a - b]; }
+  const t = lv === 3 ? L.rnd(1, 5) : L.rnd(1, 10), b = L.rnd(1, 10); return Math.random() < .5 ? [t + ' × ' + b, t * b] : [b + ' × ' + t, t * b];
+}
+let raf = 0;
+L.game({id: 'sommenstorm', title: 'SOMMEN STORM', sub: 'Blaas de meteoren op voor ze je basis raken!', color: '#ff7a1a', rounds: 1, levels: LVL,
+  stop() { cancelAnimationFrame(raf); },
+  round(lv, i, api) {
+    api.stage.innerHTML = `<div class="hud2"><span id="sc">0</span><span id="hp">❤️❤️❤️</span></div><div class="space" id="space"><div class="base">🛸</div></div><div class="ans" id="ans">&nbsp;</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>`;
+    const space = L.$('space'), mets = []; let buf = '', score = 0, hp = 3, t = 0, spawn = 0, last = performance.now(), destroyed = 0, over = false;
+    const need = 15, speed = [.055, .06, .055, .05, .045][lv];
+    function add() { const [q, a] = som(lv); const el = document.createElement('div'); el.className = 'met'; el.innerHTML = `<span>${q}</span>`; space.appendChild(el); mets.push({el, a, x: .1 + Math.random() * .62, y: -.12, v: speed * (1 + destroyed * .03)}); }
+    function shoot(m) { const r = m.el.getBoundingClientRect(); L.burst(r.left + r.width / 2, r.top + r.height / 2, 34, ['#ffc23a', '#ff7a1a', '#fff', '#22e6ff']); L.sfx.good(); m.el.remove(); mets.splice(mets.indexOf(m), 1); score += 10 + Math.round((1 - m.y) * 10); destroyed++; L.$('sc').textContent = score; }
+    function type(k) {
+      if (over) return; L.audio(); L.sfx.tap();
+      if (k === '⌫') buf = buf.slice(0, -1); else if (k === '✓') { check(true); } else buf = (buf + k).slice(-3);
+      L.$('ans').textContent = buf || '\u00a0'; check(false);
+    }
+    function check(force) {
+      if (!buf) return; const n = +buf, m = mets.filter(m => m.a === n).sort((a, b) => b.y - a.y)[0];
+      if (m) { shoot(m); buf = ''; L.$('ans').textContent = '\u00a0'; if (destroyed >= need) finish(true); return; }
+      const maxLen = Math.max(...mets.map(m => String(m.a).length), 1);
+      if (force || buf.length >= maxLen && !mets.some(m => String(m.a).startsWith(buf))) { L.sfx.bad(); L.$('ans').classList.add('no'); setTimeout(() => L.$('ans').classList.remove('no'), 300); buf = ''; setTimeout(() => { if (!buf) L.$('ans').textContent = '\u00a0'; }, 300); }
+    }
+    api.stage.querySelector('.pad').onclick = e => { const b = e.target.closest('[data-k]'); if (b) type(b.dataset.k); };
+    onkeydown = e => { if (/^[0-9]$/.test(e.key)) type(e.key); else if (e.key === 'Backspace') type('⌫'); else if (e.key === 'Enter') type('✓'); };
+    function finish(win) { if (over) return; over = true; cancelAnimationFrame(raf); onkeydown = null; api.answer(win, null, 600); if (win) L.say('Je basis is gered! ' + score + ' punten'); }
+    function step(now) {
+      const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; spawn -= dt;
+      if (spawn <= 0 && mets.length < 3 + Math.floor(destroyed / 6)) { add(); spawn = Math.max(1.6, 3.4 - destroyed * .1); }
+      const H = space.clientHeight, W = space.clientWidth;
+      for (const m of mets.slice()) { m.y += m.v * dt; m.el.style.transform = `translate(${m.x * W}px, ${m.y * H}px) rotate(${Math.sin(t + m.x * 9) * 6}deg)`;
+        if (m.y > .82) { m.el.remove(); mets.splice(mets.indexOf(m), 1); hp--; L.sfx.bad(); space.classList.add('hit'); setTimeout(() => space.classList.remove('hit'), 300); L.$('hp').textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(3 - Math.max(0, hp)); if (hp <= 0) return finish(false); } }
+      raf = requestAnimationFrame(step);
+    }
+    cancelAnimationFrame(raf); add(); raf = requestAnimationFrame(step);
+  }
+});
+}
+</script>
+</body>
+</html>

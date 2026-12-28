@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rijmraket</title>
+<meta name="claude:search" content="Leesspel over rijmen: welk woord rijmt op maan? Kies uit drie woorden die je kunt lezen en horen. Elke goede keuze brengt je raket hoger.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/words.js"></script>
+<style>:root{--g1:#1a0a4a;--g2:#4a0a3a;--acc:#9b5cff}
+.rk{position:relative;width:100%;height:150px;border-radius:20px;background:linear-gradient(0deg,rgba(255,255,255,.05),rgba(155,92,255,.15));overflow:hidden}
+.rk::before{content:'';position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),radial-gradient(1px 1px at 85% 20%,#fff,transparent);opacity:.7}
+.rocket{position:absolute;left:50%;bottom:calc(8px + var(--h) * 11px);font-size:58px;transform:translateX(-50%) rotate(-45deg);transition:bottom .6s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 10px 10px rgba(255,120,40,.6))}
+.word{color:var(--acc);text-shadow:0 0 14px var(--acc)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+let height = 0;
+L.game({id: 'rijmraket', title: 'RIJM RAKET', sub: 'Welk woord rijmt? Laat je raket opstijgen!', color: '#9b5cff', speak: true, rounds: 10,
+  levels: [{n: 'Luisteren', d: 'Hoor de woorden en kies', ico: '👂'}, {n: 'Lezen', d: 'Lees zelf de woorden', ico: 'Aa', c: '#22e6ff'}, {n: 'Twee goed', d: 'Tik beide rijmwoorden', ico: '2', c: '#ffc23a'}],
+  start() { height = 0; },
+  round(lv, i, api) {
+    const fam = L.pick(RHYMES), [base, ...rest] = L.shuffle(fam);
+    const others = L.shuffle(RHYMES.filter(f => f !== fam).flat()).slice(0, lv === 2 ? 2 : 2);
+    const good = lv === 2 ? rest.slice(0, 2) : [rest[0]];
+    const opts = L.shuffle(good.concat(others));
+    api.stage.innerHTML = `<div class="rk" style="--h:${height}"><div class="rocket">🚀</div></div><div class="q">Wat rijmt op <span class="word">${base}</span>?</div>`;
+    const ask = () => L.say('Wat rijmt op ' + base + '?' + (lv === 0 ? ' ' + opts.join(', ') : '')); api.onSay(ask); setTimeout(ask, 300);
+    let hits = 0;
+    L.options(api.stage, opts.map(o => ({label: o})), (o, b) => {
+      L.say(o.label, 1);
+      if (good.includes(o.label)) { hits++; b.classList.add('good'); b.disabled = true; if (hits < good.length) return false; height = Math.min(9, height + 1); api.stage.querySelector('.rk').style.setProperty('--h', height); api.answer(true, b, 1200); }
+      else { api.answer(false, b); setTimeout(() => L.say(base + ' rijmt op ' + good.join(' en ')), 500); }
+    }, 2);
+  }
+});
+}
+</script>
+</body>
+</html>

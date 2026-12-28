@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intro-DJ</title>
+<meta name="claude:search" content="Muziekspel voor 2 tot 8 spelers: de DJ laat een nummer horen via Spotify en wie als eerste de titel en artiest roept, krijgt het punt. Met Nederlandse en internationale hits.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<script src="../common/hits.js"></script>
+<script src="../common/tijdlijn.js"></script>
+<style>:root{--acc:#1ed760;--glow1:#0a3a1a;--glow2:#2a0a4a}
+h1{text-shadow:0 0 18px #1ed760,0 0 50px #1ed760}
+.who{font:400 clamp(30px,9vw,44px)/1.1 'Russo One',sans-serif;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center}
+.mystery{border-radius:22px;padding:20px;text-align:center;background:linear-gradient(160deg,rgba(255,46,136,.3),rgba(34,230,255,.12)),var(--glass);border:1px solid rgba(255,255,255,.2);box-shadow:0 0 40px rgba(255,46,136,.25);margin:6px 0 10px}
+.mystery small{display:block;font:700 12px 'Chakra Petch';letter-spacing:4px;color:var(--muted)}
+.mystery b{display:block;font:400 clamp(24px,7vw,34px)/1.15 'Russo One',sans-serif;margin:8px 0 4px}
+.mystery span{display:block;color:#ffd6ea;font-weight:700}
+.spot{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:99px;background:#1ed760;color:#06200f;font-weight:700;text-decoration:none}
+.tl{display:flex;gap:6px;overflow-x:auto;padding:10px 4px 14px;align-items:stretch;scrollbar-width:thin}
+.tc{flex:none;width:110px;border-radius:14px;padding:10px 8px;background:linear-gradient(180deg,#2a1a5a,#160e34);border:1px solid rgba(255,255,255,.18);text-align:center}
+.tc b{display:block;font:400 24px 'Russo One',sans-serif;color:var(--gold)}
+.tc span{display:block;font-weight:700;font-size:13px;line-height:1.2;margin-top:4px}
+.tc small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.gap{flex:none;width:44px;border-radius:12px;border:2px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.05);font:400 22px 'Russo One',sans-serif;color:var(--acc2)}
+.gap:disabled{opacity:.3}
+.res{margin-top:12px;border-radius:18px;padding:16px;text-align:center}
+.res.ok{background:rgba(62,232,138,.15);border:2px solid #3ee88a}.res.no{background:rgba(255,74,106,.15);border:2px solid #ff4a6a}
+.res b{display:block;font:400 34px 'Russo One',sans-serif}.res.ok b{color:#3ee88a}.res.no b{color:#ff6a8a}
+.res strong{color:var(--gold)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+
+const P = Party, $ = id => document.getElementById(id), root = document.querySelector('main');
+let ed, G, rounds = P.get('introdj.rounds', 10);
+function setup() {
+  root.innerHTML = `<h1>INTRO<br>DJ</h1><span class="tag">WIE HERKENT HEM HET EERST?</span>
+  <div class="panel"><p>Eén speler is de DJ en houdt de telefoon. De DJ tikt op <b>Laat horen</b> en zet het nummer aan in Spotify. Wie als eerste de titel én artiest roept, krijgt het punt. De DJ tikt daarna op de winnaar. Na elke ronde wordt iemand anders DJ.</p></div>
+  <h2>SPELERS (2 TOT 8)</h2><div class="players" id="players"></div><h2>RONDES</h2><div class="chips" id="rc"></div>
+  <h2>NUMMERS</h2><div class="chips" id="fc"></div><button class="big pulse" id="go">START</button>`;
+  ed = P.editor($('players'), 2, 8); let f = P.get('introdj.f', 0);
+  const chips = () => { $('rc').innerHTML = [5, 10, 15].map(n => `<button data-n="${n}" aria-pressed="${n === rounds}">${n}</button>`).join(''); $('fc').innerHTML = ['Alles', 'Nederlands', 'Internationaal'].map((n, i) => `<button data-f="${i}" aria-pressed="${i === f}">${n}</button>`).join(''); };
+  chips(); $('rc').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { rounds = +b.dataset.n; P.set('introdj.rounds', rounds); chips(); } };
+  $('fc').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { f = +b.dataset.f; P.set('introdj.f', f); chips(); } };
+  $('go').onclick = () => { P.audio(); const pl = ed.get(); G = {pl, pts: pl.map(() => 0), r: 0, deck: P.shuffle(HITS.filter(h => f === 0 || (f === 1 ? h.nl : !h.nl)))}; round(); };
+}
+function round() {
+  if (G.r >= rounds || !G.deck.length) return end();
+  const dj = G.r % G.pl.length, h = G.deck.pop();
+  root.innerHTML = `<span class="tag">RONDE ${G.r + 1} / ${rounds}</span><div class="who">🎧 DJ: ${P.esc(G.pl[dj])}</div>
+  <div class="mystery" id="card"><small>ALLEEN DE DJ KIJKT</small><b id="hid">Tik om te zien</b><span id="ha"></span>
+  <a class="spot" id="sp" target="_blank" rel="noopener" href="https://open.spotify.com/search/${encodeURIComponent(h.t + ' ' + h.a)}">▶ Laat horen</a></div>
+  <p class="center">Wie riep het als eerste goed?</p><div class="pick" id="pick">${G.pl.map((n, i) => i === dj ? '' : `<button data-p="${i}">${P.avatar(i, n)}<span>${P.esc(n)}</span></button>`).join('')}</div>
+  <div class="row"><button class="ghost" id="none">Niemand wist het</button></div>`;
+  $('card').onclick = e => { if (e.target.id === 'sp') return; const s = $('hid').textContent === 'Tik om te zien'; $('hid').textContent = s ? h.t : 'Tik om te zien'; $('ha').textContent = s ? h.a + ' · ' + h.y : ''; };
+  $('pick').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; G.pts[+b.dataset.p]++; P.sfx.good(); next(h); };
+  $('none').onclick = () => { P.sfx.skip(); next(h); };
+}
+function next(h) { G.r++; round(); }
+function end() {
+  const ranked = G.pl.map((n, i) => ({n, i, s: G.pts[i]})).sort((a, b) => b.s - a.s); P.sfx.win();
+  root.innerHTML = `<h1 style="font-size:46px">${P.esc(ranked[0].n).toUpperCase()}</h1><span class="tag">DE BESTE MUZIEKKENNER</span><div class="score">${ranked.map(x => `<div>${P.avatar(x.i, x.n)}<span>${P.esc(x.n)}</span><b>${x.s}</b></div>`).join('')}</div><button class="big" id="again">NOG EEN KEER</button>`;
+  $('again').onclick = setup;
+}
+setup();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verrader</title>
+<meta name="claude:search" content="Een gezelschapsspel voor drie tot tien spelers op één telefoon. Iedereen krijgt in het geheim hetzelfde woord, behalve de verrader, die alleen de categorie kent. Om de beurt noem je een woord dat erbij past, daarna stem je wie de verrader is. Lijkt op Among Us, Spyfall en het imposterspel, maar zonder internet en met een donkere neonstijl.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0a0414;--ink:#f4eeff;--muted:#b3a6d6;--red:#ff2a4a;--cyan:#22e6ff;--gold:#ffc23a;--lime:#9dff3a;--glass:rgba(26,10,40,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(90% 60% at 50% 0%,#3b0a22,transparent 70%),radial-gradient(70% 50% at 100% 100%,#1a0a3e,transparent 70%),var(--bg);min-height:100vh;overflow-x:clip}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,42,74,.45)}
+#gz-bar span{color:#ffd6dd}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 66px) 16px 40px}
+h1{font:400 clamp(48px,15vw,76px)/.9 'Russo One',sans-serif;margin:0;text-align:center;color:#fff;text-shadow:0 0 18px var(--red),0 0 46px var(--red)}
+.tag{display:block;text-align:center;font:700 14px 'Chakra Petch',sans-serif;letter-spacing:6px;color:var(--cyan);text-shadow:0 0 10px var(--cyan);margin:10px 0 18px}
+h2{font:400 15px 'Russo One',sans-serif;letter-spacing:3px;color:var(--muted);margin:22px 0 10px}
+p{color:#e2d8ff;margin:0 0 12px}
+.panel{background:var(--glass);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px}
+.players{display:grid;gap:8px}
+.pl{display:flex;align-items:center;gap:10px}
+.av{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:400 17px 'Russo One',sans-serif;color:#0a0414;position:relative;overflow:hidden}
+.pl input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ink);min-height:44px}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:none;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid rgba(255,255,255,.22);background:none;border-radius:99px;padding:8px 14px;min-height:44px}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(255,42,74,.5)}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:400 21px 'Russo One',sans-serif;letter-spacing:1px;background:linear-gradient(90deg,var(--red),#ff6a3d);color:#fff;box-shadow:0 0 26px rgba(255,42,74,.5);min-height:58px;margin-top:18px}
+.big.cool{background:linear-gradient(90deg,#2a7bff,var(--cyan));color:#031018;box-shadow:0 0 26px rgba(34,230,255,.4)}
+.ghost{border:1px solid rgba(255,255,255,.3);background:var(--glass);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.center{text-align:center}
+.who{font:400 clamp(34px,10vw,52px)/1.05 'Russo One',sans-serif;text-align:center;margin:10px 0 6px}
+.hold{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;max-height:56vh;border-radius:24px;border:2px dashed rgba(255,255,255,.3);background:rgba(255,255,255,.04);touch-action:none;user-select:none;-webkit-user-select:none;margin-top:12px}
+.hold .cover{text-align:center;color:var(--muted);font-weight:600;padding:20px}
+.hold .cover b{display:block;font:400 22px 'Russo One',sans-serif;color:#fff;margin-bottom:6px}
+.hold .secret{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border-radius:22px;opacity:0;transition:opacity .12s}
+.hold.on .secret{opacity:1}.hold.on .cover{opacity:0}
+.secret small{display:block;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:4px;color:var(--muted)}
+.secret b{display:block;font:400 clamp(34px,11vw,56px)/1.05 'Russo One',sans-serif;margin:10px 0}
+.secret.crew{background:radial-gradient(circle,#0a3a4a,#061820);border:2px solid var(--cyan);box-shadow:0 0 40px rgba(34,230,255,.4) inset}
+.secret.crew b{color:#fff;text-shadow:0 0 18px var(--cyan)}
+.secret.trait{background:radial-gradient(circle,#4a0a18,#1a0408);border:2px solid var(--red);box-shadow:0 0 40px rgba(255,42,74,.5) inset}
+.secret.trait b{color:#fff;text-shadow:0 0 18px var(--red)}
+.timer{font:400 clamp(64px,22vw,110px)/1 'Russo One',sans-serif;text-align:center;margin:12px 0;color:#fff;text-shadow:0 0 22px var(--cyan)}
+.timer.low{color:#fff;text-shadow:0 0 22px var(--red)}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;color:#e2d8ff}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--red);color:#fff;font:400 14px 'Russo One',sans-serif}
+.vote{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.vote button{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);background:var(--glass);border-radius:16px;padding:14px 8px;min-height:110px}
+.vote button .av{width:54px;height:54px;font-size:22px}
+.vote button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 18px rgba(255,42,74,.6)}
+.score{display:grid;gap:6px}
+.score div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:12px;padding:8px 12px}
+.score b{margin-left:auto;font:400 20px 'Russo One',sans-serif}
+.reveal{text-align:center;padding:10px 0}
+.reveal .big-av{width:110px;height:110px;margin:10px auto;border-radius:30px;font-size:44px}
+.reveal h3{font:400 clamp(30px,9vw,44px)/1.05 'Russo One',sans-serif;margin:8px 0}
+.good{color:var(--lime);text-shadow:0 0 16px var(--lime)}
+.bad{color:#fff;text-shadow:0 0 16px var(--red)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opts button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);border-radius:12px;padding:12px;min-height:52px;font-weight:700}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.pulse{animation:pulse 1.6s infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="vSetup">
+  <h1>VERRADER</h1>
+  <span class="tag">WIE HOORT ER NIET BIJ?</span>
+  <div class="panel">
+    <p>Iedereen krijgt in het geheim hetzelfde woord, behalve de verrader. Die weet alleen de categorie. Om de beurt noem je één woord dat erbij past. Wie is de verrader?</p>
+  </div>
+  <h2>SPELERS (3 TOT 10)</h2>
+  <div class="players" id="players"></div>
+  <div class="row"><button class="ghost" id="addP">+ Speler toevoegen</button></div>
+  <h2>CATEGORIE</h2>
+  <div class="chips" id="cats"></div>
+  <h2>AANTAL VERRADERS</h2>
+  <div class="chips" id="traitors"></div>
+  <h2>BEDENKTIJD</h2>
+  <div class="chips" id="times"></div>
+  <button class="big pulse" id="start">SPELEN</button>
+  <div class="row"><button class="ghost" id="rules">Hoe werkt het?</button><button class="ghost" id="resetScore">Scores op nul</button></div>
+  <div class="panel" id="rulesBox" hidden style="margin-top:14px">
+    <ol class="steps">
+      <li>Geef de telefoon rond. Iedereen houdt de knop ingedrukt om stiekem zijn woord te zien.</li>
+      <li>Om de beurt noemt iedereen één woord dat bij het geheime woord past. Niet te makkelijk, anders raadt de verrader het.</li>
+      <li>De verrader kent het woord niet en moet bluffen.</li>
+      <li>Na twee rondes stemmen jullie samen wie de verrader is.</li>
+      <li>Is de verrader gepakt, dan mag hij nog één keer het woord raden. Goed geraden? Dan wint de verrader toch.</li>
+    </ol>
+  </div>
+  <h2>STAND</h2>
+  <div class="score" id="score"></div>
+</section>
+
+<section id="vPass" hidden>
+  <span class="tag">GEEF DE TELEFOON AAN</span>
+  <div class="who" id="passName"></div>
+  <p class="center" id="passCount"></p>
+  <div class="hold" id="hold">
+    <div class="cover"><b>Houd ingedrukt</b>Zorg dat niemand meekijkt</div>
+    <div class="secret" id="secret"></div>
+  </div>
+  <button class="big cool" id="passNext" disabled>KLAAR, GEEF DOOR</button>
+</section>
+
+<section id="vTalk" hidden>
+  <span class="tag">AANWIJZINGEN</span>
+  <div class="panel center">
+    <p><b id="firstName"></b> begint. Daarna gaat het met de klok mee. Iedereen noemt één woord, en dat doen jullie twee rondes.</p>
+  </div>
+  <div class="timer" id="timer">3:00</div>
+  <div class="row"><button class="ghost" id="timerToggle">Pauze</button></div>
+  <button class="big" id="toVote">NAAR STEMMEN</button>
+</section>
+
+<section id="vVote" hidden>
+  <span class="tag">STEMMEN</span>
+  <p class="center">Overleg samen en tik op wie jullie de verrader vinden.</p>
+  <div class="vote" id="vote"></div>
+  <button class="big" id="accuse" disabled>BESCHULDIG</button>
+</section>
+
+<section id="vReveal" hidden>
+  <div class="reveal" id="revealBox"></div>
+  <div id="guessBox" hidden>
+    <p class="center" id="guessQ"></p>
+    <div class="opts" id="opts"></div>
+  </div>
+  <div id="afterBox" hidden>
+    <h2>STAND</h2>
+    <div class="score" id="score2"></div>
+    <button class="big" id="again">VOLGENDE RONDE</button>
+    <div class="row"><button class="ghost" id="toSetup">Spelers en instellingen</button></div>
+  </div>
+</section>
+
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('verrader.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('verrader.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const COLORS = ['#ff2a4a', '#22e6ff', '#ffc23a', '#9dff3a', '#b07bff', '#ff7a1a', '#ff6ad5', '#19e0a5', '#ffffff', '#5a8cff'];
+
+const WORDS = {
+  'Dieren': ['Olifant', 'Pinguïn', 'Giraf', 'Haai', 'Kangoeroe', 'Uil', 'Krokodil', 'Vlinder', 'Paard', 'Egel', 'Dolfijn', 'Leeuw', 'Slak', 'Papegaai', 'Zebra', 'Octopus', 'Hamster', 'Eekhoorn'],
+  'Eten': ['Pizza', 'Pannenkoek', 'Friet', 'Spaghetti', 'Hagelslag', 'Banaan', 'Soep', 'Taart', 'Popcorn', 'Ijsje', 'Hamburger', 'Sushi', 'Appel', 'Kaas', 'Stroopwafel', 'Tosti', 'Drop', 'Watermeloen'],
+  'Sport': ['Voetbal', 'Zwemmen', 'Schaatsen', 'Tennis', 'Wielrennen', 'Formule 1', 'Basketbal', 'Judo', 'Skiën', 'Hockey', 'Turnen', 'Darten', 'Golf', 'Surfen', 'Boksen', 'Volleybal'],
+  'Plekken': ['Strand', 'Ziekenhuis', 'Supermarkt', 'Kerk', 'School', 'Dierentuin', 'Bioscoop', 'Vliegveld', 'Bos', 'Zwembad', 'Kasteel', 'Camping', 'Pretpark', 'Bibliotheek', 'Treinstation', 'Boerderij'],
+  'Beroepen': ['Dokter', 'Brandweer', 'Bakker', 'Piloot', 'Leraar', 'Kapper', 'Politie', 'Boer', 'Kok', 'Tandarts', 'Astronaut', 'Dominee', 'Schilder', 'Verpleegkundige', 'Buschauffeur', 'Visser'],
+  'In huis': ['Wasmachine', 'Bank', 'Tandenborstel', 'Koelkast', 'Bed', 'Douche', 'Televisie', 'Lamp', 'Stofzuiger', 'Klok', 'Spiegel', 'Trap', 'Kussen', 'Oven', 'Paraplu', 'Sleutel'],
+  'Bijbel': ['Noach', 'Mozes', 'David', 'Goliath', 'Jona', 'Daniël', 'Petrus', 'Paulus', 'Maria', 'Abraham', 'Simson', 'Esther', 'Ruth', 'Zacheüs', 'Elia', 'Jozef'],
+  'Games en films': ['Superheld', 'Robot', 'Draak', 'Ninja', 'Piraat', 'Tovenaar', 'Ruimteschip', 'Dinosaurus', 'Zombie', 'Ridder', 'Prinses', 'Spook', 'Schatkist', 'Racewagen', 'Alien', 'Monster']
+};
+const CATS = ['Alles', ...Object.keys(WORDS)];
+
+let players = store.get('players', ['Speler 1', 'Speler 2', 'Speler 3', 'Speler 4']);
+let cat = store.get('cat', 'Alles'), nTraitor = store.get('traitors', 1), talkTime = store.get('time', 180);
+let scores = store.get('scores', {});
+let R = null; // huidige ronde
+
+// ---------- Geluid ----------
+let ac = null;
+function audioInit() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, dur, type, vol, slide, delay) {
+  if (!ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  beat() { tone(60, 0.12, 'sine', 0.35, 40); tone(60, 0.12, 'sine', 0.25, 40, 0.18); },
+  reveal(bad) { if (bad) { tone(110, 0.8, 'sawtooth', 0.12, 55); tone(165, 0.8, 'sawtooth', 0.08, 80); } else [523, 659, 784].forEach((f, i) => tone(f, 0.25, 'triangle', 0.1, null, i * 0.08)); },
+  tick() { tone(1200, 0.04, 'square', 0.04); },
+  alarm() { [880, 660, 880, 660].forEach((f, i) => tone(f, 0.15, 'square', 0.06, null, i * 0.18)); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.06, null, i * 0.1)); },
+  lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.07, null, i * 0.15)); }
+};
+
+// ---------- Instellingen ----------
+function show(v) { ['vSetup', 'vPass', 'vTalk', 'vVote', 'vReveal'].forEach(x => $(x).hidden = x !== v); scrollTo(0, 0); }
+const avatar = (i, name, cls) => `<span class="av ${cls || ''}" style="background:${COLORS[i % COLORS.length]}">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
+function renderSetup() {
+  $('players').innerHTML = players.map((p, i) => `<div class="pl">${avatar(i, p)}<input id="p${i}" data-i="${i}" maxlength="14" value="${esc(p)}" aria-label="Naam speler ${i + 1}" autocomplete="off">${players.length > 3 ? `<button class="x" data-del="${i}" aria-label="Verwijder">×</button>` : ''}</div>`).join('');
+  $('addP').hidden = players.length >= 10;
+  $('cats').innerHTML = CATS.map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+  const maxT = players.length >= 6 ? 2 : 1; if (nTraitor > maxT) nTraitor = maxT;
+  $('traitors').innerHTML = [1, 2].map(n => `<button data-t="${n}" aria-pressed="${n === nTraitor}" ${n > maxT ? 'disabled style="opacity:.35"' : ''}>${n}${n === 2 ? ' (vanaf 6 spelers)' : ''}</button>`).join('');
+  $('times').innerHTML = [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Geen klok']].map(([v, l]) => `<button data-s="${v}" aria-pressed="${v === talkTime}">${l}</button>`).join('');
+  renderScore($('score'));
+  show('vSetup');
+}
+function renderScore(el) {
+  const list = players.map((p, i) => ({p, i, s: scores[p] || 0})).sort((a, b) => b.s - a.s);
+  el.innerHTML = list.map(x => `<div>${avatar(x.i, x.p)}<span>${esc(x.p)}</span><b>${x.s}</b></div>`).join('');
+}
+$('players').addEventListener('input', e => { const i = +e.target.dataset.i; players[i] = e.target.value; store.set('players', players); e.target.previousElementSibling.outerHTML = avatar(i, players[i]); });
+$('players').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; players.splice(+b.dataset.del, 1); store.set('players', players); renderSetup(); });
+$('addP').addEventListener('click', () => { players.push('Speler ' + (players.length + 1)); store.set('players', players); renderSetup(); const inp = $('p' + (players.length - 1)); if (inp) { inp.focus(); inp.select(); } });
+$('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; store.set('cat', cat); renderSetup(); });
+$('traitors').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; nTraitor = +b.dataset.t; store.set('traitors', nTraitor); renderSetup(); });
+$('times').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; talkTime = +b.dataset.s; store.set('time', talkTime); renderSetup(); });
+$('rules').addEventListener('click', () => $('rulesBox').hidden = !$('rulesBox').hidden);
+$('resetScore').addEventListener('click', () => { scores = {}; store.set('scores', scores); renderSetup(); });
+
+// ---------- Ronde ----------
+function startRound() {
+  audioInit();
+  players = players.map((p, i) => p.trim() || 'Speler ' + (i + 1));
+  const names = new Set(); players = players.map(p => { let n = p, k = 2; while (names.has(n)) n = p + ' ' + k++; names.add(n); return n; });
+  store.set('players', players);
+  const c = cat === 'Alles' ? Object.keys(WORDS)[Math.floor(Math.random() * Object.keys(WORDS).length)] : cat;
+  const list = WORDS[c], word = list[Math.floor(Math.random() * list.length)];
+  const idx = players.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const traitors = idx.slice(0, nTraitor);
+  R = {cat: c, word, traitors, seen: 0, first: Math.floor(Math.random() * players.length), accused: null};
+  showPass();
+}
+function showPass() {
+  const i = R.seen;
+  $('passName').innerHTML = avatar(i, players[i]) + ' ' + esc(players[i]);
+  $('passName').querySelector('.av').style.cssText += ';width:46px;height:46px;vertical-align:middle;display:inline-grid';
+  $('passCount').textContent = `Speler ${i + 1} van ${players.length}`;
+  const t = R.traitors.includes(i);
+  $('secret').className = 'secret ' + (t ? 'trait' : 'crew');
+  $('secret').innerHTML = t
+    ? `<div><small>JIJ BENT</small><b>DE VERRADER</b><small>CATEGORIE: ${esc(R.cat.toUpperCase())}</small><p style="margin-top:12px;color:#ffd6dd">Je kent het woord niet. Bluf je erdoorheen!</p></div>`
+    : `<div><small>HET GEHEIME WOORD IS</small><b>${esc(R.word)}</b><small>CATEGORIE: ${esc(R.cat.toUpperCase())}</small></div>`;
+  $('hold').classList.remove('on');
+  $('passNext').disabled = true;
+  $('passNext').textContent = i === players.length - 1 ? 'IEDEREEN HEEFT GEKEKEN' : 'KLAAR, GEEF DOOR';
+  show('vPass');
+}
+const hold = $('hold');
+const holdOn = e => { e.preventDefault(); audioInit(); if (!hold.classList.contains('on')) { hold.classList.add('on'); sfx.beat(); } $('passNext').disabled = false; };
+const holdOff = () => hold.classList.remove('on');
+hold.addEventListener('pointerdown', holdOn);
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => hold.addEventListener(t, holdOff));
+hold.addEventListener('contextmenu', e => e.preventDefault());
+$('passNext').addEventListener('click', () => { R.seen++; if (R.seen < players.length) showPass(); else startTalk(); });
+
+let tLeft = 0, tRun = false, tInt = null;
+function startTalk() {
+  $('firstName').textContent = players[R.first];
+  tLeft = talkTime; tRun = talkTime > 0;
+  $('timer').hidden = $('timerToggle').hidden = talkTime === 0;
+  drawTimer(); clearInterval(tInt);
+  tInt = setInterval(() => { if (!tRun) return; tLeft--; if (tLeft <= 10 && tLeft > 0) sfx.tick(); if (tLeft <= 0) { tRun = false; sfx.alarm(); clearInterval(tInt); } drawTimer(); }, 1000);
+  $('timerToggle').textContent = 'Pauze';
+  show('vTalk');
+}
+function drawTimer() { const m = Math.floor(Math.max(0, tLeft) / 60), s = Math.max(0, tLeft) % 60; $('timer').textContent = m + ':' + String(s).padStart(2, '0'); $('timer').classList.toggle('low', tLeft <= 15); }
+$('timerToggle').addEventListener('click', () => { tRun = !tRun; $('timerToggle').textContent = tRun ? 'Pauze' : 'Verder'; });
+$('toVote').addEventListener('click', () => { clearInterval(tInt); R.accused = null; renderVote(); show('vVote'); });
+function renderVote() {
+  $('vote').innerHTML = players.map((p, i) => `<button data-v="${i}" aria-pressed="${R.accused === i}">${avatar(i, p)}<span>${esc(p)}</span></button>`).join('');
+  $('accuse').disabled = R.accused === null;
+}
+$('vote').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; R.accused = +b.dataset.v; renderVote(); });
+$('accuse').addEventListener('click', reveal);
+
+function addScore(idxs, pts) { idxs.forEach(i => { const n = players[i]; scores[n] = (scores[n] || 0) + pts; }); store.set('scores', scores); }
+function reveal() {
+  const a = R.accused, caught = R.traitors.includes(a);
+  const crew = players.map((_, i) => i).filter(i => !R.traitors.includes(i));
+  const tNames = R.traitors.map(i => players[i]).join(' en ');
+  $('guessBox').hidden = true; $('afterBox').hidden = true;
+  if (caught) {
+    sfx.reveal(false);
+    $('revealBox').innerHTML = `<span class="tag">BESCHULDIGD</span>${avatar(a, players[a], 'big-av')}<h3 class="good">${esc(players[a])} IS DE VERRADER</h3><p>Goed gezien! Maar ${esc(players[a])} krijgt nog één kans: raad het geheime woord.</p>`;
+    const opts = WORDS[R.cat].filter(w => w !== R.word).sort(() => Math.random() - 0.5).slice(0, 5).concat(R.word).sort(() => Math.random() - 0.5);
+    $('guessQ').innerHTML = `<b>${esc(players[a])}</b>, wat was het woord?`;
+    $('opts').innerHTML = opts.map(w => `<button data-w="${esc(w)}">${esc(w)}</button>`).join('');
+    $('guessBox').hidden = false;
+    $('opts').onclick = e => {
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      $('opts').onclick = null;
+      if (b.dataset.w === R.word) { sfx.lose(); addScore([a], 2); $('revealBox').innerHTML += `<h3 class="bad">GERADEN!</h3><p>Het woord was <b>${esc(R.word)}</b>. De verrader wint toch.</p>`; }
+      else { sfx.win(); addScore(crew, 1); $('revealBox').innerHTML += `<h3 class="good">MIS!</h3><p>Het woord was <b>${esc(R.word)}</b>. De groep wint.${R.traitors.length > 1 ? ' De andere verrader was ' + esc(R.traitors.filter(i => i !== a).map(i => players[i]).join('')) + '.' : ''}</p>`; }
+      $('guessBox').hidden = true; finish();
+    };
+  } else {
+    sfx.reveal(true); addScore(R.traitors, 3);
+    $('revealBox').innerHTML = `<span class="tag">BESCHULDIGD</span>${avatar(a, players[a], 'big-av')}<h3 class="bad">${esc(players[a])} WAS ONSCHULDIG</h3><p>De verrader was <b>${esc(tNames)}</b>. Het woord was <b>${esc(R.word)}</b>. De verrader wint deze ronde.</p>`;
+    finish();
+  }
+  show('vReveal');
+}
+function finish() { renderScore($('score2')); $('afterBox').hidden = false; }
+$('again').addEventListener('click', startRound);
+$('toSetup').addEventListener('click', renderSetup);
+$('start').addEventListener('click', startRound);
+
+renderSetup();
+}
+</script>
+</body>
+</html>

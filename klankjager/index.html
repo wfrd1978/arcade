@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klankjager</title>
+<meta name="claude:search" content="Leesspel: je ziet een plaatje en hoort het woord. Met welke klank begint het? Kies uit drie letters. Later: met welke klank eindigt het, en welk woord past bij het plaatje.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/words.js"></script>
+<style>:root{--g1:#4a2a0a;--g2:#0a2a5a;--acc:#ffc23a}
+.opts[style*="--n:1"] .opt{min-height:74px}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+L.game({id: 'klankjager', title: 'KLANK JAGER', sub: 'Welke klank hoor je?', color: '#ffc23a', speak: true, rounds: 10,
+  levels: [{n: 'Begin', d: 'Met welke klank begint het?', ico: 'b..'}, {n: 'Eind', d: 'Met welke klank eindigt het?', ico: '..s', c: '#22e6ff'}, {n: 'Lees het woord', d: 'Welk woord hoort bij het plaatje?', ico: 'Aa', c: '#ff5aa8'}],
+  round(lv, i, api) {
+    const w = L.pick(WORDS.filter(x => lv === 2 ? x.lv < 2 : true));
+    const ask = () => L.say(w.w); api.onSay(ask); setTimeout(ask, 250);
+    let correct, opts;
+    if (lv < 2) { correct = lv === 0 ? w.klank[0] : w.klank[w.klank.length - 1]; const all = [...new Set(WORDS.flatMap(x => x.klank))].filter(x => x !== correct); opts = L.shuffle([correct].concat(L.shuffle(all).slice(0, 2))); }
+    else { correct = w.w; opts = L.shuffle([correct].concat(L.shuffle(WORDS.filter(x => x.w !== w.w && x.w[0] === w.w[0] || x.klank.length === w.klank.length).map(x => x.w).filter(x => x !== correct)).slice(0, 2))); }
+    api.stage.innerHTML = `<div class="pic">${w.e}</div><div class="q">${lv === 0 ? 'Begint met...' : lv === 1 ? 'Eindigt op...' : 'Welk woord is het?'}</div>`;
+    L.options(api.stage, opts.map(o => ({label: o})), (o, b) => { L.say(o.label, 1); const ok = o.label === correct; api.answer(ok, b); if (!ok) setTimeout(() => L.say(lv < 2 ? w.w + ' ' + (lv ? 'eindigt op ' : 'begint met ') + correct : 'Het is ' + w.w), 500); }, lv === 2 ? 1 : 3);
+  }
+});
+}
+</script>
+</body>
+</html>

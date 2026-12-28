@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raad het!</title>
+<meta name="claude:search" content="Een teamspel voor vier tot tien spelers op één telefoon. Om de beurt leg je woorden uit zonder de verboden woorden te zeggen, of je beeldt ze uit. Je team raadt zoveel mogelijk binnen de tijd. Het team met de meeste punten wint.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/party.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/party.js"></script>
+<style>
+:root{--acc:#9b5cff;--acc2:#22e6ff;--glow1:#2a0a5a;--glow2:#0a2a4a}
+h1{text-shadow:0 0 18px #9b5cff,0 0 50px #22e6ff}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{border-radius:16px;padding:12px;background:var(--glass);border:1px solid rgba(255,255,255,.12)}
+.team h3{margin:0 0 8px;font:400 18px 'Russo One',sans-serif}
+.team.a h3{color:#ff2e88;text-shadow:0 0 10px #ff2e88}.team.b h3{color:#22e6ff;text-shadow:0 0 10px #22e6ff}
+.team div{font-weight:600;color:#e2d8ff}
+.team .pts{font:400 40px 'Russo One',sans-serif;color:#fff}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+.clock{font:400 44px/1 'Russo One',sans-serif;color:#fff;text-shadow:0 0 16px var(--acc2)}
+.clock.low{text-shadow:0 0 16px #ff2a4a;color:#ffd0d6}
+.card{position:relative;border-radius:24px;padding:22px 18px;min-height:min(52vh,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:linear-gradient(160deg,rgba(155,92,255,.35),rgba(34,230,255,.12)),var(--glass);border:1px solid rgba(255,255,255,.2);box-shadow:0 0 50px rgba(155,92,255,.3),inset 0 0 40px rgba(34,230,255,.1);transition:transform .25s,opacity .25s}
+.card.out-ok{transform:translateX(120%) rotate(12deg);opacity:0}
+.card.out-skip{transform:translateX(-120%) rotate(-12deg);opacity:0}
+.card.in{animation:cin .28s ease-out}
+@keyframes cin{from{transform:scale(.85) translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.mode{font:700 13px 'Chakra Petch';letter-spacing:4px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);margin-bottom:12px}
+.word{font:400 clamp(36px,11vw,58px)/1.05 'Russo One',sans-serif;color:#fff;text-shadow:0 0 22px rgba(155,92,255,.8);margin:6px 0 16px;overflow-wrap:anywhere}
+.ban{display:grid;gap:6px;width:100%;max-width:280px}
+.ban small{font:700 12px 'Chakra Petch';letter-spacing:4px;color:#ff8aa0}
+.ban span{display:block;padding:8px;border-radius:10px;background:rgba(255,42,74,.14);border:1px solid rgba(255,42,74,.4);font-weight:700;color:#ffd6dd;text-decoration:line-through;text-decoration-color:rgba(255,42,74,.7)}
+.acts{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}
+.acts button{border:0;border-radius:18px;min-height:80px;font:400 22px 'Russo One',sans-serif}
+.skip{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.25)!important;color:#ffd0d6}
+.ok{background:linear-gradient(90deg,#2ad17a,#9dff3a);color:#052010;box-shadow:0 0 26px rgba(157,255,58,.45)}
+.ready .who{font:400 clamp(34px,10vw,50px)/1.05 'Russo One',sans-serif;text-align:center;margin:8px 0}
+.list{display:grid;gap:6px;margin-top:8px}
+.list button{display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 14px;min-height:48px;text-align:left}
+.lbl{display:block;font-weight:700;color:var(--muted);margin:12px 0 6px;font-size:15px}
+.inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:var(--ink);min-height:48px}
+.list .del{color:#ff8aa0;font-weight:700;flex:none;margin-left:10px}
+.list .y{color:#9dff3a;font-weight:700}.list .n{color:#ff8aa0;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<section id="sSetup">
+  <h1>RAAD<br>HET!</h1>
+  <span class="tag">TEAM TEGEN TEAM</span>
+  <div class="panel"><p>Twee teams. Om de beurt pakt één speler de telefoon en laat zijn team zoveel mogelijk woorden raden. Bij uitleggen mag je de verboden woorden niet zeggen. Bij uitbeelden mag je helemaal niets zeggen!</p></div>
+  <h2>SPELERS (4 TOT 10)</h2>
+  <div class="players" id="players"></div>
+  <h2>KAARTEN</h2>
+  <div class="chips" id="sources"></div>
+  <div class="row"><button class="ghost" id="ownBtn">⭐ Eigen kaarten maken (<span id="ownCnt">0</span>)</button></div>
+  <h2>MANIER</h2>
+  <div class="chips" id="modes"></div>
+  <h2>TIJD PER BEURT</h2>
+  <div class="chips" id="times"></div>
+  <h2>WINNEN BIJ</h2>
+  <div class="chips" id="goals"></div>
+  <button class="big pulse" id="start">MAAK TEAMS</button>
+</section>
+
+<section id="sOwn" hidden>
+  <span class="tag">EIGEN KAARTEN</span>
+  <div class="panel">
+    <p>Maak kaarten over jullie gezin: uitjes, grapjes, oma's hond. Verboden woorden zijn niet verplicht.</p>
+    <label class="lbl" for="ownW">Woord</label>
+    <input class="inp" id="ownW" maxlength="30" placeholder="Bijvoorbeeld: Kamperen in Frankrijk" autocomplete="off">
+    <label class="lbl" for="ownB">Verboden woorden (met komma's, mag leeg)</label>
+    <input class="inp" id="ownB" maxlength="80" placeholder="tent, regen, stokbrood" autocomplete="off">
+    <button class="big cool" id="ownAdd" style="margin-top:12px">KAART TOEVOEGEN</button>
+  </div>
+  <h2 id="ownHead">JULLIE KAARTEN</h2>
+  <div class="list" id="ownList"></div>
+  <button class="big" id="ownDone">KLAAR</button>
+</section>
+
+<section id="sTeams" hidden class="ready">
+  <span class="tag">DE TEAMS</span>
+  <div class="teams" id="teamBox"></div>
+  <div class="row"><button class="ghost" id="reshuffle">Andere teams</button></div>
+  <button class="big" id="go">BEGIN</button>
+</section>
+
+<section id="sReady" hidden class="ready">
+  <div class="teams" id="miniScore"></div>
+  <span class="tag" id="readyTeam" style="margin-top:22px"></span>
+  <div class="who" id="readyWho"></div>
+  <p class="center">pakt de telefoon. Laat de anderen niet meekijken!</p>
+  <button class="big cool" id="readyGo">IK BEN KLAAR</button>
+</section>
+
+<section id="sPlay" hidden>
+  <div class="hud"><span id="playTeam"></span><span class="clock" id="clock">60</span><span id="playPts">0</span></div>
+  <div class="card" id="card"></div>
+  <div class="acts"><button class="skip" id="skip">PAS</button><button class="ok" id="ok">GERADEN</button></div>
+</section>
+
+<section id="sTurn" hidden>
+  <span class="tag">TIJD IS OP</span>
+  <h1 style="font-size:54px" id="turnPts"></h1>
+  <p class="center">Tik een woord aan als het toch goed of fout was.</p>
+  <div class="list" id="turnList"></div>
+  <button class="big" id="nextTurn">VOLGENDE BEURT</button>
+</section>
+
+<section id="sEnd" hidden>
+  <h1 style="font-size:52px" id="winTitle"></h1>
+  <span class="tag">WINT!</span>
+  <div class="teams" id="endScore"></div>
+  <button class="big" id="again">REVANCHE</button>
+  <div class="row"><button class="ghost" id="toSetup">Spelers en instellingen</button></div>
+</section>
+</main>
+<script>
+{
+const P = Party, $ = id => document.getElementById(id);
+// woord | verboden woorden
+const CARDS = `Olifant|slurf,groot,grijs|Pizza|Italië,kaas,oven|Fiets|trappen,wielen,stuur|Voetbal|bal,doel,schoppen|Kerst|december,boom,cadeaus|Strand|zand,zee,zon|Brandweer|vuur,blussen,auto|Telefoon|bellen,scherm,app|Tandenborstel|tanden,poetsen,tandpasta|Regenboog|kleuren,regen,lucht|Piraat|schip,schat,ooglapje|Sneeuwpop|sneeuw,wortel,winter|Vliegtuig|vliegen,piloot,lucht|Verjaardag|taart,feest,cadeau|School|juf,klas,leren|Paraplu|regen,nat,openklappen|Koelkast|koud,keuken,eten|Dinosaurus|uitgestorven,groot,T-rex|Ridder|zwaard,kasteel,harnas|Raket|ruimte,maan,lanceren|Bakker|brood,oven,taart|Bibliotheek|boeken,lenen,stil|Zwembad|zwemmen,water,badmuts|Sinterklaas|cadeau,pakjes,december|Ijsje|koud,zomer,hoorntje|Spin|poten,web,acht|Kasteel|koning,toren,ridder|Trampoline|springen,hoog,tuin|Wekker|wakker,ochtend,tijd|Robot|machine,metaal,computer|Bril|ogen,zien,glazen|Kerk|zondag,dominee,bidden|Noach|ark,dieren,regen|David|Goliath,steen,koning|Jona|vis,walvis,Ninevé|Mozes|Egypte,zee,wetten|Kameel|woestijn,bult,dier|Pinguïn|ijs,zwart,wit|Vuurwerk|knal,oud,nieuw|Camping|tent,vakantie,slapen|Achtbaan|pretpark,snel,eng|Popcorn|bioscoop,mais,poffen|Spiegel|kijken,glas,jezelf|Tent|kamperen,slapen,haringen|Hamburger|broodje,vlees,friet|Pannenkoek|stroop,bakken,pan|Treinstation|trein,perron,kaartje|Tractor|boer,land,wielen|Ziekenhuis|dokter,ziek,bed|Gitaar|snaren,muziek,spelen|Drummer|trommel,band,stokken|Schaatsen|ijs,winter,glijden|Draak|vuur,vliegen,vleugels|Tovenaar|toverstaf,spreuk,hoed|Kompas|noord,richting,naald|Vulkaan|lava,uitbarsten,berg|Bliksem|onweer,flits,donder|Maan|nacht,ruimte,vol|Zonnebril|zon,ogen,zomer|Hoofdpijn|pijn,hoofd,pil|Gamecontroller|knoppen,spelen,console|Skateboard|plank,wielen,trucs|Helikopter|wieken,vliegen,landen|Duikbril|water,onderwater,ogen|Haai|vis,tanden,zee|Kaas|geel,Gouda,melk|Fluitje|scheidsrechter,blazen,geluid|Selfie|foto,zelf,telefoon|Huiswerk|school,maken,juf|Slaapzak|slapen,kamperen,warm|Magneet|trekken,ijzer,koelkast|Stoplicht|rood,groen,oranje|Rugzak|tas,school,rug|Lego|blokjes,bouwen,steentjes|Schommel|speeltuin,heen,weer|Glijbaan|speeltuin,naar beneden,glijden|Ballon|blazen,lucht,knallen|Kaars|vuur,licht,smelten|Tijger|strepen,kat,oranje|Uil|nacht,vogel,oehoe|Bever|dam,tanden,hout|Eiland|zee,water,omringd|Schatkaart|piraat,kruisje,goud|Ninja|zwart,zwaard,sluipen|Astronaut|ruimte,raket,maan|Dokter|ziek,ziekenhuis,stethoscoop|Kapper|haar,knippen,schaar|Politie|agent,boef,sirene|Boer|koe,tractor,boerderij|Hond|blaffen,huisdier,uitlaten|Kat|miauw,huisdier,muizen|Koe|melk,boer,boe|Kip|ei,boer,tok|Varken|roze,modder,knor|Paard|rijden,manen,stal|Konijn|oren,wortel,huppelen|Giraf|nek,lang,vlekken|Krokodil|tanden,rivier,groen|Aap|banaan,klimmen,boom|Leeuw|koning,manen,brullen|Slang|sissen,lang,giftig|Vlinder|vleugels,rups,kleurig|Bij|honing,steken,zoemen|Mier|klein,hoop,kruipen|Dolfijn|zee,slim,springen|Walvis|groot,zee,spuiten|Egel|stekels,klein,winterslaap|Kangoeroe|springen,buidel,Australië|Zebra|strepen,paard,Afrika|Banaan|geel,krom,aap|Appel|rood,boom,fruit|Aardbei|rood,zomer,slagroom|Friet|patat,mayonaise,aardappel|Hagelslag|brood,chocola,ontbijt|Spaghetti|pasta,saus,slierten|Soep|kom,lepel,warm|Taart|verjaardag,kaarsjes,bakken|Chocolade|bruin,zoet,reep|Drop|zwart,zout,snoep|Stroopwafel|koekje,stroop,Gouda|Tosti|kaas,ham,ijzer|Pindakaas|brood,noten,smeren|Melk|koe,wit,drinken|Thee|kopje,heet,zakje|Bank|zitten,woonkamer,tv|Bed|slapen,nacht,kussen|Douche|water,wassen,badkamer|Televisie|kijken,afstandsbediening,programma|Stofzuiger|zuigen,vies,schoonmaken|Wasmachine|kleren,wassen,draaien|Trap|treden,omhoog,naar boven|Sleutel|deur,slot,openen|Lamp|licht,aan,donker|Klok|tijd,wijzers,uur|Kussen|hoofd,zacht,bed|Oven|bakken,heet,keuken|Vork|eten,mes,prikken|Schaar|knippen,papier,scherp|Potlood|schrijven,gum,slijpen|Boek|lezen,bladzijde,verhaal|Computer|toetsenbord,scherm,muis|Koptelefoon|muziek,oren,luisteren|Camera|foto,klik,lens|Auto|rijden,wielen,weg|Bus|halte,chauffeur,openbaar vervoer|Trein|spoor,station,conducteur|Boot|water,varen,zeil|Brommer|scooter,twee wielen,helm|Ambulance|ziekenhuis,sirene,gewond|Vuilniswagen|afval,containers,ophalen|Graafmachine|graven,bouw,bak|Tennis|racket,net,bal|Zwemmen|water,bad,slagen|Hockey|stick,bal,veld|Basketbal|basket,stuiteren,korf|Judo|pak,gooien,band|Wielrennen|fiets,Tour,wiel|Formule 1|auto,race,circuit|Skiën|sneeuw,berg,latten|Darten|pijltjes,bord,180|Paaseieren|Pasen,zoeken,chocola|Oudejaarsavond|oliebollen,vuurwerk,twaalf uur|Koningsdag|oranje,vrijmarkt,koning|Vakantie|reizen,vrij,koffer|Sneeuw|wit,koud,winter|Regen|nat,druppels,paraplu|Wind|waaien,storm,vlieger|Zon|warm,geel,licht|Ster|nacht,lucht,twinkelen|Regenjas|nat,aantrekken,capuchon|Laarzen|voeten,modder,rubber|Handschoenen|handen,winter,vingers|Pyjama|slapen,nacht,aantrekken|Muts|hoofd,winter,wol|Ark|Noach,dieren,boot|Kribbe|Jezus,stal,Bethlehem|Goliath|reus,David,steen|Zacheüs|boom,klein,belastingen|Daniël|leeuwen,kuil,bidden|Simson|sterk,haar,Delila|Esther|koningin,moedig,feest|Herder|schapen,stok,veld|Engel|vleugels,hemel,boodschap|Vissers|net,boot,Petrus|Superheld|cape,krachten,redden|Zombie|eng,lopen,dood|Spook|boe,wit,kasteel|Alien|ruimte,groen,UFO|Monster|eng,groot,bed|Schatkist|goud,piraat,kist|Toverstaf|tovenaar,zwaaien,spreuk|Racewagen|snel,circuit,coureur|Prinses|kroon,kasteel,jurk|Koning|kroon,troon,land`.split('|');
+const DECK = []; for (let i = 0; i < CARDS.length; i += 2) DECK.push({w: CARDS[i], b: CARDS[i + 1].split(',')});
+let custom = P.get('raad.custom', []), source = P.get('raad.source', 'alles');
+function pool() { const own = custom.map(c => ({...c, own: true})); return source === 'eigen' && own.length ? own : DECK.concat(own); }
+
+let mode = P.get('raad.mode', 'mix'), time = P.get('raad.time', 60), goal = P.get('raad.goal', 30);
+const ed = P.editor($('players'), 4, 10);
+function chips() {
+  $('sources').innerHTML = [['alles', 'Alle kaarten'], ['eigen', 'Alleen eigen']].map(([k, l]) => `<button data-s="${k}" aria-pressed="${k === source}" ${k === 'eigen' && !custom.length ? 'disabled style="opacity:.4"' : ''}>${l}</button>`).join('');
+  $('ownCnt').textContent = custom.length;
+  $('modes').innerHTML = [['uitleg', 'Uitleggen'], ['beeld', 'Uitbeelden'], ['mix', 'Mix']].map(([k, l]) => `<button data-m="${k}" aria-pressed="${k === mode}">${l}</button>`).join('');
+  $('times').innerHTML = [45, 60, 90].map(t => `<button data-t="${t}" aria-pressed="${t === time}">${t} sec</button>`).join('');
+  $('goals').innerHTML = [20, 30, 50].map(g => `<button data-g="${g}" aria-pressed="${g === goal}">${g} punten</button>`).join('');
+}
+$('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mode = b.dataset.m; P.set('raad.mode', mode); chips(); } };
+$('times').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { time = +b.dataset.t; P.set('raad.time', time); chips(); } };
+$('goals').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { goal = +b.dataset.g; P.set('raad.goal', goal); chips(); } };
+const show = v => ['sSetup', 'sOwn', 'sTeams', 'sReady', 'sPlay', 'sTurn', 'sEnd'].forEach(x => $(x).hidden = x !== v);
+
+let G = null, deck = [], timer = 0;
+const TN = ['TEAM ROZE', 'TEAM CYAAN'];
+function makeTeams() {
+  const pl = P.shuffle(ed.get().map((p, i) => ({p, i})));
+  G = {teams: [pl.filter((_, k) => k % 2 === 0), pl.filter((_, k) => k % 2 === 1)], pts: [0, 0], turn: 0, idx: [0, 0]};
+  $('teamBox').innerHTML = G.teams.map((t, k) => `<div class="team ${'ab'[k]}"><h3>${TN[k]}</h3>${t.map(x => `<div>${P.avatar(x.i, x.p)} ${P.esc(x.p)}</div>`).join('')}</div>`).join('');
+  $('teamBox').querySelectorAll('.av').forEach(a => a.style.cssText += ';width:28px;height:28px;font-size:13px;display:inline-grid;vertical-align:middle;margin:3px 4px 3px 0');
+  show('sTeams');
+}
+function mini(el) { el.innerHTML = [0, 1].map(k => `<div class="team ${'ab'[k]}"><h3>${TN[k]}</h3><div class="pts">${G.pts[k]}</div></div>`).join(''); }
+function ready() {
+  const t = G.turn % 2, pl = G.teams[t][G.idx[t] % G.teams[t].length];
+  G.cur = {t, pl, list: []};
+  mini($('miniScore'));
+  $('readyTeam').textContent = TN[t]; $('readyTeam').style.color = t ? '#22e6ff' : '#ff2e88';
+  $('readyWho').textContent = pl.p;
+  show('sReady');
+}
+function nextCard(dir) {
+  if (!deck.length) deck = P.shuffle(pool());
+  const c = deck.pop(), m = c.own && !c.b.length && mode !== 'beeld' ? 'uitleg' : mode === 'mix' ? (Math.random() < .6 ? 'uitleg' : 'beeld') : mode;
+  G.cur.card = {...c, m};
+  const card = $('card');
+  const paint = () => {
+    card.className = 'card in';
+    card.innerHTML = `<span class="mode">${m === 'uitleg' ? '🗣️ UITLEGGEN' : '🤫 UITBEELDEN'}${c.own ? ' · ⭐ EIGEN' : ''}</span><div class="word">${P.esc(c.w)}</div>` +
+      (m === 'uitleg' && c.b.length ? `<div class="ban"><small>NIET ZEGGEN</small>${c.b.map(x => `<span>${P.esc(x)}</span>`).join('')}</div>` : `(m === 'uitleg' ? '<p>Leg het uit, maar zeg het woord zelf niet!</p>' : '<p>Geen woorden, geen geluiden. Alleen gebaren!</p>')`);
+  };
+  if (dir) { card.className = 'card out-' + dir; setTimeout(paint, 200); } else paint();
+}
+function startTurn() {
+  P.audio(); show('sPlay');
+  $('playTeam').textContent = TN[G.cur.t]; $('playTeam').style.color = G.cur.t ? '#22e6ff' : '#ff2e88';
+  $('playPts').textContent = '0 goed';
+  G.cur.end = performance.now() + time * 1000; G.cur.last = time;
+  nextCard();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const left = Math.ceil((G.cur.end - performance.now()) / 1000);
+    $('clock').textContent = Math.max(0, left); $('clock').classList.toggle('low', left <= 10);
+    if (left !== G.cur.last) { G.cur.last = left; if (left <= 5 && left > 0) { P.sfx.tick(true); P.vibrate(20); } }
+    if (left <= 0) endTurn();
+  }, 100);
+}
+function answer(ok) {
+  if ($('sPlay').hidden) return;
+  G.cur.list.push({w: G.cur.card.w, ok});
+  ok ? P.sfx.good() : P.sfx.skip();
+  $('playPts').textContent = G.cur.list.filter(x => x.ok).length + ' goed';
+  nextCard(ok ? 'ok' : 'skip');
+}
+$('ok').onclick = () => answer(true);
+$('skip').onclick = () => answer(false);
+function endTurn() {
+  clearInterval(timer); P.sfx.drum(); P.vibrate([200, 60, 200]);
+  drawTurn(); show('sTurn');
+}
+function drawTurn() {
+  const n = G.cur.list.filter(x => x.ok).length;
+  $('turnPts').textContent = '+' + n;
+  $('turnList').innerHTML = G.cur.list.map((x, i) => `<button data-i="${i}"><span>${P.esc(x.w)}</span><span class="${x.ok ? 'y' : 'n'}">${x.ok ? 'GOED' : 'GEPAST'}</span></button>`).join('') || '<p class="center">Geen woorden deze beurt.</p>';
+}
+$('turnList').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = G.cur.list[+b.dataset.i]; x.ok = !x.ok; drawTurn(); };
+$('nextTurn').onclick = () => {
+  G.pts[G.cur.t] += G.cur.list.filter(x => x.ok).length;
+  G.idx[G.cur.t]++; G.turn++;
+  // pas winnen na een gelijk aantal beurten, zodat beide teams even vaak spelen
+  if (G.turn % 2 === 0 && Math.max(...G.pts) >= goal && G.pts[0] !== G.pts[1]) return end();
+  ready();
+};
+function end() {
+  const w = G.pts[0] > G.pts[1] ? 0 : 1;
+  $('winTitle').textContent = TN[w]; $('winTitle').style.textShadow = w ? '0 0 18px #22e6ff,0 0 50px #22e6ff' : '0 0 18px #ff2e88,0 0 50px #ff2e88';
+  mini($('endScore')); P.sfx.win(); show('sEnd');
+}
+$('start').onclick = () => { P.audio(); makeTeams(); };
+$('reshuffle').onclick = makeTeams;
+$('go').onclick = ready;
+$('readyGo').onclick = startTurn;
+$('again').onclick = () => { G.pts = [0, 0]; G.turn = 0; ready(); };
+$('toSetup').onclick = () => { chips(); show('sSetup'); };
+$('sources').onclick = e => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) { source = b.dataset.s; P.set('raad.source', source); deck = []; chips(); } };
+function drawOwn() {
+  $('ownHead').textContent = custom.length ? `JULLIE KAARTEN (${custom.length})` : 'NOG GEEN EIGEN KAARTEN';
+  $('ownList').innerHTML = custom.map((c, i) => `<button data-del="${i}" aria-label="Verwijder ${P.esc(c.w)}"><span><b>${P.esc(c.w)}</b>${c.b.length ? `<br><small style="color:var(--muted)">niet: ${P.esc(c.b.join(', '))}</small>` : ''}</span><span class="del">✕</span></button>`).join('');
+}
+$('ownBtn').onclick = () => { drawOwn(); show('sOwn'); setTimeout(() => $('ownW').focus(), 50); };
+$('ownAdd').onclick = () => {
+  const w = $('ownW').value.trim(); if (!w) { $('ownW').focus(); return; }
+  const b = $('ownB').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+  custom.unshift({w, b}); P.set('raad.custom', custom); deck = [];
+  $('ownW').value = ''; $('ownB').value = ''; P.audio(); P.sfx.good(); drawOwn(); $('ownW').focus();
+};
+$('ownW').onkeydown = e => { if (e.key === 'Enter') $('ownB').focus(); };
+$('ownB').onkeydown = e => { if (e.key === 'Enter') $('ownAdd').click(); };
+$('ownList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; custom.splice(+b.dataset.del, 1); P.set('raad.custom', custom); deck = []; if (!custom.length && source === 'eigen') { source = 'alles'; P.set('raad.source', source); } drawOwn(); };
+$('ownDone').onclick = () => { chips(); show('sSetup'); };
+chips();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hitquiz</title>
+<meta name="claude:search" content="Muziekquiz: wie zingt deze hit, uit welk jaar is hij en welk nummer is van welke artiest? Drie niveaus: Nederlandse hits, internationale hits en alles door elkaar.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/hits.js"></script>
+<style>:root{--g1:#3a0a3a;--g2:#0a2a4a;--acc:#ff2e88}
+.spot{display:inline-block;padding:8px 14px;border-radius:99px;background:#1ed760;color:#06200f;font-weight:700;text-decoration:none;font-size:15px}.opt{min-height:64px;font-size:clamp(18px,5.5vw,24px)}.q{font-size:clamp(20px,6vw,26px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+L.game({id: 'hitquiz', title: 'HIT QUIZ', sub: 'Hoe goed ken jij de hits?', color: '#ff2e88', rounds: 10,
+  levels: [{n: 'Nederlands', d: 'Van Hazes tot Duncan Laurence', ico: '🇳🇱'}, {n: 'Internationaal', d: 'Van ABBA tot Billie Eilish', ico: '🌍', c: '#22e6ff'}, {n: 'Expert', d: 'Alles door elkaar, ook jaartallen', ico: '🎧', c: '#ffc23a'}],
+  round(lv, i, api) {
+    const pool = HITS.filter(h => lv === 0 ? h.nl : lv === 1 ? !h.nl : true), h = L.pick(pool), type = lv === 2 ? L.pick(['who', 'year', 'song']) : L.pick(['who', 'who', 'song', 'year']);
+    let q, correct, opts;
+    if (type === 'who') { q = `Wie zingt <b>${L.esc(h.t)}</b>?`; correct = h.a; opts = [h.a, ...L.shuffle([...new Set(pool.map(x => x.a))].filter(a => a !== h.a)).slice(0, 2)]; }
+    else if (type === 'song') { q = `Welk nummer is van <b>${L.esc(h.a)}</b>?`; correct = h.t; opts = [h.t, ...L.shuffle(pool.filter(x => x.a !== h.a)).slice(0, 2).map(x => x.t)]; }
+    else { q = `Uit welk jaar is <b>${L.esc(h.t)}</b> van ${L.esc(h.a)}?`; correct = String(h.y); const d = L.shuffle([-6, -3, 3, 5, -9, 8]).slice(0, 2); opts = [h.y, h.y + d[0], h.y + d[1]].map(String); }
+    api.stage.innerHTML = `<div class="pic" style="font-size:80px">${['🎵', '🎤', '🎸', '🎹', '🥁', '🎧'][i % 6]}</div><div class="q">${q}</div><a class="spot" target="_blank" rel="noopener" href="https://open.spotify.com/search/${encodeURIComponent(h.t + ' ' + h.a)}">▶ Luister in Spotify</a>`;
+    L.options(api.stage, L.shuffle(opts).map(o => ({label: o})), (o, b) => { api.answer(o.label === correct, b, o.label === correct ? 900 : 1800); if (o.label !== correct) { const q2 = document.createElement('p'); q2.className = 'sub'; q2.textContent = 'Het juiste antwoord: ' + correct; api.stage.appendChild(q2); } }, 1);
+  }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Woordmemory</title>
+<meta name="claude:search" content="Memory voor beginnende lezers: zoek steeds het plaatje en het woord dat bij elkaar hoort. Met 6, 8 of 10 paren en een timer.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/words.js"></script>
+<style>:root{--g1:#0a3a4a;--g2:#3a0a4a;--acc:#22e6ff}
+.grid{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:8px;width:100%}
+.card{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;perspective:600px}
+.card span{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;backface-visibility:hidden;transition:transform .35s}
+.card .back{background:linear-gradient(135deg,#9b5cff,#22e6ff);font:400 28px 'Russo One',sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.card .front{background:#fff;color:#1a1040;transform:rotateY(180deg)}
+.card .pic2{font-size:clamp(30px,9vw,44px)}.card .txt{font:400 clamp(15px,4.6vw,22px) 'Russo One',sans-serif}
+.card.up .back{transform:rotateY(180deg)}.card.up .front{transform:rotateY(0)}
+.card.found .front{background:#3ee88a;box-shadow:0 0 16px #3ee88a}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+L.game({id: 'woordmemory', title: 'WOORD MEMORY', sub: 'Zoek het woord bij het plaatje', color: '#22e6ff', rounds: 1,
+  levels: [{n: '6 paren', d: 'Korte woorden', ico: '6'}, {n: '8 paren', d: 'Langere woorden', ico: '8', c: '#ffc23a'}, {n: '10 paren', d: 'Voor kampioenen', ico: '10', c: '#ff5aa8'}],
+  round(lv, i, api) {
+    const n = [6, 8, 10][lv], ws = L.shuffle(WORDS.filter(w => w.lv <= lv)).slice(0, n);
+    const cards = L.shuffle(ws.flatMap(w => [{w, pic: true}, {w, pic: false}]));
+    api.stage.innerHTML = `<div class="q" id="mm">Gevonden: 0 / ${n}</div><div class="grid" style="--c:${n > 8 ? 5 : 4}">${cards.map((c, k) => `<button class="card" data-k="${k}"><span class="back">?</span><span class="front ${c.pic ? 'pic2' : 'txt'}">${c.pic ? c.w.e : c.w.w}</span></button>`).join('')}</div>`;
+    let open = [], found = 0, tries = 0, lock = false;
+    api.stage.querySelector('.grid').onclick = e => {
+      const b = e.target.closest('.card'); if (!b || lock || b.classList.contains('up')) return; L.audio(); L.sfx.tap();
+      const c = cards[+b.dataset.k]; b.classList.add('up'); if (!c.pic) L.say(c.w.w, 1); open.push([b, c]);
+      if (open.length === 2) { tries++; const [[b1, c1], [b2, c2]] = open; open = [];
+        if (c1.w === c2.w && c1.pic !== c2.pic) { found++; setTimeout(() => { [b1, b2].forEach(x => x.classList.add('found')); L.sfx.good(); L.burstAt(b2, 20); L.$('mm').textContent = 'Gevonden: ' + found + ' / ' + n; if (found === n) api.answer(tries <= n * 1.8, null, 900); }, 350); }
+        else { lock = true; setTimeout(() => { b1.classList.remove('up'); b2.classList.remove('up'); lock = false; }, 1000); } }
+    };
+  }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telkoning</title>
+<meta name="claude:search" content="Rekenspel voor de jongsten: tel de dieren of dingen en kies het goede getal. Van 1 tot 5, tot 10 en tot 20 in groepjes van tien.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+
+<style>:root{--g1:#0a4a2a;--g2:#4a3a0a;--acc:#3ee88a}
+.box{width:100%;min-height:38vh;border-radius:24px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px}
+.field{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:420px}
+.field span,.ten span{font-size:clamp(34px,10vw,52px);animation:pop .4s both;animation-delay:var(--d,0)}
+.ten{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:6px 10px;border-radius:16px;border:2px dashed rgba(255,255,255,.25)}
+.ten span{font-size:clamp(24px,7vw,34px)}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+const EM = ['🐶', '🐱', '🐸', '🦄', '🍎', '⭐', '🚗', '🐟', '🦋', '🍓', '⚽', '🐥', '🍩', '🎈'];
+L.game({id: 'telkoning', title: 'TEL KONING', sub: 'Hoeveel zie je er?', color: '#3ee88a', speak: true, rounds: 10,
+  levels: [{n: 'Tot 5', d: 'Rustig tellen', ico: '5'}, {n: 'Tot 10', d: 'Iets meer', ico: '10', c: '#ffc23a'}, {n: 'Tot 20', d: 'Tien en nog wat', ico: '20', c: '#22e6ff'}],
+  round(lv, i, api) {
+    const max = [5, 10, 20][lv], n = L.rnd(lv === 2 ? 8 : 1, max), e = L.pick(EM);
+    const ask = () => L.say('Hoeveel ' + (n === 1 ? 'zie je er?' : 'tel je er?')); api.onSay(ask); setTimeout(ask, 300);
+    let html = '';
+    if (n > 10) html = `<div class="ten">${e.repeat(10).match(/./gu).map(x => `<span>${x}</span>`).join('')}</div><div class="ten">${Array.from({length: n - 10}, () => `<span>${e}</span>`).join('')}</div>`;
+    else html = `<div class="field">${Array.from({length: n}, (_, k) => `<span style="--d:${k * 60}ms">${e}</span>`).join('')}</div>`;
+    api.stage.innerHTML = `<div class="box">${html}</div>`;
+    const opts = L.shuffle([n, ...L.shuffle([n - 2, n - 1, n + 1, n + 2].filter(x => x > 0 && x <= max + 2)).slice(0, 2)]);
+    L.options(api.stage, opts.map(o => ({label: String(o)})), (o, b) => { const ok = +o.label === n; L.say(o.label, 1); api.answer(ok, b); if (!ok) setTimeout(() => L.say('Het zijn er ' + n), 500); }, 3);
+  }
+});
+}
+</script>
+</body>
+</html>

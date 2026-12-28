@@ -1,0 +1,42 @@
+:root{color-scheme:dark;--bg:#0a0414;--ink:#f4eeff;--muted:#b3a6d6;--acc:#ff2e88;--acc2:#22e6ff;--gold:#ffc23a;--lime:#9dff3a;--red:#ff2a4a;--glass:rgba(22,10,40,.8)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{min-height:100vh;background:radial-gradient(90% 60% at 50% 0%,var(--glow1,#3b0a3a),transparent 70%),radial-gradient(70% 50% at 100% 100%,var(--glow2,#0a1a4a),transparent 70%),var(--bg);overflow-x:clip}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.25)}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 66px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+h1{font:400 clamp(44px,14vw,72px)/.92 'Russo One',sans-serif;margin:0;text-align:center;color:#fff;text-shadow:0 0 18px var(--acc),0 0 46px var(--acc)}
+.tag{display:block;text-align:center;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:6px;color:var(--acc2);text-shadow:0 0 10px var(--acc2);margin:10px 0 18px}
+h2{font:400 15px 'Russo One',sans-serif;letter-spacing:3px;color:var(--muted);margin:22px 0 10px}
+p{color:#e2d8ff;margin:0 0 12px}
+.panel{background:var(--glass);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px}
+.center{text-align:center}
+.players{display:grid;gap:8px}
+.pl{display:flex;align-items:center;gap:10px}
+.av{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:400 17px 'Russo One',sans-serif;color:#0a0414}
+.pl input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ink);min-height:44px}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:none;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid rgba(255,255,255,.22);background:none;border-radius:99px;padding:8px 14px;min-height:44px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent)}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:400 21px 'Russo One',sans-serif;letter-spacing:1px;background:linear-gradient(90deg,var(--acc),var(--gold));color:#fff;box-shadow:0 0 26px color-mix(in srgb,var(--acc) 50%,transparent);min-height:58px;margin-top:18px}
+.big.cool{background:linear-gradient(90deg,#2a7bff,var(--acc2));color:#031018}
+.ghost{border:1px solid rgba(255,255,255,.3);background:var(--glass);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;color:#e2d8ff}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--acc);color:#fff;font:400 14px 'Russo One',sans-serif}
+.score{display:grid;gap:6px}
+.score div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:12px;padding:8px 12px}
+.score b{margin-left:auto;font:400 20px 'Russo One',sans-serif}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);background:var(--glass);border-radius:16px;padding:14px 8px;min-height:104px}
+.pick button .av{width:52px;height:52px;font-size:22px}
+.pick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 18px color-mix(in srgb,var(--acc) 60%,transparent)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.pulse{animation:pulse 1.6s infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

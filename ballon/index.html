@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letterballonnen</title>
+<meta name="claude:search" content="Leesspel voor groep 3: de app zegt een letter of klank, bijvoorbeeld de b van boom, en jij knalt de ballon met die letter. Drie levels: letters, klanken zoals oo en ui, en snel.">
+<link rel="stylesheet" href="../common/fonts.css">
+<link rel="stylesheet" href="../common/learn.css">
+<script src="../common/gezin.js"></script>
+<script src="../common/learn.js"></script>
+<script src="../common/words.js"></script>
+<style>:root{--g1:#5a1a6a;--g2:#0a4a6a;--acc:#ff5aa8}
+.sky{position:relative;width:100%;flex:1;min-height:58vh;overflow:hidden;border-radius:24px;background:linear-gradient(180deg,rgba(90,150,255,.18),rgba(255,120,200,.1))}
+.balloon{position:absolute;left:0;top:0;width:90px;height:110px;border:0;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75),var(--c) 30%,color-mix(in srgb,var(--c) 60%,#000) 100%);box-shadow:inset -8px -10px 18px rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.3);font:400 38px 'Russo One',sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.balloon::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:40px;background:rgba(255,255,255,.5)}
+.balloon.popped{opacity:0;transition:opacity .15s;transform-origin:center}
+.balloon.wrong{filter:grayscale(1) brightness(.6)}
+.balloon.hint{box-shadow:0 0 0 6px #3ee88a,0 0 30px #3ee88a}</style>
+</head>
+<body>
+<main></main>
+<script>
+{
+const L = Learn;
+
+const LETTERS = 'abdefhijklmnoprstuvwz'.split(''), KLANKEN = ['aa', 'ee', 'oo', 'uu', 'oe', 'ui', 'eu', 'ie', 'ij', 'ei', 'ou', 'sch', 'ch', 'ng'];
+const COLS = ['#ff4a8a', '#22e6ff', '#ffc23a', '#3ee88a', '#9b5cff', '#ff7a1a'];
+let raf = 0;
+function wordFor(t) { const w = WORDS.filter(x => x.klank.includes(t) && x.klank[0] === t)[0] || WORDS.filter(x => x.klank.includes(t))[0]; return w; }
+L.game({id: 'ballon', title: 'LETTER BALLONNEN', sub: 'Luister goed en knal de juiste ballon!', color: '#ff5aa8', speak: true, rounds: 10,
+  levels: [{n: 'Letters', d: 'b, k, m, s...', ico: 'a'}, {n: 'Klanken', d: 'oo, ui, ie, ch...', ico: 'oo', c: '#22e6ff'}, {n: 'Snel!', d: 'Letters en klanken, sneller', ico: '⚡', c: '#ffc23a'}],
+  stop() { cancelAnimationFrame(raf); },
+  round(lv, i, api) {
+    const pool = lv === 0 ? LETTERS : lv === 1 ? KLANKEN : LETTERS.concat(KLANKEN);
+    const target = L.pick(pool), w = wordFor(target);
+    const ask = () => L.say(w ? 'Knal de ' + target + ', van ' + w.w : 'Knal de ' + target);
+    api.stage.innerHTML = `<div class="q">Knal de... <button class="say" aria-label="Luister">🔊</button></div><div class="sky" id="sky"></div>`;
+    api.stage.querySelector('.say').onclick = ask; api.onSay(ask); setTimeout(ask, 300);
+    const sky = L.$('sky'), n = lv === 2 ? 6 : 5, opts = L.shuffle([target].concat(L.shuffle(pool.filter(x => x !== target)).slice(0, n - 1)));
+    const balls = opts.map((t, k) => { const b = document.createElement('button'); b.className = 'balloon'; b.style.setProperty('--c', COLS[k % COLS.length]); b.innerHTML = `<span>${t}</span>`; sky.appendChild(b); return {b, t, x: (k + .5) / n, y: .35 + Math.random() * .6, sp: (lv === 2 ? .16 : .1) + Math.random() * .05, ph: Math.random() * 6}; });
+    let done = false, t0 = performance.now();
+    balls.forEach(o => o.b.onclick = () => { if (done) return; if (o.t === target) { done = true; L.sfx.pop(); o.b.classList.add('popped'); L.burstAt(o.b, 50); api.answer(true, null, 800); } else { L.sfx.bad(); o.b.classList.add('wrong'); done = true; balls.find(x => x.t === target).b.classList.add('hint'); api.answer(false, null, 1400); } });
+    const H = () => sky.clientHeight, Wd = () => sky.clientWidth;
+    function step(now) { const dt = Math.min(.05, (now - t0) / 1000); t0 = now; balls.forEach(o => { o.y -= o.sp * dt; if (o.y < -.25) o.y = 1.15; o.ph += dt * 2; o.b.style.transform = `translate(${o.x * Wd() - 45 + Math.sin(o.ph) * 10}px, ${o.y * H()}px)`; }); raf = requestAnimationFrame(step); }
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(step);
+  }
+});
+}
+</script>
+</body>
+</html>

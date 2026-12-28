@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Torenstrijd</title>
+<meta name="claude:search" content="Een 3D-kaarten-arenaspel. Zet ridders, boogschutters, een steenreus, een draakje, kabouters, een tovenares, een kanon en vuurballen in om de torens van de tegenstander te slopen. Drie minuten per potje, met kronen en verlenging. Drie moeilijkheden.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#eef3ff;--muted:#a8b4dc;--acc:#9b5cff;--gold:#ffc23a;--glass:rgba(8,10,28,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#gz-bar{position:fixed;top:0;left:0;right:0;z-index:6;padding:max(10px,env(safe-area-inset-top)) 12px 0;font:600 15px 'Chakra Petch',system-ui,sans-serif;pointer-events:none}
+#gz-bar a{pointer-events:auto;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.3)}
+#gz-bar span{padding-right:54px}
+#pauseBtn{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:7;width:44px;height:44px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.3);font:400 16px 'Russo One',sans-serif}
+.hud{position:fixed;left:14px;right:14px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:4;display:flex;justify-content:space-between;pointer-events:none}
+.hud b{display:block;font:400 32px/1 'Russo One',sans-serif;text-shadow:0 0 12px var(--acc)}
+.hud small{font:700 11px 'Chakra Petch';letter-spacing:3px;color:var(--muted)}
+.hud .r{text-align:right}
+.pop{position:fixed;left:0;right:0;top:28%;text-align:center;z-index:4;pointer-events:none}
+.pop b{display:block;font:400 clamp(34px,11vw,60px)/1 'Russo One',sans-serif;color:#fff;text-shadow:0 0 20px var(--acc),0 0 50px var(--acc);animation:pIn .45s ease-out}
+.pop small{display:block;font:700 15px 'Chakra Petch';letter-spacing:4px;color:var(--gold);margin-top:6px}
+@keyframes pIn{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+.meter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 30px);z-index:4;width:min(280px,70vw);pointer-events:none;text-align:center;font:700 12px 'Chakra Petch';letter-spacing:2px}
+.meter .bar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22e6ff,#9dff3a 50%,#ffc23a 70%,#ff3a5a)}
+.meter em{position:absolute;top:0;bottom:0;border:2px solid #fff;border-radius:6px}
+.screen{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 66px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:linear-gradient(180deg,rgba(5,6,15,0),rgba(5,6,15,.6) 40%,rgba(5,6,15,.95))}
+.screen.mid{justify-content:center;background:rgba(5,6,15,.8)}
+.card{width:min(440px,100%)}
+.logo{text-align:center}
+.logo b{display:block;font:400 clamp(50px,16vw,84px)/.9 'Russo One',sans-serif;font-style:italic;color:#fff;text-shadow:0 0 18px var(--acc),0 0 50px var(--acc)}
+.logo small{display:block;font:700 13px 'Chakra Petch';letter-spacing:7px;color:var(--gold);margin-top:10px}
+.big{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:400 22px 'Russo One',sans-serif;background:linear-gradient(90deg,var(--acc),var(--gold));color:#140a00;box-shadow:0 0 26px rgba(255,194,58,.4);min-height:58px;margin-top:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.ghost{border:1px solid rgba(255,255,255,.3);background:var(--glass);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.help{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);color:#dfe6ff;font-size:15px}
+.best{text-align:center;color:var(--gold);font-weight:700;margin-top:10px}
+h1{font:400 clamp(38px,12vw,60px)/1 'Russo One',sans-serif;text-align:center;margin:0 0 8px;color:#fff;text-shadow:0 0 18px var(--acc)}
+.stars{text-align:center;font-size:42px;letter-spacing:6px;color:var(--gold);text-shadow:0 0 16px var(--gold)}.stars i{font-style:normal;color:rgba(255,255,255,.15);text-shadow:none}
+.stats{display:flex;justify-content:center;gap:22px;margin:14px 0}
+.stats div{text-align:center;color:var(--muted);font-weight:600}
+.stats b{display:block;font:400 26px 'Russo One',sans-serif;color:var(--gold)}
+
+.hand{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(0deg,rgba(10,8,24,.95),rgba(10,8,24,.6));display:flex;flex-direction:column;gap:6px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cardb{position:relative;border:3px solid rgba(255,255,255,.2);border-radius:14px;background:linear-gradient(180deg,#3a2a6a,#1a1238);min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:11px;padding:4px}
+.cardb .ic{font-size:32px;line-height:1.1}
+.cardb .cost{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9af0,#c02aa0);display:grid;place-items:center;font:400 14px 'Russo One',sans-serif;box-shadow:0 0 8px #ff5ad0}
+.cardb.sel{border-color:#ffc23a;transform:translateY(-8px);box-shadow:0 0 18px rgba(255,194,58,.6)}
+.cardb.poor{filter:grayscale(.8) brightness(.6)}
+.elix{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.1);overflow:hidden;border:2px solid rgba(255,90,208,.4)}
+.elix i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c02aa0,#ff5ad0);box-shadow:0 0 12px #ff5ad0;transition:width .15s}
+.elix b{position:relative;display:block;text-align:center;font:400 14px/18px 'Russo One',sans-serif}
+.elix .tick{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.35)}
+.next{position:absolute;right:10px;top:-30px;font:700 12px 'Chakra Petch';color:#d8d0ff}
+.crowns{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:4;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font:400 22px 'Russo One',sans-serif}
+.crowns .t{font-size:26px;text-shadow:0 0 10px #22e6ff}
+.crowns .red{color:#ff6a7a}.crowns .blue{color:#6ad0ff}
+.hintTap{position:fixed;left:0;right:0;top:44%;text-align:center;z-index:4;pointer-events:none;font-weight:700;color:#ffe9a0;text-shadow:0 2px 6px #000}
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="pauseBtn" hidden aria-label="Pauze">II</button>
+<div class="crowns" id="hud" hidden><span class="red">👑 <span id="cR">0</span></span><span class="t" id="time">3:00</span><span class="blue">👑 <span id="cB">0</span></span></div>
+<div class="pop" id="pop"></div>
+<div class="hintTap" id="tapHint" hidden>Tik nu op jouw kant van de arena</div>
+<div class="hand" id="hand" hidden><span class="next" id="next"></span><div class="cards" id="cards"></div><div class="elix" id="elix"><i id="eFill"></i><b id="eNum">5</b></div></div>
+<div class="screen" id="sMenu"><div class="card">
+  <div class="logo"><b>TOREN STRIJD</b><small>KAARTEN · ARENA · TORENS</small></div>
+  <div class="best" id="bestTxt"></div>
+  <button class="big" id="play">TEN STRIJDE!</button>
+  <div class="row"><button class="ghost" id="lvl"></button></div>
+  <div class="row"><button class="ghost" id="soundBtn"></button><button class="ghost" id="gfxBtn"></button></div>
+  <div class="help">Tik een kaart aan en daarna een plek op jouw helft van de arena (onderste helft). Kaarten kosten energie (paarse balk), die vanzelf aanvult. Je eenheden lopen zelf naar de vijandelijke torens. Elke gesloopte toren is een kroon, de grote koningstoren telt voor drie. Wie na drie minuten de meeste kronen heeft, wint. In de laatste minuut gaat de energie dubbel zo snel.</div>
+</div></div>
+<div class="screen mid" id="sEnd" hidden><div class="card">
+  <h1 id="eTitle"></h1><div class="stars" id="eStars"></div>
+  <p class="best" id="eTxt"></p>
+  <button class="big" id="again">NOG EEN POT</button><div class="row"><button class="ghost" id="toMenu">Menu</button></div>
+</div></div>
+<div class="screen mid" id="sPause" hidden><div class="card"><h1>PAUZE</h1><button class="big" id="resume">VERDER</button><div class="row"><button class="ghost" id="quit">Opgeven</button></div></div></div>
+<script src="../vendor/three/build/three.min.js"></script>
+<script src="../vendor/three/examples/js/shaders/CopyShader.js"></script>
+<script src="../vendor/three/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="../vendor/three/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/RenderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="../vendor/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="../common/figure.js"></script>
+<script>
+{
+const PFX = 'toren.';
+const $ = id => document.getElementById(id);
+const store = {get(k, d) { try { const v = localStorage.getItem(PFX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }};
+const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true}); renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .05, 800);
+let gfxHigh = store.get('gfx', true), sound = store.get('sound', true), composer = null;
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }
+addEventListener('resize', resize);
+const std = (c, r, m, x) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r === undefined ? .8 : r, metalness: m || 0}, x || {}));
+const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const glow = (c, s, o) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW, color: c, transparent: true, opacity: o === undefined ? 1 : o, blending: THREE.AdditiveBlending, depthWrite: false})); m.scale.setScalar(s); return m; };
+let ac = null, master = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = sound ? .8 : 0; master.connect(ac.destination); } catch (e) { return; } } if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, type, v, slide, delay) { if (!ac) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .05); }
+function noise(d, v, f, type) { if (!ac) return; const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = type || 'lowpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl).connect(g).connect(master); s.start(); }
+let popT = 0; function pop(a, b) { $('pop').innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>` : ''}`; popT = 1.2; }
+function show(id) { ['sMenu', 'sEnd', 'sPause'].forEach(s => $(s).hidden = s !== id); }
+function gfxButtons(rerender) {
+  $('soundBtn').textContent = sound ? 'Geluid: aan' : 'Geluid: uit'; $('gfxBtn').textContent = gfxHigh ? 'Graphics: hoog' : 'Graphics: snel';
+  $('soundBtn').onclick = () => { sound = !sound; store.set('sound', sound); audio(); if (master) master.gain.value = sound ? .8 : 0; rerender(); };
+  $('gfxBtn').onclick = () => { gfxHigh = !gfxHigh; store.set('gfx', gfxHigh); setupGfx(); rerender(); };
+}
+
+// Minder gloed en lineaire kleuren: het grasveld is al fel genoeg
+renderer.outputEncoding = THREE.LinearEncoding;
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .35, .4, .92)); } catch (e) { composer = null; } } resize(); }
+// ---------- Kaarten ----------
+const CARDS = {
+  ridder: {n: 'Ridder', ic: '🛡️', cost: 3, hp: 760, dmg: 85, rng: 1.1, spd: 1.3, hit: 1.1, cnt: 1, size: 1},
+  boog: {n: 'Boogschutters', ic: '🏹', cost: 3, hp: 260, dmg: 55, rng: 5, spd: 1.2, hit: 1.1, cnt: 2, air: true, size: .8},
+  reus: {n: 'Steenreus', ic: '🗿', cost: 5, hp: 2400, dmg: 160, rng: 1.2, spd: .75, hit: 1.6, cnt: 1, bld: true, size: 1.6},
+  draak: {n: 'Draakje', ic: '🐉', cost: 4, hp: 700, dmg: 70, rng: 3, spd: 1.5, hit: 1.4, cnt: 1, fly: true, air: true, splash: 1.4, size: 1},
+  bende: {n: 'Kabouterbende', ic: '🍄', cost: 2, hp: 110, dmg: 55, rng: .9, spd: 2, hit: .9, cnt: 4, size: .6},
+  tovenaar: {n: 'Tovenares', ic: '🔮', cost: 5, hp: 560, dmg: 120, rng: 5, spd: 1.1, hit: 1.5, cnt: 1, air: true, splash: 1.5, size: 1},
+  vuurbal: {n: 'Vuurbal', ic: '☄️', cost: 4, spell: true, dmg: 380, rad: 2.6},
+  kanon: {n: 'Kanon', ic: '💣', cost: 3, hp: 750, dmg: 95, rng: 5.5, hit: .9, cnt: 1, building: true, life: 30, size: 1.2}
+};
+const DECK = Object.keys(CARDS);
+
+// ---------- Arena ----------
+scene.background = new THREE.Color(0x0e1830); scene.fog = new THREE.Fog(0x0e1830, 40, 90);
+scene.add(new THREE.HemisphereLight(0xdde8ff, 0x3a2a20, .75));
+const sun = new THREE.DirectionalLight(0xfff0d8, .9); sun.position.set(-8, 20, 10); scene.add(sun);
+const AW = 18, AL = 32;
+const grassTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d'); for (let y = 0; y < 512; y += 32) for (let x = 0; x < 256; x += 32) { g.fillStyle = ((x + y) / 32) % 2 ? '#4aa84a' : '#56b456'; g.fillRect(x, y, 32, 32); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,${60 + Math.random() * 60},0,${Math.random() * .3})`; g.fillRect(Math.random() * 256, Math.random() * 512, 2, 3); } g.fillStyle = '#c8a878'; [[64, 0, 24, 512], [168, 0, 24, 512]].forEach(r => g.fillRect(...r)); return new THREE.CanvasTexture(c); })();
+const field = new THREE.Mesh(new THREE.PlaneGeometry(AW, AL), std(0xffffff, .9, 0, {map: grassTex})); field.rotation.x = -Math.PI / 2; scene.add(field);
+const border = new THREE.Mesh(new THREE.BoxGeometry(AW + 2, 1, AL + 2), std(0x6a6a7a, .8)); border.position.y = -.65; camera.near = .5; scene.add(border);
+[-1, 1].forEach(s => { const w = new THREE.Mesh(new THREE.BoxGeometry(.6, .8, AL + 1.2), std(0x8a8a9a, .7)); w.position.set(s * (AW / 2 + .3), .4, 0); scene.add(w); const w2 = new THREE.Mesh(new THREE.BoxGeometry(AW + 1.2, .8, .6), std(0x8a8a9a, .7)); w2.position.set(0, .4, s * (AL / 2 + .3)); scene.add(w2); });
+const river = new THREE.Mesh(new THREE.PlaneGeometry(AW, 2.2), new THREE.MeshStandardMaterial({color: 0x2a8aff, roughness: .1, metalness: .3, emissive: 0x0a3a8a, emissiveIntensity: .5})); river.rotation.x = -Math.PI / 2; river.position.y = .02; scene.add(river);
+[-5, 5].forEach(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, .25, 3), std(0x8a5a30, .8)); b.position.set(x, .12, 0); scene.add(b); [-1, 1].forEach(s => { const r = new THREE.Mesh(new THREE.BoxGeometry(.15, .5, 3), std(0x6a4020, .8)); r.position.set(x + s * 1.15, .35, 0); scene.add(r); }); });
+// decor rondom
+for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 14; const t = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 1.5, 6), std(0x6a4020, .9)); tr.position.y = .75; t.add(tr); const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 0), std([0x2a8a3a, 0x3aa04a, 0x1a7a3a][i % 3], .9, 0, {flatShading: true})); cr.position.y = 2.2; t.add(cr); t.position.set(Math.cos(a) * r * .8, -.5, Math.sin(a) * r); scene.add(t); }
+
+// ---------- Torens ----------
+const TEAM = [{col: 0x3a8aff, light: 0x8ad0ff}, {col: 0xff3a4a, light: 0xff9aa0}];
+function makeTower(king, team) {
+  const g = new THREE.Group(), stone = std(0xb8b0a8, .85), col = std(TEAM[team].col, .5, .2);
+  const r = king ? 1.7 : 1.25, h = king ? 3 : 2.4;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r * .9, r, h, 12), stone); body.position.y = h / 2; g.add(body);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const m = new THREE.Mesh(new THREE.BoxGeometry(.4, .5, .4), stone); m.position.set(Math.cos(a) * r * .85, h + .25, Math.sin(a) * r * .85); g.add(m); }
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(r * .93, r * .93, .3, 12), col); band.position.y = h * .7; g.add(band);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(r * .7, king ? 1.8 : 1.2, 12), col); roof.position.y = h + (king ? 1.3 : 1); g.add(roof);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.2, 6), std(0x3a3a3a, .5, .6)); pole.position.y = h + (king ? 2.6 : 2); g.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45), new THREE.MeshStandardMaterial({color: TEAM[team].col, side: THREE.DoubleSide})); flag.position.set(.35, h + (king ? 2.95 : 2.35), 0); g.add(flag); g.userData.flag = flag;
+  if (king) { const crown = new THREE.Mesh(new THREE.TorusGeometry(.35, .1, 6, 12), new THREE.MeshStandardMaterial({color: 0xffc23a, metalness: .8, roughness: .2, emissive: 0x5a3a00})); crown.rotation.x = Math.PI / 2; crown.position.y = h + .9; g.add(crown); }
+  return g;
+}
+// ---------- Eenheden ----------
+function unitMesh(k, team) {
+  const g = new THREE.Group(), C = CARDS[k], col = std(TEAM[team].col, .5, .2), skin = std(0xf0c8a0, .7), dark = std(0x3a3a4a, .6, .4);
+  const s = C.size;
+  if (k === 'ridder' || k === 'bende' || k === 'boog' || k === 'tovenaar') {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.28 * s, .34 * s, .7 * s, 10), k === 'ridder' ? std(0xc0c4d0, .3, .8) : col); body.position.y = .55 * s; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.22 * s, 12, 10), k === 'bende' ? std(0x7ac050, .7) : skin); head.position.y = 1.05 * s; g.add(head);
+    if (k === 'ridder') { const helm = new THREE.Mesh(new THREE.SphereGeometry(.24 * s, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), std(0xc0c4d0, .3, .8)); helm.position.y = 1.08 * s; g.add(helm); const pl = new THREE.Mesh(new THREE.ConeGeometry(.06, .3, 6), col); pl.position.y = 1.35 * s; g.add(pl); const sh = new THREE.Mesh(new THREE.BoxGeometry(.08, .45, .35), col); sh.position.set(-.35, .6, .1); g.add(sh); const sw = new THREE.Mesh(new THREE.BoxGeometry(.05, .7, .06), std(0xe0e4f0, .2, .9)); sw.position.set(.35, .75, .15); g.add(sw); g.userData.arm = sw; }
+    if (k === 'bende') { const hat = new THREE.Mesh(new THREE.ConeGeometry(.26 * s, .5 * s, 10), std(0xe83a3a, .6)); hat.position.y = 1.4 * s; g.add(hat); }
+    if (k === 'boog') { const hood = new THREE.Mesh(new THREE.ConeGeometry(.26 * s, .4 * s, 10), col); hood.position.y = 1.3 * s; g.add(hood); const bow = new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 12, Math.PI), std(0x8a5a2a, .6)); bow.position.set(.3, .8, .1); bow.rotation.z = -Math.PI / 2; g.add(bow); g.userData.arm = bow; }
+    if (k === 'tovenaar') { const hat = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 10), std(0x6a2ac0, .5)); hat.position.y = 1.5; g.add(hat); const st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.3, 6), std(0x6a4020, .7)); st.position.set(.35, .7, 0); g.add(st); const orb = glow(0xc06aff, .7); orb.position.set(.35, 1.4, 0); g.add(orb); g.userData.arm = st; }
+  } else if (k === 'reus') {
+    const body = new THREE.Mesh(new THREE.DodecahedronGeometry(.75, 0), std(0x8a8a90, .9, 0, {flatShading: true})); body.position.y = 1.1; g.add(body);
+    const head = new THREE.Mesh(new THREE.DodecahedronGeometry(.38, 0), std(0x9a9aa0, .9, 0, {flatShading: true})); head.position.y = 2.05; g.add(head);
+    [-1, 1].forEach(sd => { const arm = new THREE.Mesh(new THREE.DodecahedronGeometry(.32, 0), std(0x7a7a80, .9, 0, {flatShading: true})); arm.position.set(sd * .85, 1.1, 0); g.add(arm); const leg = new THREE.Mesh(new THREE.BoxGeometry(.4, .6, .4), std(0x6a6a70, .9)); leg.position.set(sd * .35, .3, 0); g.add(leg); });
+    const eyes = glow(TEAM[team].light, .5); eyes.position.set(0, 2.1, .35); g.add(eyes); const band = new THREE.Mesh(new THREE.TorusGeometry(.72, .08, 6, 16), col); band.rotation.x = Math.PI / 2; band.position.y = 1.1; g.add(band);
+  } else if (k === 'draak') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(.45, 14, 10), col); body.scale.set(1, .8, 1.3); g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 8), col); head.position.set(0, .25, .55); g.add(head);
+    const wings = [-1, 1].map(sd => { const w = new THREE.Mesh(new THREE.ConeGeometry(.5, 1, 3), std(TEAM[team].light, .5, 0, {side: THREE.DoubleSide})); w.rotation.z = sd * Math.PI / 2; w.position.set(sd * .65, .1, 0); g.add(w); return w; });
+    g.userData.wings = wings; g.position.y = 0; g.userData.flyH = 2.2;
+  } else if (k === 'kanon') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.7, .8, .4, 10), std(0x6a4a2a, .8)); base.position.y = .2; g.add(base);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 1.2, 12), dark); barrel.rotation.x = Math.PI / 2.4; barrel.position.set(0, .7, .3); g.add(barrel); g.userData.arm = barrel;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.75, .06, 6, 16), col); ring.rotation.x = Math.PI / 2; ring.position.y = .4; g.add(ring);
+  }
+  g.add(Object.assign(glow(TEAM[team].col, 1.4 * s, .35), {}));
+  return g;
+}
+const hpGeo = new THREE.PlaneGeometry(1, .14);
+function hpBar(team, w) { const g = new THREE.Group(), bg = new THREE.Mesh(hpGeo, new THREE.MeshBasicMaterial({color: 0x1a1a1a, depthTest: false})), fg = new THREE.Mesh(hpGeo, new THREE.MeshBasicMaterial({color: team ? 0xff4a5a : 0x4ab0ff, depthTest: false})); bg.renderOrder = 10; fg.renderOrder = 11; fg.position.z = .001; g.add(bg, fg); g.scale.x = w; g.userData.fg = fg; return g; }
+
+// ---------- Spelstaat ----------
+let state = 'menu', G = null, ents = [], shots = [], fx = [];
+let level = store.get('lvl', 0);
+const LV = [{n: 'Makkelijk', ai: .55, regen: 3.4}, {n: 'Normaal', ai: .8, regen: 2.9}, {n: 'Moeilijk', ai: 1, regen: 2.5}];
+function addTower(team, king, x, z) {
+  const m = makeTower(king, team); m.position.set(x, 0, z); scene.add(m);
+  const hp = king ? 2600 : 1500, bar = hpBar(team, king ? 2.4 : 1.8); bar.position.set(x, king ? 5.8 : 4.6, z); scene.add(bar);
+  ents.push({tower: true, king, team, x, z, hp, max: hp, rng: king ? 6.5 : 7, dmg: king ? 80 : 65, hit: king ? 1 : .8, cd: 0, m, bar, r: king ? 1.7 : 1.25, active: !king, building: true});
+}
+function spawn(k, team, x, z) {
+  const C = CARDS[k];
+  if (C.spell) { fireball(team, x, z); return; }
+  for (let i = 0; i < C.cnt; i++) {
+    const ox = C.cnt > 1 ? (i % 2 ? .5 : -.5) * (C.cnt > 2 ? 1.2 : 1) : 0, oz = C.cnt > 2 ? (i < 2 ? -.5 : .5) : 0;
+    const m = unitMesh(k, team); m.position.set(x + ox, C.fly ? 2.2 : 0, z + oz); scene.add(m);
+    const bar = hpBar(team, C.building ? 1.4 : C.size > 1.3 ? 1.6 : .9); scene.add(bar);
+    ents.push({k, C, team, x: x + ox, z: z + oz, hp: C.hp, max: C.hp, m, bar, cd: .6, r: .45 * C.size, life: C.life || 0, fly: !!C.fly, building: !!C.building, born: 0, t: Math.random() * 6});
+    puff(x + ox, z + oz, team);
+  }
+}
+function puff(x, z, team) { for (let i = 0; i < 10; i++) { const s = glow(i % 2 ? 0xffffff : TEAM[team].col, .8, .9); s.position.set(x, .3, z); scene.add(s); fx.push({m: s, v: new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), life: .5, max: .5, g: 6}); } noise(.15, .12, 1500); }
+function fireball(team, x, z) {
+  const sx = 0, sz = team ? -16 : 16, m = new THREE.Group(); m.add(glow(0xff8a2a, 2.4)); m.add(glow(0xffe08a, 1.2)); m.position.set(sx, 6, sz); scene.add(m);
+  shots.push({m, from: new THREE.Vector3(sx, 6, sz), to: new THREE.Vector3(x, 0, z), t: 0, dur: .9, arc: 6, onHit: () => { boom(x, z, 2.6); ents.forEach(e => { if (e.team !== team && Math.hypot(e.x - x, e.z - z) < CARDS.vuurbal.rad + (e.r || 0)) hurt(e, e.tower ? CARDS.vuurbal.dmg * .4 : CARDS.vuurbal.dmg, team); }); }});
+  tone(200, .9, 'sawtooth', .05, 600);
+}
+function boom(x, z, size) { for (let i = 0; i < 22; i++) { const s = glow([0xff8a2a, 0xffe08a, 0xff3a2a][i % 3], 1.2 * size / 2); s.position.set(x, .5, z); scene.add(s); fx.push({m: s, v: new THREE.Vector3((Math.random() - .5) * 8, 3 + Math.random() * 5, (Math.random() - .5) * 8), life: .6, max: .6, g: 9}); } const r = new THREE.Mesh(new THREE.RingGeometry(.5, .8, 32), new THREE.MeshBasicMaterial({color: 0xffa040, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending})); r.rotation.x = -Math.PI / 2; r.position.set(x, .1, z); scene.add(r); fx.push({m: r, v: new THREE.Vector3(), life: .4, max: .4, ring: size * 2}); noise(.6, .5, 700); tone(70, .5, 'sine', .3, 30); shake = .4; }
+function hurt(e, d, byTeam) {
+  if (e.dead) return; e.hp -= d;
+  if (e.tower && e.king && !e.active) e.active = true;
+  if (e.hp <= 0) {
+    e.dead = true; scene.remove(e.m); scene.remove(e.bar);
+    if (e.tower) {
+      boom(e.x, e.z, 4); const ruin = new THREE.Mesh(new THREE.CylinderGeometry(e.r, e.r * 1.1, .6, 10), std(0x5a5450, .95)); ruin.position.set(e.x, .3, e.z); scene.add(ruin); G.ruins.push(ruin);
+      const other = 1 - e.team; G.crowns[other] += e.king ? 3 : 1; if (e.king) G.crowns[other] = 3;
+      ents.filter(t => t.tower && t.king && t.team === e.team).forEach(t => t.active = true);
+      $('cR').textContent = G.crowns[1]; $('cB').textContent = G.crowns[0];
+      pop(e.team ? 'TOREN GESLOOPT!' : 'JE TOREN VALT!', e.team ? '+1 KROON' : '');
+      if (e.king) end();
+    } else { for (let i = 0; i < 6; i++) { const s = glow(0xffffff, .6, .8); s.position.set(e.x, .6, e.z); scene.add(s); fx.push({m: s, v: new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), life: .4, max: .4, g: 6}); } tone(300, .15, 'square', .03, 120); }
+  }
+}
+function canHit(a, b) { if (b.dead || a.team === b.team) return false; if (b.fly && !(a.C ? a.C.air : true)) return false; if (a.C && a.C.bld && !b.building) return false; return true; }
+function findTarget(e) {
+  let best = null, bd = 1e9; const sight = e.tower ? e.rng : Math.max(6, (e.C.rng || 1) + 3);
+  for (const o of ents) { if (!canHit(e, o)) continue; if (o.tower && o.king && !o.active && e.tower) continue; const d = Math.hypot(o.x - e.x, o.z - e.z) - (o.r || 0); if (d < bd && (d < sight || (e.C && e.C.bld && o.building))) { bd = d; best = o; } }
+  return best;
+}
+function enemyTower(e) { let best = null, bd = 1e9; for (const o of ents) { if (!o.tower || o.dead || o.team === e.team) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; best = o; } } return best; }
+function shoot(a, b) {
+  const ranged = a.tower || (a.C && a.C.rng > 2);
+  if (!ranged) { hurt(b, a.C.dmg, a.team); if (a.m.userData.arm) a.swing = .25; tone(500 + Math.random() * 200, .05, 'square', .03); return; }
+  const col = a.tower ? 0xffe08a : a.k === 'draak' ? 0xff8a2a : a.k === 'tovenaar' ? 0xc06aff : a.k === 'kanon' ? 0x222222 : 0xffffff;
+  const m = a.k === 'kanon' ? new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), std(0x222222, .4, .8)) : glow(col, a.k === 'boog' ? .4 : .8);
+  m.position.set(a.x, a.tower ? (a.king ? 4 : 3.2) : a.fly ? 2.2 : 1, a.z); scene.add(m);
+  const dmg = a.tower ? a.dmg : a.C.dmg, splash = a.C && a.C.splash, team = a.team;
+  shots.push({m, from: m.position.clone(), target: b, t: 0, dur: .35, arc: a.k === 'boog' ? 1 : .3, onHit: () => { if (splash) { ents.forEach(o => { if (o.team !== team && !o.dead && Math.hypot(o.x - b.x, o.z - b.z) < splash) hurt(o, dmg * (o === b ? 1 : .7), team); }); boom(b.x, b.z, 1); } else hurt(b, dmg, team); }});
+  tone(a.tower ? 300 : 800, .06, 'triangle', .03);
+}
+function step(dt) {
+  G.t -= dt; const ot = G.t + dt;
+  if (ot > 60 && G.t <= 60) { pop('LAATSTE MINUUT', 'DUBBELE ENERGIE'); tone(660, .3, 'square', .06); }
+  if (G.t <= 0) { if (G.crowns[0] === G.crowns[1] && !G.ot) { G.ot = true; G.t = 45; pop('VERLENGING!', 'WIE NU SLOOPT, WINT'); } else return end(); }
+  if (G.ot && G.crowns[0] !== G.crowns[1]) return end();
+  const reg = (G.t < 60 || G.ot ? 2 : 1);
+  G.el[0] = Math.min(10, G.el[0] + dt * reg / 2.8); G.el[1] = Math.min(10, G.el[1] + dt * reg / LV[level].regen);
+  const m = Math.max(0, Math.floor(G.t / 60)), s = Math.max(0, Math.floor(G.t % 60)); $('time').textContent = m + ':' + String(s).padStart(2, '0');
+  ai(dt);
+  for (const e of ents) {
+    if (e.dead) continue; e.cd -= dt; e.t += dt;
+    if (e.life) { e.life -= dt; e.hp -= e.max / CARDS.kanon.life * dt; if (e.hp <= 0) { hurt(e, 1, 1 - e.team); continue; } }
+    if (e.tower && !e.active) continue;
+    const tg = findTarget(e);
+    if (tg) {
+      const d = Math.hypot(tg.x - e.x, tg.z - e.z) - (tg.r || 0) - (e.r || 0), rng = e.tower ? e.rng : e.C.rng;
+      if (d <= rng) { e.moving = false; if (e.cd <= 0) { e.cd = e.tower ? e.hit : e.C.hit; shoot(e, tg); } e.face = Math.atan2(tg.x - e.x, tg.z - e.z); continue; }
+      if (!e.tower && !e.building) moveTo(e, tg.x, tg.z, dt);
+    } else if (!e.tower && !e.building) { const t = enemyTower(e); if (t) moveTo(e, t.x, t.z, dt); }
+  }
+  // botsing tussen eenheden (zacht duwen)
+  for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) { const a = ents[i], b = ents[j]; if (a.dead || b.dead || a.fly !== b.fly) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = (a.r || .4) + (b.r || .4); if (d < min && d > 0) { const p = (min - d) / 2, nx = dx / d, nz = dz / d; if (!a.tower && !a.building) { a.x -= nx * p; a.z -= nz * p; } if (!b.tower && !b.building) { b.x += nx * p; b.z += nz * p; } } }
+  ents = ents.filter(e => !e.dead || e.tower);
+}
+function moveTo(e, tx, tz, dt) {
+  // via een brug als de rivier nog overgestoken moet worden
+  if (!e.fly && Math.sign(e.z) !== Math.sign(tz) && Math.abs(e.z) > .4) { const bx = Math.abs(e.x + 5) < Math.abs(e.x - 5) ? -5 : 5; tx = bx; tz = Math.sign(e.z) * -.1 + 0; if (Math.abs(e.x - bx) < .5 && Math.abs(e.z) < 1.4) tz = -Math.sign(e.z) * 2; }
+  const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz); if (d < .01) return;
+  const sp = e.C.spd * dt; e.x += dx / d * Math.min(sp, d); e.z += dz / d * Math.min(sp, d); e.face = Math.atan2(dx, dz); e.moving = true;
+  e.x = Math.max(-AW / 2 + .4, Math.min(AW / 2 - .4, e.x));
+}
+// ---------- Tegenstander ----------
+function ai(dt) {
+  G.aiT -= dt; if (G.aiT > 0) return; G.aiT = .6 + Math.random() * 1.2 / LV[level].ai;
+  const hand = G.hand[1], aff = hand.filter(k => CARDS[k].cost <= G.el[1]);
+  const threat = ents.filter(e => !e.dead && !e.tower && e.team === 0 && e.z < 2);
+  if (!aff.length) return;
+  let k, x, z;
+  if (threat.length && Math.random() < LV[level].ai) {
+    const t = threat.sort((a, b) => a.z - b.z)[0];
+    k = aff.includes('vuurbal') && threat.filter(o => Math.hypot(o.x - t.x, o.z - t.z) < 2.5).length >= 2 ? 'vuurbal' : aff.filter(c => c !== 'vuurbal')[0] || aff[0];
+    if (k === 'vuurbal') { x = t.x; z = t.z; } else { x = t.x + (Math.random() - .5) * 2; z = Math.min(-2, t.z - 2.5); }
+  } else {
+    if (G.el[1] < 7 + Math.random() * 3) return;
+    k = aff.filter(c => c !== 'vuurbal')[Math.floor(Math.random() * aff.filter(c => c !== 'vuurbal').length)]; if (!k) return;
+    x = Math.random() < .5 ? -5 : 5; z = CARDS[k].building ? -6 : -12 + Math.random() * 3;
+  }
+  if (k === 'vuurbal' && G.el[1] < CARDS.vuurbal.cost) return;
+  spawn(k, 1, x, z); G.el[1] -= CARDS[k].cost; cycle(1, k);
+}
+function cycle(team, k) { const h = G.hand[team], i = h.indexOf(k); h.splice(i, 1); h.push(G.queue[team].shift()); G.queue[team].push(k); }
+// ---------- Speler-invoer ----------
+let selCard = null;
+function renderHand() {
+  $('cards').innerHTML = G.hand[0].slice(0, 4).map((k, i) => `<button class="cardb ${selCard === i ? 'sel' : ''} ${CARDS[k].cost > G.el[0] ? 'poor' : ''}" data-i="${i}"><span class="cost">${CARDS[k].cost}</span><span class="ic">${CARDS[k].ic}</span>${CARDS[k].n}</button>`).join('');
+  $('next').textContent = 'Volgende: ' + CARDS[G.queue[0][0]].ic;
+}
+$('cards').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; audio(); selCard = selCard === +b.dataset.i ? null : +b.dataset.i; $('tapHint').hidden = selCard === null; tone(700, .05, 'sine', .05); renderHand(); });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+$('c').addEventListener('pointerdown', e => {
+  if (state !== 'play' || selCard === null) return; audio();
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(field)[0]; if (!hit) return;
+  const k = G.hand[0][selCard], C = CARDS[k]; let {x, z} = hit.point;
+  if (!C.spell && z < 1.4) { pop('ALLEEN OP JOUW HELFT', ''); tone(200, .2, 'sawtooth', .05); return; }
+  if (C.cost > G.el[0]) { pop('TE WEINIG ENERGIE', ''); return; }
+  x = Math.max(-AW / 2 + .6, Math.min(AW / 2 - .6, x)); z = Math.min(AL / 2 - .6, z);
+  spawn(k, 0, x, z); G.el[0] -= C.cost; cycle(0, k); selCard = null; $('tapHint').hidden = true; renderHand();
+});
+// ---------- Start/einde ----------
+function clear() { ents.forEach(e => { scene.remove(e.m); scene.remove(e.bar); }); shots.forEach(s => scene.remove(s.m)); fx.forEach(f => scene.remove(f.m)); if (G) G.ruins.forEach(r => scene.remove(r)); ents = []; shots = []; fx = []; }
+function start() {
+  audio(); clear();
+  const sh = () => DECK.slice().sort(() => Math.random() - .5);
+  const d0 = sh(), d1 = sh();
+  G = {t: 180, el: [5, 5], crowns: [0, 0], hand: [d0.slice(0, 4), d1.slice(0, 4)], queue: [d0.slice(4), d1.slice(4)], aiT: 3, ruins: [], ot: false};
+  addTower(0, false, -5, 10.5); addTower(0, false, 5, 10.5); addTower(0, true, 0, 13.6);
+  addTower(1, false, -5, -10.5); addTower(1, false, 5, -10.5); addTower(1, true, 0, -13.6);
+  $('cR').textContent = 0; $('cB').textContent = 0; selCard = null;
+  state = 'play'; show(null); $('hud').hidden = false; $('hand').hidden = false; $('pauseBtn').hidden = false; renderHand(); pop('TEN STRIJDE!', LV[level].n.toUpperCase());
+}
+function end() {
+  if (state !== 'play') return; state = 'end'; $('hud').hidden = true; $('hand').hidden = true; $('pauseBtn').hidden = true; $('tapHint').hidden = true;
+  const [b, r] = G.crowns, win = b > r, draw = b === r;
+  const wins = store.get('wins', 0) + (win ? 1 : 0); store.set('wins', wins);
+  $('eTitle').textContent = win ? 'GEWONNEN!' : draw ? 'GELIJKSPEL' : 'VERLOREN';
+  $('eStars').innerHTML = [0, 1, 2].map(i => i < b ? '👑' : '<i>👑</i>').join('');
+  $('eTxt').textContent = `Jij ${b} – ${r} tegenstander · totaal ${wins} keer gewonnen`;
+  show('sEnd'); if (win) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'sawtooth', .06, null, i * .1)); else tone(300, .6, 'sawtooth', .06, 120);
+}
+// ---------- Lus ----------
+let last = performance.now(), T = 0, shake = 0, eTick = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; T += dt;
+  if (state === 'play') { step(dt); eTick += dt; if (eTick > .15) { eTick = 0; $('eFill').style.width = G.el[0] * 10 + '%'; $('eNum').textContent = Math.floor(G.el[0]); [...$('cards').children].forEach((b, i) => b.classList.toggle('poor', CARDS[G.hand[0][i]].cost > G.el[0])); } }
+  for (const e of ents) {
+    if (e.dead) continue;
+    if (e.tower) { e.m.userData.flag.rotation.y = Math.sin(T * 3 + e.x) * .3; }
+    else {
+      e.m.position.x = e.x; e.m.position.z = e.z;
+      e.m.position.y = e.fly ? 2.2 + Math.sin(T * 3 + e.t) * .15 : e.moving ? Math.abs(Math.sin(T * 10 + e.t)) * .12 : 0;
+      if (e.face !== undefined) e.m.rotation.y = e.face + (e.team ? 0 : 0);
+      if (e.m.userData.wings) e.m.userData.wings.forEach((w, i) => w.rotation.x = Math.sin(T * 12) * .5);
+      if (e.swing > 0) { e.swing -= dt; if (e.m.userData.arm) e.m.userData.arm.rotation.x = Math.sin(e.swing / .25 * Math.PI) * 1.4; }
+    }
+    const h = e.tower ? (e.king ? 5.8 : 4.6) : e.fly ? 3.4 : (e.C.size > 1.3 ? 3 : 1.8 * e.C.size);
+    e.bar.position.set(e.x, h, e.z); e.bar.quaternion.copy(camera.quaternion);
+    const k = Math.max(0, e.hp / e.max); e.bar.userData.fg.scale.x = k; e.bar.userData.fg.position.x = -(1 - k) / 2;
+    e.bar.visible = e.hp < e.max || !e.tower;
+  }
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i]; s.t += dt; const k = Math.min(1, s.t / s.dur);
+    const to = s.target ? new THREE.Vector3(s.target.x, s.target.fly ? 2.2 : s.target.tower ? 2 : .8, s.target.z) : s.to;
+    s.m.position.lerpVectors(s.from, to, k); s.m.position.y += Math.sin(k * Math.PI) * s.arc;
+    if (k >= 1) { scene.remove(s.m); shots.splice(i, 1); s.onHit(); }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.g) f.v.y -= f.g * dt; const k = Math.max(0, f.life / f.max); f.m.material.opacity = k; if (f.ring) f.m.scale.setScalar(1 + f.ring * (1 - k)); if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
+  river.material.emissiveIntensity = .4 + Math.sin(T * 2) * .1;
+  // camera: van achter de eigen torens, schuin omhoog
+  const port = innerWidth / innerHeight < .8;
+  camera.position.set(state === 'menu' ? Math.sin(T * .2) * 8 : 0, port ? 30 : 22, port ? 17 : 16);
+  if (shake > 0) { camera.position.x += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 2); }
+  camera.lookAt(0, 0, port ? 1.5 : 0);
+  if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').innerHTML = ''; }
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+function pause() { if (state !== 'play') return; state = 'pause'; show('sPause'); }
+$('pauseBtn').onclick = pause; $('resume').onclick = () => { state = 'play'; show(null); last = performance.now(); };
+$('quit').onclick = () => { state = 'play'; G.crowns[1] = 3; end(); };
+$('again').onclick = start; $('toMenu').onclick = menu; $('play').onclick = start;
+$('lvl').onclick = () => { level = (level + 1) % 3; store.set('lvl', level); menu(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function menu() {
+  state = 'menu'; clear(); G = null; $('hud').hidden = true; $('hand').hidden = true; $('pauseBtn').hidden = true;
+  addTower(0, false, -5, 10.5); addTower(0, false, 5, 10.5); addTower(0, true, 0, 13.6); addTower(1, false, -5, -10.5); addTower(1, false, 5, -10.5); addTower(1, true, 0, -13.6);
+  $('lvl').textContent = 'Tegenstander: ' + LV[level].n; $('bestTxt').textContent = store.get('wins', 0) ? 'Gewonnen: ' + store.get('wins', 0) + ' keer' : '';
+  gfxButtons(menu); show('sMenu');
+}
+setupGfx(); menu(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
