@@ -23,11 +23,11 @@ L.game({id: 'klankjager', title: 'KLANK JAGER', sub: 'Welke klank hoor je?', col
   levels: [{n: 'Begin', d: 'Met welke klank begint het?', ico: 'b..'}, {n: 'Eind', d: 'Met welke klank eindigt het?', ico: '..s', c: '#22e6ff'}, {n: 'Lees het woord', d: 'Welk woord hoort bij het plaatje?', ico: 'Aa', c: '#ff5aa8'}],
   round(lv, i, api) {
     const w = L.pick(WORDS.filter(x => lv === 2 ? x.lv < 2 : true));
-    const ask = () => L.say(w.w); api.onSay(ask); setTimeout(ask, 250);
+    const ask = () => L.say(lv === 0 ? 'Waar begint ' + w.w + ' mee?' : lv === 1 ? 'Waar eindigt ' + w.w + ' op?' : 'Welk woord is dit? ' + w.w); api.onSay(ask); setTimeout(ask, 250);
     let correct, opts;
     if (lv < 2) { correct = lv === 0 ? w.klank[0] : w.klank[w.klank.length - 1]; const all = [...new Set(WORDS.flatMap(x => x.klank))].filter(x => x !== correct); opts = L.shuffle([correct].concat(L.shuffle(all).slice(0, 2))); }
     else { correct = w.w; opts = L.shuffle([correct].concat(L.shuffle(WORDS.filter(x => x.w !== w.w && x.w[0] === w.w[0] || x.klank.length === w.klank.length).map(x => x.w).filter(x => x !== correct)).slice(0, 2))); }
-    api.stage.innerHTML = `<div class="pic">${w.e}</div><div class="q">${lv === 0 ? 'Begint met...' : lv === 1 ? 'Eindigt op...' : 'Welk woord is het?'}</div>`;
+    api.stage.innerHTML = `<div class="pic">${w.e}</div><div class="q2"><button class="spk" id="spk" aria-label="Luister">🔊</button>${lv < 2 ? `<span class="slots">${[0, 1, 2].map(k => `<i class="${(lv === 0 && k === 0) || (lv === 1 && k === 2) ? 'on' : ''}">${(lv === 0 && k === 0) || (lv === 1 && k === 2) ? '?' : ''}</i>`).join('')}</span>` : ''}</div>`; L.$('spk').onclick = () => { L.audio(); ask(); };
     L.options(api.stage, opts.map(o => ({label: o})), (o, b) => { L.say(o.label, 1); const ok = o.label === correct; api.answer(ok, b); if (!ok) setTimeout(() => L.say(lv < 2 ? w.w + ' ' + (lv ? 'eindigt op ' : 'begint met ') + correct : 'Het is ' + w.w), 500); }, lv === 2 ? 1 : 3);
   }
 });

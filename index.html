@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arcade</title>
-<meta name="claude:search" content="Een eigen games-app voor het gezin zonder reclame of tracking, in een donkere neonstijl. Games staan in categorieën: actie en race, sport, samen spelen, puzzel, bouwen, lezen voor groep 3 en rekenen. Kies bijvoorbeeld een vliegactiegame met een straaljager, een hoverboard-race door een neonpretpark of vrije trappen en strafschoppen in een voetbalstadion bij nacht een obstakelrace tegen twintig spelers, een neon-blokpuzzel, partyspellen als Verrader, Tikkende Bom, Raad het! en Wie van ons? of sudoku. Een ouderhoek met pincode regelt speeltijd en pauzes. Lijkt op een arcade- of gameportaal.">
+<meta name="claude:search" content="Een eigen games-app voor het gezin in een donkere neonstijl. Games staan in categorieën: actie en race, sport, samen spelen, puzzel, bouwen, lezen voor groep 3 en rekenen. Kies bijvoorbeeld een vliegactiegame met een straaljager, een hoverboard-race door een neonpretpark of vrije trappen en strafschoppen in een voetbalstadion bij nacht een obstakelrace tegen twintig spelers, een neon-blokpuzzel, partyspellen als Verrader, Tikkende Bom, Raad het! en Wie van ons? of sudoku. Een ouderhoek met pincode regelt speeltijd en pauzes. Lijkt op een arcade- of gameportaal.">
 <meta name="theme-color" content="#0b0630">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="app-icons/favicon.png">
@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Arcade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="common/fonts.css">
+<script src="common/opslag.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#07041c;--ink:#f2eeff;--muted:#a79fd0;--pink:#ff2e88;--cyan:#22e6ff;--lime:#9dff3a;--gold:#ffc23a;--glass:rgba(20,12,48,.7)}
 *{box-sizing:border-box;min-width:0}
@@ -40,7 +41,7 @@ h1 small{display:block;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:4p
 <header>
   <div class="wrap">
     <div>
-      <h1>ARCADE<small>GEEN RECLAME · GEEN TRACKING</small></h1>
+      <h1>ARCADE</h1>
       <div id="tijd"></div>
     </div>
     <button class="ghost" id="toOuder">Ouderhoek</button>
@@ -51,16 +52,16 @@ h1 small{display:block;font:700 13px 'Chakra Petch',sans-serif;letter-spacing:4p
 main{padding-top:22px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px 6px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
-.cats button{flex:none;border:1px solid rgba(255,255,255,.2);background:var(--glass);border-radius:99px;padding:9px 16px;min-height:44px;font:600 15px 'Chakra Petch',sans-serif;color:var(--ink)}
+.cats button{flex:none;border:1px solid rgba(255,255,255,.2);background:var(--glass);border-radius:99px;padding:9px 16px 9px 12px;display:inline-flex;align-items:center;min-height:44px;font:600 15px 'Chakra Petch',sans-serif;color:var(--ink)}
 .cats button[aria-pressed=true]{background:var(--cc);border-color:var(--cc);color:#0a0618;box-shadow:0 0 16px color-mix(in srgb,var(--cc) 55%,transparent)}
 .cat{margin-bottom:22px}
 .cat h3{font:400 18px 'Russo One',sans-serif;letter-spacing:2px;margin:6px 0 12px;color:var(--cc);text-shadow:0 0 12px color-mix(in srgb,var(--cc) 60%,transparent);text-transform:uppercase}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
-.game{position:relative;display:block;border-radius:20px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--glass);border:1px solid rgba(255,255,255,.12);min-height:210px;isolation:isolate}
-.game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-.game::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 25%,rgba(5,3,20,.7) 55%,rgba(5,3,20,.95))}
-.game .txt b,.game .txt span{text-shadow:0 2px 8px #000}
-.game .txt{position:absolute;left:16px;right:16px;bottom:14px}
+.game{position:relative;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;text-decoration:none;color:var(--ink);background:linear-gradient(180deg,#1c1240,#120a2c);border:1px solid rgba(255,255,255,.12);isolation:isolate}
+.game img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center 35%}
+
+
+.game .txt{padding:10px 14px 14px}
 .game b{display:block;font:400 24px/1.1 'Russo One',sans-serif;letter-spacing:.5px}
 .game span{display:block;color:#d2cbf2;font-size:15px;margin-top:4px}
 .game .tag{position:absolute;top:12px;left:12px;font:400 12px 'Russo One',sans-serif;letter-spacing:2px;padding:4px 10px;border-radius:99px;background:var(--lime);color:#06210a;box-shadow:0 0 14px rgba(157,255,58,.6)}
@@ -73,9 +74,23 @@ main{padding-top:22px}
 </style>
 <main class="wrap">
 <section id="vGames">
+  <style>
+.ci{display:inline-grid;place-items:center;width:30px;height:30px;margin:-4px 8px -4px -6px;border-radius:50%;font-size:17px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--cc) 55%,#fff),var(--cc));box-shadow:0 0 12px var(--cc)}
+.ci.big{width:40px;height:40px;font-size:22px;margin:0 10px 0 0;vertical-align:middle}
+.rh{font:400 20px 'Russo One',sans-serif;margin:4px 0 10px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.mini a{display:block;text-decoration:none;color:var(--ink);text-align:center;font-size:13px}
+.mini img,.mini .th{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;border:2px solid rgba(255,255,255,.15);margin-bottom:6px;background:#140c34}
+.mini .th{display:grid;place-items:center;font-size:34px}
+.mini b{display:block;font-weight:700;line-height:1.2}
+.mine{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin-bottom:22px;padding-bottom:4px}
+.mine a{flex:none;width:96px;text-decoration:none;color:var(--ink);text-align:center;font-size:13px;font-weight:700}
+.mine img,.mine .th{display:grid;place-items:center;width:96px;height:96px;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.15);margin-bottom:5px;background:#140c34;font-size:38px}
+</style>
+  <div id="recent"></div>
+  <div id="mine"></div>
   <nav class="cats" id="cats" aria-label="Categorieën"></nav>
   <div id="games"></div>
-  <p class="note">Alles draait op dit apparaat. De speeltijd en pauzes stel je in via de Ouderhoek.</p>
 </section>
 
 <style>
@@ -140,16 +155,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // Games per categorie.
 const CATS=[
-  {id:'actie',n:'Actie & race',c:'#ff2e88'},
-  {id:'sport',n:'Sport',c:'#9dff3a'},
-  {id:'samen',n:'Samen spelen',c:'#ffc23a'},
-  {id:'denk',n:'Puzzel & strategie',c:'#22e6ff'},
-  {id:'bouw',n:'Bouwen',c:'#9b5cff'},
-  {id:'maken',n:'Spelen & maken',c:'#ff9a3a'},
-  {id:'muziek',n:'Muziek',c:'#1ed760'},
-  {id:'film',n:'Films & series',c:'#ffc23a'},
-  {id:'lezen',n:'Lezen',c:'#ff5aa8'},
-  {id:'rekenen',n:'Rekenen',c:'#ff7a1a'}
+  {id:'actie',i:'🚀',n:'Actie & race',c:'#ff2e88'},
+  {id:'sport',i:'⚽',n:'Sport',c:'#9dff3a'},
+  {id:'samen',i:'🎉',n:'Samen spelen',c:'#ffc23a'},
+  {id:'denk',i:'🧩',n:'Puzzel & strategie',c:'#22e6ff'},
+  {id:'bouw',i:'🧱',n:'Bouwen',c:'#9b5cff'},
+  {id:'maken',i:'🎨',n:'Spelen & maken',c:'#ff9a3a'},
+  {id:'lezen',i:'📖',n:'Lezen',c:'#ff5aa8'},
+  {id:'rekenen',i:'🔢',n:'Rekenen',c:'#ff7a1a'}
 ];
 const GAMES=[
   {c:'actie',d:'stormvalk',n:'Stormvalk',t:'Vlieg door hoepels en schiet drones neer'},
@@ -177,16 +190,6 @@ const GAMES=[
   {c:'maken',d:'monstermaker',n:'Monstermaker',t:'Bouw je eigen gekke monster'},
   {c:'maken',d:'tekenstudio',n:'Tekenstudio',t:'Neon tekenen met spiegelmagie'},
   {c:'maken',d:'kapsalon',n:'Kapsalon Knip & Gek',t:'De gekste kapsels knippen en verven'},
-  {c:'muziek',d:'hitsrij',n:'Hits op een rij',t:'Leg hits op het goede jaar'},
-  {c:'muziek',d:'introdj',n:'Intro-DJ',t:'Wie herkent het nummer het eerst?'},
-  {c:'muziek',d:'neonbeat',n:'Neon Beat',t:'Tik op de maat van de muziek'},
-  {c:'muziek',d:'hogerlager',n:'Ouder of nieuwer',t:'Welke hit kwam eerst?'},
-  {c:'muziek',d:'hitquiz',n:'Hitquiz',t:'Wie zingt het, en uit welk jaar?'},
-  {c:'film',d:'filmlijn',n:'Film-tijdlijn',t:'Films en series op volgorde'},
-  {c:'film',d:'emojifilm',n:'Emoji-film',t:'Raad de film uit emoji'},
-  {c:'film',d:'speeldefilm',n:'Speel de film',t:'Uitbeelden in teams'},
-  {c:'film',d:'filmduel',n:'Film-duel',t:'Wat kwam er eerst uit?'},
-  {c:'film',d:'seriequiz',n:'Seriequiz',t:'Friends, The Office en meer'},
   {c:'lezen',d:'ballon',n:'Letterballonnen',t:'Hoor de letter en knal de ballon'},
   {c:'lezen',d:'woordbouwer',n:'Woordbouwer',t:'Bouw het woord met klankblokjes'},
   {c:'lezen',d:'klankjager',n:'Klankjager',t:'Met welke klank begint het?'},
@@ -210,13 +213,36 @@ function sessionActive(){const st=S.get('start',0);return st&&minLeft()>0&&minLe
 
 function show(v){['vGames','vPauze','vOuder'].forEach(x=>$(x).hidden=x!==v);window.scrollTo(0,0)}
 
+
+// Mijn spullen: alles wat je gemaakt hebt, terug te vinden.
+function mine(){
+  const tiles=[];
+  const add=(href,img,label)=>tiles.push(`<a href="${href}">${img?`<img src="${img}" alt="">`:''}${label}</a>`);
+  const th=(e,label,href)=>tiles.push(`<a href="${href}"><span class="th">${e}</span>${label}</a>`);
+  const done=()=>{$('mine').innerHTML=tiles.length?`<h3 class="rh">💾 Mijn spullen</h3><div class="mine">${tiles.join('')}</div>`:''};
+  const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}};
+  const extra=()=>{
+    if((ls('stad.grid',[])||[]).some(Boolean))th('🏙️','Mijn stad','ministad/index.html');
+    if(localStorage.getItem('bw.world'))th('🧱','Mijn blokwereld','blokwereld/index.html#vrij');
+    done();
+  };
+  if(!window.Opslag)return extra();
+  Opslag.list().then(items=>{
+    const link={tekening:'tekenstudio/index.html#open=',monster:'monstermaker/index.html#open=',kapsel:'kapsalon/index.html#open=',pizza:'pizzeria/index.html'};
+    items.slice(0,12).forEach(it=>{const h=(link[it.soort]||'#')+(link[it.soort]&&link[it.soort].endsWith('=')?encodeURIComponent(it.id):'');add(h,it.img,esc(it.naam||({tekening:'Tekening',monster:'Monster',kapsel:'Kapsel'})[it.soort]||'Gemaakt'))});
+    extra();
+  }).catch(extra);
+}
 function renderGames(){
   const card=g=>g.soon
     ?`<div class="game soon"><div class="art" style="background:radial-gradient(90% 80% at 80% 10%,${g.soon[0]}66,transparent 60%),radial-gradient(80% 80% at 10% 100%,${g.soon[1]}55,transparent 60%),#120a30"></div><span class="tag">BINNENKORT</span><div class="txt"><b>${esc(g.n)}</b><span>${esc(g.t)}</span></div></div>`
     :`<a class="game play" href="${g.d}/index.html" data-g="${g.d}"><img src="${g.d}/icon.png" alt=""><span class="tag">SPEEL</span><div class="txt"><b>${esc(g.n)}</b><span>${esc(g.t)}</span></div></a>`;
   if(!CATS.some(c=>c.id===cat))cat='alle';
-  $('cats').innerHTML=[{id:'alle',n:'Alles',c:'#ffffff'}].concat(CATS).map(c=>`<button data-cat="${c.id}" aria-pressed="${c.id===cat}" style="--cc:${c.c}">${esc(c.n)}</button>`).join('');
-  $('games').innerHTML=CATS.filter(c=>cat==='alle'||c.id===cat).map(c=>`<section class="cat"><h3 style="--cc:${c.c}">${esc(c.n)}</h3><div class="games">${GAMES.filter(g=>g.c===c.id).map(card).join('')}</div></section>`).join('');
+  $('cats').innerHTML=[{id:'alle',i:'⭐',n:'Alles',c:'#ffffff'}].concat(CATS).map(c=>`<button data-cat="${c.id}" aria-pressed="${c.id===cat}" style="--cc:${c.c}"><span class="ci">${c.i}</span>${esc(c.n)}</button>`).join('');
+  const rec=S.get('recent',[]).map(d=>GAMES.find(g=>g.d===d)).filter(Boolean).slice(0,4);
+  $('recent').innerHTML=rec.length?`<h3 class="rh">▶ Verder spelen</h3><div class="mini">${rec.map(g=>`<a href="${g.d}/index.html" data-g="${g.d}"><img src="${g.d}/icon.png" alt=""><b>${esc(g.n)}</b></a>`).join('')}</div>`:'';
+  mine();
+  $('games').innerHTML=CATS.filter(c=>cat==='alle'||c.id===cat).map(c=>`<section class="cat"><h3 style="--cc:${c.c}"><span class="ci big">${c.i}</span>${esc(c.n)}</h3><div class="games">${GAMES.filter(g=>g.c===c.id).map(card).join('')}</div></section>`).join('');
   const m=minLeft();
   $('tijd').textContent=m===Infinity?'Speeltijd: onbeperkt':sessionActive()?'Nog '+Math.max(1,Math.ceil(m))+' minuten speeltijd':'Speeltijd: '+limit()+' minuten';
   show('vGames');

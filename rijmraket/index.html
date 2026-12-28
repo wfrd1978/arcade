@@ -31,8 +31,8 @@ L.game({id: 'rijmraket', title: 'RIJM RAKET', sub: 'Welk woord rijmt? Laat je ra
     const others = L.shuffle(RHYMES.filter(f => f !== fam).flat()).slice(0, lv === 2 ? 2 : 2);
     const good = lv === 2 ? rest.slice(0, 2) : [rest[0]];
     const opts = L.shuffle(good.concat(others));
-    api.stage.innerHTML = `<div class="rk" style="--h:${height}"><div class="rocket">🚀</div></div><div class="q">Wat rijmt op <span class="word">${base}</span>?</div>`;
-    const ask = () => L.say('Wat rijmt op ' + base + '?' + (lv === 0 ? ' ' + opts.join(', ') : '')); api.onSay(ask); setTimeout(ask, 300);
+    api.stage.innerHTML = `<div class="rk" style="--h:${height}"><div class="rocket">🚀</div></div><div class="q2"><button class="spk" id="spk" aria-label="Luister">🔊</button><span class="word">${base}</span><span style="font-size:34px">🎵❓</span></div>`;
+    const ask = () => L.say('Wat rijmt op ' + base + '?' + (lv === 0 ? ' ' + opts.join(', ') : '')); api.onSay(ask); setTimeout(ask, 300); setTimeout(() => { const k = document.getElementById('spk'); if (k) k.onclick = () => { L.audio(); ask(); }; }, 0);
     let hits = 0;
     L.options(api.stage, opts.map(o => ({label: o})), (o, b) => {
       L.say(o.label, 1);

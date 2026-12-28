@@ -105,7 +105,7 @@ const store = {get(k, d) { try { const v = localStorage.getItem(PFX + k); return
 const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true}); renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, .05, 800);
 let gfxHigh = store.get('gfx', true), sound = store.get('sound', true), composer = null;
-function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.75 : 1)); composer = null; if (gfxHigh && window.ARCADE_BLOOM && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .8, .5, .75)); composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); } catch (e) { composer = null; } } resize(); }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }
 addEventListener('resize', resize);
 const std = (c, r, m, x) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r === undefined ? .8 : r, metalness: m || 0}, x || {}));
@@ -124,7 +124,7 @@ function gfxButtons(rerender) {
 }
 
 renderer.outputEncoding = THREE.LinearEncoding;
-function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.6 : 1)); composer = null; if (gfxHigh && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .28, .4, .93)); } catch (e) { composer = null; } } resize(); }
+function setupGfx() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxHigh ? 1.6 : 1)); composer = null; if (gfxHigh && window.ARCADE_BLOOM && THREE.UnrealBloomPass) { try { composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .28, .4, .93)); } catch (e) { composer = null; } } resize(); }
 const X = 48, Y = 30, Z = 48, CS = 16;
 let world = new Uint8Array(X * Y * Z);
 const idx = (x, y, z) => (y * Z + z) * X + x;

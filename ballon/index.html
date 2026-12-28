@@ -35,7 +35,7 @@ L.game({id: 'ballon', title: 'LETTER BALLONNEN', sub: 'Luister goed en knal de j
     const pool = lv === 0 ? LETTERS : lv === 1 ? KLANKEN : LETTERS.concat(KLANKEN);
     const target = L.pick(pool), w = wordFor(target);
     const ask = () => L.say(w ? 'Knal de ' + target + ', van ' + w.w : 'Knal de ' + target);
-    api.stage.innerHTML = `<div class="q">Knal de... <button class="say" aria-label="Luister">🔊</button></div><div class="sky" id="sky"></div>`;
+    api.stage.innerHTML = `<div class="q2"><button class="spk say" aria-label="Luister">🔊</button><span style="font-size:42px">🎈👂</span></div><div class="sky" id="sky"></div>`;
     api.stage.querySelector('.say').onclick = ask; api.onSay(ask); setTimeout(ask, 300);
     const sky = L.$('sky'), n = lv === 2 ? 6 : 5, opts = L.shuffle([target].concat(L.shuffle(pool.filter(x => x !== target)).slice(0, n - 1)));
     const balls = opts.map((t, k) => { const b = document.createElement('button'); b.className = 'balloon'; b.style.setProperty('--c', COLS[k % COLS.length]); b.innerHTML = `<span>${t}</span>`; sky.appendChild(b); return {b, t, x: (k + .5) / n, y: .35 + Math.random() * .6, sp: (lv === 2 ? .16 : .1) + Math.random() * .05, ph: Math.random() * 6}; });

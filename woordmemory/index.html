@@ -31,13 +31,13 @@ L.game({id: 'woordmemory', title: 'WOORD MEMORY', sub: 'Zoek het woord bij het p
   round(lv, i, api) {
     const n = [6, 8, 10][lv], ws = L.shuffle(WORDS.filter(w => w.lv <= lv)).slice(0, n);
     const cards = L.shuffle(ws.flatMap(w => [{w, pic: true}, {w, pic: false}]));
-    api.stage.innerHTML = `<div class="q" id="mm">Gevonden: 0 / ${n}</div><div class="grid" style="--c:${n > 8 ? 5 : 4}">${cards.map((c, k) => `<button class="card" data-k="${k}"><span class="back">?</span><span class="front ${c.pic ? 'pic2' : 'txt'}">${c.pic ? c.w.e : c.w.w}</span></button>`).join('')}</div>`;
+    api.stage.innerHTML = `<div class="q" id="mm">✅ 0 / ${n}</div><div class="grid" style="--c:${n > 8 ? 5 : 4}">${cards.map((c, k) => `<button class="card" data-k="${k}"><span class="back">?</span><span class="front ${c.pic ? 'pic2' : 'txt'}">${c.pic ? c.w.e : c.w.w}</span></button>`).join('')}</div>`;
     let open = [], found = 0, tries = 0, lock = false;
     api.stage.querySelector('.grid').onclick = e => {
       const b = e.target.closest('.card'); if (!b || lock || b.classList.contains('up')) return; L.audio(); L.sfx.tap();
       const c = cards[+b.dataset.k]; b.classList.add('up'); if (!c.pic) L.say(c.w.w, 1); open.push([b, c]);
       if (open.length === 2) { tries++; const [[b1, c1], [b2, c2]] = open; open = [];
-        if (c1.w === c2.w && c1.pic !== c2.pic) { found++; setTimeout(() => { [b1, b2].forEach(x => x.classList.add('found')); L.sfx.good(); L.burstAt(b2, 20); L.$('mm').textContent = 'Gevonden: ' + found + ' / ' + n; if (found === n) api.answer(tries <= n * 1.8, null, 900); }, 350); }
+        if (c1.w === c2.w && c1.pic !== c2.pic) { found++; setTimeout(() => { [b1, b2].forEach(x => x.classList.add('found')); L.sfx.good(); L.burstAt(b2, 20); L.$('mm').textContent = '✅ ' + found + ' / ' + n; if (found === n) api.answer(tries <= n * 1.8, null, 900); }, 350); }
         else { lock = true; setTimeout(() => { b1.classList.remove('up'); b2.classList.remove('up'); lock = false; }, 1000); } }
     };
   }
