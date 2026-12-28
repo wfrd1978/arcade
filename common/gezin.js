@@ -96,4 +96,7 @@ html,body{touch-action:manipulation}\ninput,textarea,select{font-size:16px}
 }
 
 // Offline-versie: registreer de service worker ook als iemand direct een spel opent.
-try { const src = document.currentScript && document.currentScript.src; if (src && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register(new URL('../sw.js', src)).then(r => r.update && r.update()).catch(() => {}); } catch (e) {}
+try { const src = document.currentScript && document.currentScript.src; if (src && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register(new URL('../sw.js', src)).then(r => r.update && r.update()).catch(() => {});
+  // Komt er een nieuwe versie binnen, laad dan één keer opnieuw zodat je meteen de nieuwste spellen hebt.
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; try { if (sessionStorage.getItem('gz.upd')) return; sessionStorage.setItem('gz.upd', '1'); } catch (e) {} location.reload(); }); } catch (e) {}
