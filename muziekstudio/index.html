@@ -552,21 +552,38 @@ function drawWave() {
   const d = voiceBuf.getChannelData(0), step = Math.ceil(d.length / 600); x.fillStyle = '#ff3ab4';
   for (let i = 0; i < 600; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j] || 0)); const h = Math.max(2, m * 150); x.fillRect(i, 80 - h / 2, 1, h); }
 }
+// Opnemen zonder MediaRecorder: het geluid van de microfoon gaat direct de AudioContext in.
+// Dat werkt betrouwbaarder op iPhone en iPad. Tijdens het opnemen staat de iPad in 'opnemen en afspelen'.
+let recState = null;
+function setSession(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
 async function startVoice() {
   audio();
-  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen kan niet op dit apparaat'); return; }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false}});
-    const mr = new MediaRecorder(stream), chunks = [];
-    mr.ondataavailable = e => e.data.size && chunks.push(e.data);
-    mr.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop()); $('vRec').classList.remove('on'); $('vRec').innerHTML = '<i>🎙️</i><span>NEEM OP</span>';
-      try { const ab = await new Blob(chunks, {type: mr.mimeType}).arrayBuffer(); voiceBuf = await new Promise((res, rej) => ac.decodeAudioData(ab, res, rej)); revBuf = null; trimVoice(); drawWave(); $('vHint').textContent = 'Kies een effect en luister!'; playVoice('normaal'); }
-      catch (e) { toast('Dat lukte niet, probeer het nog eens'); }
-    };
-    mr.start(); recVoice = mr; $('vRec').classList.add('on'); $('vRec').innerHTML = '<i>⏹</i><span>STOP</span>'; $('vHint').textContent = '🔴 Praat of zing maar…';
-    setTimeout(() => { if (recVoice === mr && mr.state === 'recording') mr.stop(); }, 6000);
-  } catch (e) { toast('🎙️ Geef de app toestemming voor de microfoon'); }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Opnemen kan niet in deze browser. Open Arcade in Safari.'); return; }
+  setSession('play-and-record');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); }
+  catch (e) { setSession('playback'); toast(e && e.name === 'NotAllowedError' ? '🎙️ De microfoon is geblokkeerd. Zet hem aan bij de instellingen.' : '🎙️ Microfoon werkt niet (' + (e && e.name || 'fout') + ')'); return; }
+  try { if (ac.state !== 'running') await ac.resume(); } catch (e) {}
+  const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
+  const chunks = []; let n = 0;
+  proc.onaudioprocess = ev => { const d = new Float32Array(ev.inputBuffer.getChannelData(0)); chunks.push(d); n += d.length; liveWave(d); if (n > ac.sampleRate * 6) stopVoice(); };
+  src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
+  recState = {stream, src, proc, mute, chunks};
+  $('vRec').classList.add('on'); $('vRec').innerHTML = '<i>⏹</i><span>STOP</span>'; $('vHint').textContent = '🔴 Praat of zing maar…';
+}
+function liveWave(d) { const c = $('wave'), x = c.getContext('2d'); let m = 0; for (let i = 0; i < d.length; i += 8) m = Math.max(m, Math.abs(d[i])); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, 600, 160); x.fillStyle = '#ff3a5a'; const h = Math.min(150, 8 + m * 300); x.fillRect(300 - h, 80 - h / 4, h * 2, h / 2); }
+function stopVoice() {
+  const R = recState; if (!R) return; recState = null;
+  try { R.src.disconnect(); R.proc.disconnect(); R.mute.disconnect(); } catch (e) {}
+  R.stream.getTracks().forEach(t => t.stop()); setSession('playback');
+  $('vRec').classList.remove('on'); $('vRec').innerHTML = '<i>🎙️</i><span>NEEM OP</span>';
+  const len = R.chunks.reduce((a, c) => a + c.length, 0);
+  if (len < ac.sampleRate * .2) { toast('Dat was te kort, probeer het nog eens'); drawWave(); return; }
+  let peak = 0; R.chunks.forEach(c => { for (let i = 0; i < c.length; i += 4) peak = Math.max(peak, Math.abs(c[i])); });
+  if (peak < .003) { toast('🎙️ Ik hoorde niets. Staat de microfoon aan?'); drawWave(); return; }
+  const buf = ac.createBuffer(1, len, ac.sampleRate), out2 = buf.getChannelData(0); let o = 0; const k = Math.min(4, .9 / peak);
+  R.chunks.forEach(c => { for (let i = 0; i < c.length; i++) out2[o + i] = c[i] * k; o += c.length; });
+  voiceBuf = buf; revBuf = null; trimVoice(); drawWave(); $('vHint').textContent = 'Kies een effect en luister!'; playVoice('normaal');
 }
 function trimVoice() { // stilte aan het begin weghalen
   const d = voiceBuf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++; i = Math.max(0, i - 800);
@@ -586,7 +603,7 @@ function playVoice(fx) {
   send(g); s2.start(t);
   if (recOn) recEv.push({t: performance.now() - recT0, k: 'v', fx});
 }
-$('vRec').onclick = () => { if (recVoice && recVoice.state === 'recording') recVoice.stop(); else startVoice(); };
+$('vRec').onclick = () => { if (recState) stopVoice(); else startVoice(); };
 $('fx').addEventListener('pointerdown', e => { const p = e.target.closest('[data-fx]'); if (!p) return; e.preventDefault(); if (!voiceBuf) { toast('🎙️ Neem eerst iets op'); return; } playVoice(p.dataset.fx); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 260); });
 $('vPiano2').onclick = () => { if (!voiceBuf) { toast('🎙️ Neem eerst iets op'); return; } instr = 'mijnstem'; $('instr').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.i === instr)); document.querySelector('[data-t=piano]').click(); toast('🎹 Je stem zit nu op de piano!'); };
 
