@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Muziekstudio</title>
-<meta name="claude:search" content="Muziekstudio voor kinderen: speel piano met twintig klanken (piano, gitaar, fluit, orgel, harp, xylofoon, steeldrum, accordeon, synth, koor, robot, miauw, waf, kwak, scheet en je eigen stem), drum op grote pads met vijf drumstellen (ook dierenband en keukendrums), druk op tientallen dierengeluiden en gekke geluiden zoals scheten, zing met een koor in akkoorden, neem je eigen stem op met effecten (muis, reus, robot, alien, echo), bouw een beat in de beatmaker en speel bekende kinderliedjes mee. Neem je muziek op, bewaar je liedjes en speel ze later terug.">
+<meta name="claude:search" content="Muziekstudio voor kinderen: speel piano met twintig klanken (piano, gitaar, fluit, orgel, harp, xylofoon, steeldrum, accordeon, synth, koor, robot, miauw, waf, kwak, scheet en je eigen stem), drum op grote pads met vijf drumstellen (ook dierenband en keukendrums), druk op tientallen dierengeluiden en gekke geluiden zoals scheten, zing met een koor in akkoorden, laat gekke stemmen (robot, muisje, reus, alien, spook, baby) zinnen zeggen die je zelf typt, zing met acht soorten koren (kinderen, engelen, robots, spoken, kikkers, muizen, katten) in akkoorden, do-re-mi of koorliedjes in canon, bouw een beat in de beatmaker en speel bekende kinderliedjes mee. Neem je muziek op, bewaar je liedjes en speel ze later terug.">
 <link rel="stylesheet" href="../common/fonts.css">
 <script src="../common/gezin.js"></script><script src="../common/opslag.js"></script>
 <style>
@@ -89,14 +89,33 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:30px}
 .choir.sing span{animation:sing .5s infinite alternate}.choir.sing span:nth-child(2n){animation-delay:.2s}
 @keyframes sing{to{transform:translateY(-6px) scale(1.08)}}
 .cpads{grid-template-columns:repeat(3,1fr)}
-.cpads .pad{font-size:26px}
+.cpads .pad{font-size:24px;min-height:0;overflow:hidden}.cpads .pad i{font-size:22px}.dorem .pad{min-height:0;overflow:hidden;font-size:18px}.dorem .pad i{font-size:30px}
+#vKoor .choir{font-size:30px;min-height:40px}
+#vKoor .chips button{padding-top:6px;padding-bottom:6px}
 .stemtop{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
 .recbig{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a8a,#d81a3a);border:4px solid #fff;font:400 14px 'Russo One',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(255,40,80,.5)}
 .recbig i{font-style:normal;font-size:34px;line-height:1}
 .recbig.on{animation:pulse 1s infinite}
 #wave{width:100%;height:52px;border-radius:14px;background:rgba(0,0,0,.35)}
 .hint2{margin:0;color:var(--muted);font-weight:600;text-align:center;font-size:14px}
-.gpads.fx{grid-auto-rows:minmax(66px,1fr)}.gpads.fx .gpad i{font-size:28px}
+.talker{display:flex;align-items:center;gap:12px;flex:none}
+.face{font-size:64px;line-height:1;transition:transform .1s}
+.face.talk{animation:talk .16s infinite alternate}
+@keyframes talk{to{transform:scaleY(.86) translateY(4px)}}
+.bubble{flex:1;background:#fff;color:#2a1a40;border-radius:18px;padding:10px 14px;font-weight:700;position:relative;min-height:48px}
+.bubble::before{content:'';position:absolute;left:-10px;top:18px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.say{display:flex;gap:8px;flex:none}
+.say input{flex:1;min-width:0;font:600 16px 'Chakra Petch';padding:10px 12px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff}
+.say .big{padding:8px 18px;min-height:46px;font-size:22px}
+.gpads.phr{flex:1;min-height:0;overflow:auto;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(58px,1fr)}
+.gpads.phr .gpad{font-size:13px;flex-direction:row;gap:6px;padding:4px 8px;text-align:left}
+.gpads.phr .gpad i{font-size:26px}
+.seg button{flex:1}
+.dorem{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:8px}
+.ksongs{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.ksong{display:flex;align-items:center;gap:10px;border-radius:16px;padding:10px 14px;background:var(--glass);border:2px solid rgba(255,255,255,.14);text-align:left;font-weight:700}
+.ksong i{font-style:normal;font-size:28px}.ksong small{display:block;color:var(--muted);font-weight:600}
+.ksong.on{border-color:var(--gold);box-shadow:0 0 16px rgba(255,194,58,.4)}
 </style>
 </head>
 <body>
@@ -107,7 +126,7 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:30px}
     <button data-t="drums"><i>🥁</i>Drums</button>
     <button data-t="gek"><i>🤪</i>Gek</button>
     <button data-t="koor"><i>🎤</i>Koor</button>
-    <button data-t="stem"><i>🎙️</i>Stem</button>
+    <button data-t="stemmen"><i>🗣️</i>Stemmen</button>
     <button data-t="beat"><i>🎛️</i>Beat</button>
     <button data-t="mee"><i>🎵</i>Mee</button>
   </div>
@@ -125,15 +144,19 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:30px}
     <div class="gpads" id="gpads"></div>
   </section>
   <section class="view" id="vKoor" hidden>
-    <div class="chips" id="vowels"></div>
     <div class="chips" id="voices"></div>
+    <div class="chips" id="vowels"></div>
     <div class="choir" id="choirFaces"></div>
+    <div class="chips seg" id="kmode"></div>
     <div class="pads cpads" id="chords"></div>
+    <div class="dorem" id="dorem" hidden></div>
+    <div class="ksongs" id="ksongs" hidden></div>
   </section>
-  <section class="view" id="vStem" hidden>
-    <div class="stemtop"><button class="recbig" id="vRec"><i>🎙️</i><span>NEEM OP</span></button><canvas id="wave" width="600" height="160"></canvas><p class="hint2" id="vHint">Tik op de knop en zeg of zing iets (max. 6 seconden)</p></div>
-    <div class="gpads fx" id="fx"></div>
-    <button class="ghost" id="vPiano2" style="width:100%">🎹 Speel mijn stem op de piano</button>
+  <section class="view" id="vStemmen" hidden>
+    <div class="chips" id="chars"></div>
+    <div class="talker"><div class="face" id="face">🤖</div><div class="bubble" id="bubble">Kies een stem en tik op een zin!</div></div>
+    <div class="say"><input id="sayT" maxlength="80" placeholder="Typ wat ik moet zeggen…" autocomplete="off"><button class="big" id="sayB">🗣️</button></div>
+    <div class="gpads phr" id="phr"></div>
   </section>
   <section class="view" id="vBeat" hidden>
     <div class="chips" id="presets"></div>
@@ -187,11 +210,20 @@ const INSTR = [
   {id: 'piano', n: '🎹 Piano'}, {id: 'gitaar', n: '🎸 Gitaar'}, {id: 'trompet', n: '🎺 Trompet'}, {id: 'bel', n: '🔔 Bel'},
   {id: 'viool', n: '🎻 Viool'}, {id: 'fluit', n: '🪈 Fluit'}, {id: 'orgel', n: '⛪ Orgel'}, {id: 'harp', n: '🪕 Harp'}, {id: 'xylofoon', n: '🌈 Xylofoon'},
   {id: 'steeldrum', n: '🏝️ Steeldrum'}, {id: 'accordeon', n: '🪗 Accordeon'}, {id: 'synth', n: '🎛️ Synth'}, {id: 'bas', n: '🔊 Bas'}, {id: 'koor', n: '🎤 Koor'},
-  {id: 'robot', n: '🤖 Robot'}, {id: 'miauw', n: '🐱 Miauw'}, {id: 'hond', n: '🐶 Waf'}, {id: 'eend', n: '🦆 Kwak'}, {id: 'scheet', n: '💨 Scheet'}, {id: 'mijnstem', n: '🎙️ Mijn stem'}
+  {id: 'robot', n: '🤖 Robot'}, {id: 'miauw', n: '🐱 Miauw'}, {id: 'hond', n: '🐶 Waf'}, {id: 'eend', n: '🦆 Kwak'}, {id: 'scheet', n: '💨 Scheet'}
 ];
-let koorVowel = 'aa', koorKids = true;
-const FORM = {aa: [[730, 6, 1], [1090, 8, .5], [2440, 10, .25]], oe: [[300, 6, 1], [870, 8, .35], [2240, 10, .12]], ie: [[270, 6, 1], [2290, 10, .45], [3010, 12, .25]], oo: [[570, 6, 1], [840, 8, .45], [2410, 10, .15]]};
-let voiceBuf = null;
+let koorVowel = 'aa', koorType = 'kids';
+const KTYPES = {
+  kids: {n: '🧒 Kinderkoor', oct: 1, fm: 1.12, wav: 'sawtooth', vib: .012, vr: 5, att: .18, faces: ['🧒', '👧', '🧒🏽', '👦🏼', '👧🏾']},
+  groot: {n: '🧔 Grote mensen', oct: .5, fm: 1, wav: 'sawtooth', vib: .012, vr: 5, att: .2, faces: ['🧔', '👩', '👨🏽', '👵', '👨🏻‍🦳']},
+  engel: {n: '😇 Engelen', oct: 2, fm: 1.25, wav: 'triangle', vib: .007, vr: 5.5, att: .4, wet: 1.5, faces: ['😇', '👼', '😇', '👼🏽', '😇']},
+  robot: {n: '🤖 Robots', oct: 1, fm: 1, wav: 'square', vib: 0, vr: 5, att: .02, ring: 38, faces: ['🤖', '🦾', '🤖', '🦿', '🤖']},
+  spook: {n: '👻 Spoken', oct: .5, fm: .9, wav: 'triangle', vib: .045, vr: 2.6, att: .6, wet: 2.5, faces: ['👻', '💀', '👻', '🎃', '👻']},
+  kikker: {n: '🐸 Kikkers', oct: .5, fm: 1, wav: 'sawtooth', vib: 0, vr: 5, att: .02, am: 22, faces: ['🐸', '🐸', '🐊', '🐸', '🐢']},
+  muis: {n: '🐭 Muizen', oct: 2, fm: 1.45, wav: 'sawtooth', vib: .02, vr: 8, att: .04, faces: ['🐭', '🐹', '🐭', '🐰', '🐭']},
+  kat: {n: '🐱 Katten', oct: 1, fm: 1.2, wav: 'triangle', vib: .02, vr: 6, att: .1, miauw: 1, faces: ['🐱', '😺', '🐈', '😸', '🐱']}
+};
+const FORM = {la: [[730, 6, 1], [1090, 8, .5], [2440, 10, .25]], doe: [[300, 6, 1], [870, 8, .35], [2240, 10, .12]], aa: [[730, 6, 1], [1090, 8, .5], [2440, 10, .25]], oe: [[300, 6, 1], [870, 8, .35], [2240, 10, .12]], ie: [[270, 6, 1], [2290, 10, .45], [3010, 12, .25]], oo: [[570, 6, 1], [840, 8, .45], [2410, 10, .15]]};
 // Start een noot; geeft een functie terug om hem los te laten.
 function noteOn(instr, f, vel) {
   if (!audio()) return () => {};
@@ -248,12 +280,18 @@ function noteOn(instr, f, vel) {
     const o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(); o.frequency.value = f / 4; o2.type = 'square'; o2.frequency.value = f / 4; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + .4);
     const g2 = ac.createGain(); g2.gain.value = .3; o.connect(g); o2.connect(g2); g2.connect(lp); lp.connect(g); env(g, t, .005, vel * 1.1, .8, vel * .4); nodes.push(o, o2); rel = .15;
   } else if (instr === 'koor') {
-    const ff = f * (koorKids ? 1 : .5), out2 = ac.createGain(); out2.gain.value = 1; out2.connect(g);
+    const K = KTYPES[koorType], ff = f * K.oct, out2 = ac.createGain(); out2.gain.value = 1; out2.connect(g);
     let flt;
-    if (koorVowel === 'mm') { flt = [ac.createBiquadFilter()]; flt[0].type = 'lowpass'; flt[0].frequency.value = 520; flt[0].connect(out2); }
-    else flt = FORM[koorVowel].map(([fr, q, v]) => { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.frequency.value = fr * (koorKids ? 1.12 : 1); b.Q.value = q; bg.gain.value = v * 3; b.connect(bg); bg.connect(out2); return b; });
-    [-9, 0, 8, 15].forEach((dt, k) => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = ff; o.detune.value = dt; const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5 + k * .4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(ff * .012, t + .5); lfo.connect(lg); lg.connect(o.frequency); const og = ac.createGain(); og.gain.value = .12; o.connect(og); flt.forEach(b => og.connect(b)); nodes.push(o, lfo); });
-    env(g, t, .18, vel * .6, .2, vel * .5); rel = .45;
+    if (koorVowel === 'mm') { flt = [ac.createBiquadFilter()]; flt[0].type = 'lowpass'; flt[0].frequency.value = 520 * K.fm; flt[0].connect(out2); }
+    else flt = FORM[koorVowel].map(([fr, q, v], k) => { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; const F = fr * K.fm; if (koorVowel === 'la' && k === 0) { b.frequency.setValueAtTime(F * .4, t); b.frequency.linearRampToValueAtTime(F, t + .09); } else b.frequency.value = F; if (K.miauw && k < 2) { b.frequency.setValueAtTime(F * .6, t); b.frequency.linearRampToValueAtTime(F * 1.3, t + .25); b.frequency.linearRampToValueAtTime(F, t + .5); } b.Q.value = q; bg.gain.value = v * 3; b.connect(bg); bg.connect(out2); return b; });
+    [-9, 0, 8, 15].forEach((dt, k) => { const o = ac.createOscillator(); o.type = K.wav; o.frequency.value = ff; o.detune.value = dt * (K.vib ? 1 : .3); if (K.miauw) { o.frequency.setValueAtTime(ff * .8, t); o.frequency.exponentialRampToValueAtTime(ff, t + .2); }
+      if (K.vib) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = K.vr + k * .4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(ff * K.vib, t + .5); lfo.connect(lg); lg.connect(o.frequency); nodes.push(lfo); }
+      const og = ac.createGain(); og.gain.value = K.wav === 'square' ? .07 : .12; o.connect(og); flt.forEach(b => og.connect(b)); nodes.push(o); });
+    if (K.ring) { const am = ac.createGain(); out2.disconnect(); out2.connect(am); am.connect(g); am.gain.value = .5; const l = ac.createOscillator(), lg = ac.createGain(); l.type = 'square'; l.frequency.value = K.ring; lg.gain.value = .5; l.connect(lg); lg.connect(am.gain); nodes.push(l); }
+    if (K.am) { const am = ac.createGain(); out2.disconnect(); out2.connect(am); am.connect(g); am.gain.value = .55; const l = ac.createOscillator(), lg = ac.createGain(); l.type = 'square'; l.frequency.value = K.am; lg.gain.value = .45; l.connect(lg); lg.connect(am.gain); nodes.push(l); }
+    if (K.wet) { const w = ac.createGain(); w.gain.value = K.wet; g.connect(w); w.connect(rev); }
+    if (koorVowel === 'doe') { const ns = ac.createBufferSource(), ng = ac.createGain(), nl = ac.createBiquadFilter(); ns.buffer = noiseBuf(); nl.type = 'lowpass'; nl.frequency.value = 1500; ng.gain.setValueAtTime(.5, t); ng.gain.exponentialRampToValueAtTime(.001, t + .05); ns.connect(nl); nl.connect(ng); ng.connect(g); ns.start(t); ns.stop(t + .08); }
+    env(g, t, Math.max(.02, koorVowel === 'la' || koorVowel === 'doe' ? Math.min(K.att, .06) : K.att), vel * .6, .2, vel * .5); rel = K.wet ? .8 : .4;
   } else if (instr === 'hond') {
     [0, .2].forEach(d => { const o = ac.createOscillator(), og = ac.createGain(), bp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.3, t + d); o.frequency.exponentialRampToValueAtTime(f * .7, t + d + .13); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 2; og.gain.setValueAtTime(.0001, t + d); og.gain.exponentialRampToValueAtTime(1, t + d + .01); og.gain.exponentialRampToValueAtTime(.0001, t + d + .15); o.connect(bp); bp.connect(og); og.connect(g); nodes.push(o); });
     g.gain.value = vel; rel = .3;
@@ -265,9 +303,6 @@ function noteOn(instr, f, vel) {
     const l2 = ac.createOscillator(), lg2 = ac.createGain(); l2.type = 'square'; l2.frequency.value = 17; lg2.gain.value = .4; am.gain.value = .6; l2.connect(lg2); lg2.connect(am.gain);
     const ns = ac.createBufferSource(); ns.buffer = noiseBuf(); ns.loop = true; const nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 300; const ng = ac.createGain(); ng.gain.value = .5; ns.connect(nl); nl.connect(ng); ng.connect(am);
     o.connect(lp); lp.connect(am); am.connect(g); env(g, t, .02, vel * 1.3, .2, vel * 1); nodes.push(o, l1, l2, ns); rel = .12;
-  } else if (instr === 'mijnstem') {
-    if (!voiceBuf) { toast('🎙️ Neem eerst je stem op bij Stem'); return () => {}; }
-    const s2 = ac.createBufferSource(); s2.buffer = voiceBuf; s2.playbackRate.value = f / 261.63; s2.connect(g); g.gain.value = vel * 1.6; nodes.push(s2); rel = .1;
   } else if (instr === 'miauw') {
     const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .75, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + .18); o.frequency.exponentialRampToValueAtTime(f * .9, t + .5);
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(1800, t + .2); bp.frequency.linearRampToValueAtTime(700, t + .5);
@@ -523,108 +558,114 @@ $('gpads').addEventListener('pointerdown', e => { const p = e.target.closest('[d
 // ---------- Koor ----------
 const CHORDS = [['C', [60, 64, 67]], ['Dm', [62, 65, 69]], ['Em', [64, 67, 71]], ['F', [65, 69, 72]], ['G', [67, 71, 74]], ['Am', [69, 72, 76]], ['E', [64, 68, 71]], ['A', [69, 73, 76]], ['Bes', [70, 74, 77]]];
 const CCOL = ['#ff3ab4', '#ff8a2a', '#ffd23a', '#9dff3a', '#22e6ff', '#3a8aff', '#9b5cff', '#ff5a5a', '#ff9ad8'];
+let kmode = 'akk', ksong = -1, ktimers = [];
+const SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+const third = m => { const i = SCALE.indexOf(m); return i >= 2 ? SCALE[i - 2] : i >= 0 ? m - 12 + (i === 0 ? 8 : 9) : m - 4; };
+const KSONGS = [
+  {n: 'Vader Jacob', t: 'In canon: drie groepen na elkaar', canon: 3, songI: 0},
+  {n: 'Altijd is Kortjakje ziek', t: 'Twee stemmen', songI: 1},
+  {n: 'Alle eendjes zwemmen', t: 'Twee stemmen', songI: 2},
+  {n: 'Ode aan de vreugde', t: 'Twee stemmen', songI: 3},
+  {n: 'Hoedje van papier', t: 'Twee stemmen', songI: 4}
+];
 function drawKoor() {
-  $('vowels').innerHTML = [['aa', 'Aaaa'], ['oe', 'Oeeh'], ['oo', 'Oooh'], ['ie', 'Iiii'], ['mm', 'Mmmm']].map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === koorVowel}">${n}</button>`).join('');
-  $('voices').innerHTML = `<button data-k="1" aria-pressed="${koorKids}">🧒 Kinderkoor</button><button data-k="0" aria-pressed="${!koorKids}">🧔 Grote mensen</button>`;
-  $('choirFaces').innerHTML = (koorKids ? ['🧒', '👧', '🧒🏽', '👦🏼', '👧🏾'] : ['🧔', '👩', '👨🏽', '👵', '👨🏻‍🦳']).map(f => `<span>${f}</span>`).join('');
+  $('voices').innerHTML = Object.entries(KTYPES).map(([k, v]) => `<button data-k="${k}" aria-pressed="${k === koorType}">${v.n}</button>`).join('');
+  $('vowels').innerHTML = [['aa', 'Aaaa'], ['oe', 'Oeeh'], ['oo', 'Oooh'], ['ie', 'Iiii'], ['mm', 'Mmmm'], ['la', 'La la'], ['doe', 'Doe doe']].map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === koorVowel}">${n}</button>`).join('');
+  $('choirFaces').innerHTML = KTYPES[koorType].faces.map(f => `<span>${f}</span>`).join('');
+  $('kmode').innerHTML = [['akk', '🎶 Akkoord'], ['zing', '🎵 Do-re-mi'], ['lied', '📜 Liedjes']].map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === kmode}">${n}</button>`).join('');
+  $('chords').hidden = kmode !== 'akk'; $('dorem').hidden = kmode !== 'zing'; $('ksongs').hidden = kmode !== 'lied';
   $('chords').innerHTML = CHORDS.map(([n], i) => `<button class="pad" data-ch="${i}" style="--c:${CCOL[i]}"><i>🎶</i>${n}</button>`).join('');
+  $('dorem').innerHTML = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si', 'do'].map((n, i) => `<button class="pad" data-dm="${SCALE[i]}" style="--c:${CCOL[i]}"><i>${KTYPES[koorType].faces[i % 5]}</i>${n}</button>`).join('');
+  $('ksongs').innerHTML = KSONGS.map((k, i) => `<button class="ksong ${i === ksong ? 'on' : ''}" data-ks="${i}"><i>${i === ksong ? '⏹' : '▶'}</i><div>${k.n}<small>${k.t}</small></div></button>`).join('');
 }
-$('vowels').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; koorVowel = b.dataset.v; drawKoor(); };
-$('voices').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; koorKids = b.dataset.k === '1'; drawKoor(); };
+$('vowels').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; koorVowel = b.dataset.v; drawKoor(); noteShort('koor', mf(67), .5); };
+$('voices').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; koorType = b.dataset.k; drawKoor(); [60, 64, 67].forEach(m => noteShort('koor', mf(m), .7)); };
+$('kmode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; kmode = b.dataset.m; drawKoor(); };
+function stopKsong() { ktimers.forEach(clearTimeout); ktimers = []; ksong = -1; $('choirFaces').classList.remove('sing'); }
+function singSong(i) {
+  stopKsong(); audio(); ksong = i; const K = KSONGS[i], S = SONGS[K.songI].s, beat = .45; let total = 0;
+  const voicePart = (offsetBeats, harm) => { let t = offsetBeats * beat; S.forEach(([m, d]) => { const at = t * 1000, dur = d * beat * .92; ktimers.push(setTimeout(() => { noteShort('koor', mf(harm ? third(m) : m), dur); if (recOn) recEv.push({t: performance.now() - recT0, k: 'n', i: 'koor', m: harm ? third(m) : m, d: dur}); }, at)); t += d * beat; }); total = Math.max(total, t); };
+  if (K.canon) { for (let c = 0; c < K.canon; c++) voicePart(c * 8, false); } else { voicePart(0, false); voicePart(0, true); }
+  $('choirFaces').classList.add('sing');
+  ktimers.push(setTimeout(() => { stopKsong(); drawKoor(); toast('👏 Bravo, koor!'); FX.applaus && drum('applaus'); }, total * 1000 + 600));
+  drawKoor();
+}
+$('ksongs').onclick = e => { const b = e.target.closest('[data-ks]'); if (!b) return; const i = +b.dataset.ks; if (i === ksong) { stopKsong(); drawKoor(); } else singSong(i); };
 {
   const held = new Map();
-  $('chords').addEventListener('pointerdown', e => {
-    const p = e.target.closest('[data-ch]'); if (!p) return; e.preventDefault(); audio(); try { p.setPointerCapture(e.pointerId); } catch (er) {}
-    const notes = CHORDS[+p.dataset.ch][1].concat([CHORDS[+p.dataset.ch][1][0] - 12]); const t0 = performance.now();
-    held.set(e.pointerId, {p, t0, rt: recT0, notes, offs: notes.map(m => noteOn('koor', mf(m), .45))}); p.classList.add('on'); $('choirFaces').classList.add('sing');
-  });
-  const up = e => { const h = held.get(e.pointerId); if (!h) return; h.offs.forEach(f => f()); h.p.classList.remove('on'); if (recOn) h.notes.forEach(m => recEv.push({t: h.t0 - recT0, k: 'n', i: 'koor', m, d: Math.max(.3, (performance.now() - h.t0) / 1000)})); held.delete(e.pointerId); if (!held.size) $('choirFaces').classList.remove('sing'); };
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('chords').addEventListener(ev, up));
+  const down = e => {
+    const p = e.target.closest('[data-ch],[data-dm]'); if (!p) return; e.preventDefault(); audio(); try { p.setPointerCapture(e.pointerId); } catch (er) {}
+    const notes = p.dataset.ch != null ? CHORDS[+p.dataset.ch][1].concat([CHORDS[+p.dataset.ch][1][0] - 12]) : [+p.dataset.dm]; const t0 = performance.now();
+    held.set(e.pointerId, {p, t0, notes, offs: notes.map(m => noteOn('koor', mf(m), notes.length > 1 ? .45 : .6))}); p.classList.add('on'); $('choirFaces').classList.add('sing');
+  };
+  const up = e => { const h = held.get(e.pointerId); if (!h) return; h.offs.forEach(f => f()); h.p.classList.remove('on'); if (recOn) h.notes.forEach(m => recEv.push({t: h.t0 - recT0, k: 'n', i: 'koor', m, d: Math.max(.3, (performance.now() - h.t0) / 1000)})); held.delete(e.pointerId); if (!held.size && ksong < 0) $('choirFaces').classList.remove('sing'); };
+  ['chords', 'dorem'].forEach(id => { $(id).addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $(id).addEventListener(ev, up)); });
 }
 
-// ---------- Mijn stem ----------
-const FXS = [['normaal', '🙂', 'Gewoon'], ['muis', '🐭', 'Muizenstem'], ['reus', '🧌', 'Reuzenstem'], ['robot', '🤖', 'Robot'], ['alien', '👽', 'Alien'], ['echo', '⛰️', 'Echo'], ['kerk', '⛪', 'Grote zaal'], ['terug', '🔄', 'Achterstevoren']];
-let recVoice = null, revBuf = null;
-function drawStem() { $('fx').innerHTML = FXS.map(([k, e, n], i) => `<button class="gpad" data-fx="${k}" style="--c:${GCOL[i % GCOL.length]}"><i>${e}</i>${n}</button>`).join(''); drawWave(); }
-function drawWave() {
-  const c = $('wave'), x = c.getContext('2d'); x.clearRect(0, 0, 600, 160);
-  if (!voiceBuf) { x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 26px Chakra Petch'; x.textAlign = 'center'; x.fillText('nog geen opname', 300, 90); return; }
-  const d = voiceBuf.getChannelData(0), step = Math.ceil(d.length / 600); x.fillStyle = '#ff3ab4';
-  for (let i = 0; i < 600; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j] || 0)); const h = Math.max(2, m * 150); x.fillRect(i, 80 - h / 2, 1, h); }
+// ---------- Gekke stemmen ----------
+const CHARS = [
+  {k: 'robot', e: '🤖', n: 'Robot', p: .5, r: .85, bp: 140, form: 'robot'},
+  {k: 'muis', e: '🐭', n: 'Muisje', p: 2, r: 1.35, bp: 600},
+  {k: 'reus', e: '🧌', n: 'Reus', p: .1, r: .7, bp: 70},
+  {k: 'alien', e: '👽', n: 'Alien', p: 1.9, r: 1.9, bp: 420},
+  {k: 'spook', e: '👻', n: 'Spook', p: .3, r: .55, bp: 110},
+  {k: 'baby', e: '👶', n: 'Baby', p: 1.8, r: .8, bp: 450},
+  {k: 'slak', e: '🐌', n: 'Slak', p: 1, r: .4, bp: 200},
+  {k: 'raket', e: '🚀', n: 'Raket', p: 1.3, r: 2.6, bp: 300},
+  {k: 'heks', e: '🧙', n: 'Tovenaar', p: .75, r: .8, bp: 180},
+  {k: 'opa', e: '👴', n: 'Opa', p: .6, r: .7, bp: 120}
+];
+const PHR = [['👋', 'Hallo allemaal!'], ['🤖', 'Ik ben een robot. Bliep bliep!'], ['💨', 'Wie heeft er een scheet gelaten?'], ['🕺', 'Tijd om te dansen!'], ['🍕', 'Ik heb zo’n honger!'], ['🎉', 'Hoera, feest!'], ['🪄', 'Abracadabra, simsalabim!'], ['😴', 'Welterusten, slaap lekker.'], ['🦖', 'Ik ben een gevaarlijke dino. Rooaar!'], ['🍦', 'Mag ik een ijsje?'], ['🙈', 'Oeps, foutje!'], ['❤️', 'Ik hou van jou!']];
+let curChar = CHARS[0], nlVoice = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); nlVoice = vs.find(v => /^nl(-|_)NL/i.test(v.lang)) || vs.find(v => /^nl/i.test(v.lang)) || null; } catch (e) {} }
+if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+function drawStemmen() {
+  $('chars').innerHTML = CHARS.map(c => `<button data-c="${c.k}" aria-pressed="${c === curChar}">${c.e} ${c.n}</button>`).join('');
+  $('face').textContent = curChar.e;
+  $('phr').innerHTML = PHR.map(([e, t], i) => `<button class="gpad" data-p="${i}" style="--c:${GCOL[i % GCOL.length]}"><i>${e}</i>${t}</button>`).join('');
 }
-// Opnemen zonder MediaRecorder: het geluid van de microfoon gaat direct de AudioContext in.
-// Dat werkt betrouwbaarder op iPhone en iPad. Tijdens het opnemen staat de iPad in 'opnemen en afspelen'.
-let recState = null;
-function setSession(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
-async function startVoice() {
-  audio();
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Opnemen kan niet in deze browser. Open Arcade in Safari.'); return; }
-  let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
-  if (inFrame) { showMicHelp('frame'); return; }
-  setSession('play-and-record');
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); }
-  catch (e) { setSession('playback'); showMicHelp(e && e.name === 'NotAllowedError' ? 'denied' : 'other', e && e.name); return; }
-  try { if (ac.state !== 'running') await ac.resume(); } catch (e) {}
-  const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
-  const chunks = []; let n = 0;
-  proc.onaudioprocess = ev => { const d = new Float32Array(ev.inputBuffer.getChannelData(0)); chunks.push(d); n += d.length; liveWave(d); if (n > ac.sampleRate * 6) stopVoice(); };
-  src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
-  recState = {stream, src, proc, mute, chunks};
-  $('vRec').classList.add('on'); $('vRec').innerHTML = '<i>⏹</i><span>STOP</span>'; $('vHint').textContent = '🔴 Praat of zing maar…';
+function babble(text, C) { // brabbeltaal als er geen spraak is (of voor de robot erbij)
+  if (!audio()) return 0; const syl = Math.max(3, Math.min(24, Math.round(text.replace(/[^a-z]/gi, '').length / 2.5))), dur = .13 / Math.max(.4, C.r), base = C.bp * 2;
+  const vow = [[730, 1090], [300, 870], [270, 2290], [570, 840], [530, 1840]];
+  for (let k = 0; k < syl; k++) {
+    const t = ac.currentTime + k * dur * 1.15, o = ac.createOscillator(), g2 = ac.createGain(), [f1, f2] = vow[Math.floor(Math.random() * vow.length)];
+    o.type = C.form === 'robot' ? 'square' : 'sawtooth'; o.frequency.setValueAtTime(base * (1 + (Math.random() - .5) * .3), t); o.frequency.linearRampToValueAtTime(base * (k === syl - 1 ? .8 : 1.05), t + dur);
+    const b1 = ac.createBiquadFilter(), b2 = ac.createBiquadFilter(); b1.type = b2.type = 'bandpass'; b1.frequency.value = f1 * (C.p > 1.5 ? 1.3 : 1); b2.frequency.value = f2 * (C.p > 1.5 ? 1.3 : 1); b1.Q.value = 5; b2.Q.value = 7;
+    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.9, t + .02); g2.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(b1); o.connect(b2); b1.connect(g2); b2.connect(g2); g2.connect(out); const wv = ac.createGain(); wv.gain.value = .4; g2.connect(wv); wv.connect(rev); o.start(t); o.stop(t + dur + .05);
+  }
+  return syl * dur * 1.15;
 }
-function showMicHelp(kind, err) {
-  const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  let h;
-  if (kind === 'frame') h = '<p>In deze weergave (bijvoorbeeld via de Claude-app) mag Arcade de microfoon niet gebruiken.</p><p><b>Oplossing:</b> open Arcade in Safari via <b>wfrd1978.github.io/arcade</b>, of via het Arcade-icoon op je beginscherm.</p>';
-  else if (kind === 'denied') h = app ? '<p>De microfoon is geweigerd voor de Arcade-app op je beginscherm.</p><p><b>Oplossing:</b> sluit Arcade helemaal af (omhoog vegen in het app-overzicht), open hem opnieuw en tik op <b>Sta toe</b> zodra de vraag komt.</p><p>Komt de vraag niet? Kijk bij Instellingen › Schermtijd › Inhoud- en privacybeperkingen › Microfoon.</p>'
-    : '<p>De microfoon is geweigerd voor deze website.</p><p><b>Oplossing in Safari:</b> tik links in de adresbalk op <b>aA</b> (of het icoontje met schuifjes) › <b>Website-instellingen</b> › <b>Microfoon</b> › <b>Sta toe</b>. Laad de pagina daarna opnieuw.</p><p>Staat er geen Microfoon? Kijk bij Instellingen › Apps › Safari › Microfoon, of bij Schermtijd › Inhoud- en privacybeperkingen.</p>';
-  else h = `<p>De microfoon start niet (${err || 'onbekend'}). Misschien gebruikt een andere app hem, zoals FaceTime of een spraakmemo.</p><p>Sluit die app en probeer het opnieuw.</p>`;
-  $('shT').textContent = '🎙️ Microfoon'; $('shB').innerHTML = `<div style="font-weight:600;line-height:1.45">${h}</div>`; $('sheet').hidden = false;
+function say(text) {
+  text = (text || '').trim(); if (!text) return; const C = curChar; $('bubble').textContent = text; const face = $('face'); face.classList.add('talk');
+  const done = () => face.classList.remove('talk');
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    try {
+      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'nl-NL'; if (nlVoice) u.voice = nlVoice; u.pitch = C.p; u.rate = C.r; u.volume = 1;
+      u.onend = done; u.onerror = () => { done(); setTimeout(done, babble(text, C) * 1000); };
+      speechSynthesis.speak(u);
+      if (C.k === 'robot') { [0, .25].forEach(d => setTimeout(() => drum('blip'), d * 1000)); }
+      if (C.k === 'spook') drum('ufo', 0, .5);
+      if (C.k === 'raket') drum('rise');
+      setTimeout(done, 12000);
+      return;
+    } catch (e) {}
+  }
+  setTimeout(done, babble(text, C) * 1000);
 }
-function liveWave(d) { const c = $('wave'), x = c.getContext('2d'); let m = 0; for (let i = 0; i < d.length; i += 8) m = Math.max(m, Math.abs(d[i])); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, 600, 160); x.fillStyle = '#ff3a5a'; const h = Math.min(150, 8 + m * 300); x.fillRect(300 - h, 80 - h / 4, h * 2, h / 2); }
-function stopVoice() {
-  const R = recState; if (!R) return; recState = null;
-  try { R.src.disconnect(); R.proc.disconnect(); R.mute.disconnect(); } catch (e) {}
-  R.stream.getTracks().forEach(t => t.stop()); setSession('playback');
-  $('vRec').classList.remove('on'); $('vRec').innerHTML = '<i>🎙️</i><span>NEEM OP</span>';
-  const len = R.chunks.reduce((a, c) => a + c.length, 0);
-  if (len < ac.sampleRate * .2) { toast('Dat was te kort, probeer het nog eens'); drawWave(); return; }
-  let peak = 0; R.chunks.forEach(c => { for (let i = 0; i < c.length; i += 4) peak = Math.max(peak, Math.abs(c[i])); });
-  if (peak < .003) { toast('🎙️ Ik hoorde niets. Staat de microfoon aan?'); drawWave(); return; }
-  const buf = ac.createBuffer(1, len, ac.sampleRate), out2 = buf.getChannelData(0); let o = 0; const k = Math.min(4, .9 / peak);
-  R.chunks.forEach(c => { for (let i = 0; i < c.length; i++) out2[o + i] = c[i] * k; o += c.length; });
-  voiceBuf = buf; revBuf = null; trimVoice(); drawWave(); $('vHint').textContent = 'Kies een effect en luister!'; playVoice('normaal');
-}
-function trimVoice() { // stilte aan het begin weghalen
-  const d = voiceBuf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++; i = Math.max(0, i - 800);
-  if (i > 0 && i < d.length - 2000) { const nb = ac.createBuffer(1, d.length - i, voiceBuf.sampleRate); nb.getChannelData(0).set(d.subarray(i)); voiceBuf = nb; }
-}
-function playVoice(fx) {
-  if (!voiceBuf || !audio()) return; const t = ac.currentTime, s2 = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.6;
-  if (fx === 'terug') { if (!revBuf) { revBuf = ac.createBuffer(1, voiceBuf.length, voiceBuf.sampleRate); const a = voiceBuf.getChannelData(0), b = revBuf.getChannelData(0); for (let i = 0; i < a.length; i++) b[i] = a[a.length - 1 - i]; } s2.buffer = revBuf; } else s2.buffer = voiceBuf;
-  let node = s2;
-  if (fx === 'muis') s2.playbackRate.value = 1.75;
-  if (fx === 'reus') s2.playbackRate.value = .6;
-  if (fx === 'alien') { s2.playbackRate.value = 1.25; lfoTo(s2.playbackRate, 7, .18, t, voiceBuf.duration + 1); }
-  if (fx === 'robot') { const rm = ac.createGain(); rm.gain.value = 0; lfoTo(rm.gain, 55, 1, t, voiceBuf.duration + .5, 'square'); s2.connect(rm); node = rm; }
-  node.connect(g);
-  if (fx === 'echo') { const dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = .32; fb.gain.value = .5; g.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); }
-  if (fx === 'kerk') { const wet = ac.createGain(); wet.gain.value = 2.5; g.connect(wet); wet.connect(rev); }
-  send(g); s2.start(t);
-  if (recOn) recEv.push({t: performance.now() - recT0, k: 'v', fx});
-}
-$('vRec').onclick = () => { if (recState) stopVoice(); else startVoice(); };
-$('fx').addEventListener('pointerdown', e => { const p = e.target.closest('[data-fx]'); if (!p) return; e.preventDefault(); if (!voiceBuf) { toast('🎙️ Neem eerst iets op'); return; } playVoice(p.dataset.fx); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 260); });
-$('vPiano2').onclick = () => { if (!voiceBuf) { toast('🎙️ Neem eerst iets op'); return; } instr = 'mijnstem'; $('instr').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.i === instr)); document.querySelector('[data-t=piano]').click(); toast('🎹 Je stem zit nu op de piano!'); };
+$('chars').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; audio(); curChar = CHARS.find(c => c.k === b.dataset.c); drawStemmen(); say({robot: 'Bliep bliep, ik ben een robot.', muis: 'Piep piep, ik ben een muisje!', reus: 'Ik ben een grote reus.', alien: 'Ik kom van een andere planeet!', spook: 'Oeoeoe, ik ben een spook.', baby: 'Gaga, goegoe!', slak: 'Ik ben een heel trage slak.', raket: 'Drie, twee, een, lancering!', heks: 'Abracadabra!', opa: 'Vroeger was alles beter.'}[curChar.k]); };
+$('phr').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; audio(); say(PHR[+b.dataset.p][1]); });
+$('sayB').onclick = () => { audio(); say($('sayT').value || 'Typ eerst iets in het vakje!'); };
+$('sayT').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sayB').click(); } });
+function playVoice() {}
 
 // ---------- Tabs ----------
 let tab = 'piano';
 $('tabs').onclick = e => {
   const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t;
   $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  const VIEWS = {piano: 'vPiano', drums: 'vDrums', gek: 'vGek', koor: 'vKoor', stem: 'vStem', beat: 'vBeat', mee: 'vMee'}; Object.values(VIEWS).forEach(v => $(v).hidden = v !== VIEWS[tab]);
-  if (tab === 'gek') drawGek(); if (tab === 'koor') drawKoor(); if (tab === 'stem') drawStem();
+  const VIEWS = {piano: 'vPiano', drums: 'vDrums', gek: 'vGek', koor: 'vKoor', stemmen: 'vStemmen', beat: 'vBeat', mee: 'vMee'}; Object.values(VIEWS).forEach(v => $(v).hidden = v !== VIEWS[tab]);
+  if (tab === 'gek') drawGek(); if (tab === 'koor') drawKoor(); if (tab === 'stemmen') drawStemmen(); if (tab !== 'koor' && ksong >= 0) { stopKsong(); } if (tab !== 'stemmen') { try { speechSynthesis.cancel(); } catch (e) {} }
   $('beatInd').hidden = !beatOn || tab === 'beat';
   if (tab === 'mee') drawMee();
 };
