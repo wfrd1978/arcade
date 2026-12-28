@@ -25,7 +25,7 @@
   const st = document.createElement('style');
   st.textContent = `html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-html{touch-action:manipulation}
+html,body{touch-action:manipulation}\ninput,textarea,select{font-size:16px}
 #gz-bar #gz-home{position:fixed;z-index:9999;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:50px;height:50px;border-radius:16px;padding:0;margin:0;color:#fff;display:grid;place-items:center;font-size:26px;line-height:1;text-decoration:none;background:rgba(8,10,28,.78);border:2px solid rgba(255,255,255,.45);box-shadow:0 4px 14px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #gz-bar #gz-home:active{transform:scale(.92)}
 #gz-bar #gz-time{position:fixed;z-index:9998;left:calc(max(10px,env(safe-area-inset-left)) + 60px);top:calc(max(10px,env(safe-area-inset-top)) + 14px);font:700 13px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:rgba(8,10,28,.6);padding:4px 10px;border-radius:99px;pointer-events:none}
@@ -33,6 +33,9 @@ html{touch-action:manipulation}
 .gz-help-btn{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:8px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
 .gz-help-hide{display:none!important}`;
   document.head.appendChild(st);
+  // Niet per ongeluk inzoomen (dubbeltik of knijpen).
+  ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
+  document.addEventListener('dblclick', e => e.preventDefault(), {passive: false});
   document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
 
   window.addEventListener('DOMContentLoaded', () => {

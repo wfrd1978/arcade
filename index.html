@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Arcade</title>
 <meta name="claude:search" content="Een eigen games-app voor het gezin in een donkere neonstijl. Games staan in categorieën: actie en race, sport, samen spelen, puzzel, bouwen, lezen voor groep 3 en rekenen. Kies bijvoorbeeld een vliegactiegame met een straaljager, een hoverboard-race door een neonpretpark of vrije trappen en strafschoppen in een voetbalstadion bij nacht een obstakelrace tegen twintig spelers, een neon-blokpuzzel, partyspellen als Verrader, Tikkende Bom, Raad het! en Wie van ons? of sudoku. Een ouderhoek met pincode regelt speeltijd en pauzes. Lijkt op een arcade- of gameportaal.">
 <meta name="theme-color" content="#0b0630">
@@ -15,6 +15,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="common/fonts.css">
 <script src="common/opslag.js"></script>
+<style>html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}input{-webkit-user-select:text;user-select:text;font-size:16px}</style>
+<script>
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>{if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()});
+</script>
 <style>
 :root{color-scheme:dark;--bg:#07041c;--ink:#f2eeff;--muted:#a79fd0;--pink:#ff2e88;--cyan:#22e6ff;--lime:#9dff3a;--gold:#ffc23a;--glass:rgba(20,12,48,.7)}
 *{box-sizing:border-box;min-width:0}
