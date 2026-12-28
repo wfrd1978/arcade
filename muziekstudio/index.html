@@ -559,10 +559,12 @@ function setSession(t) { try { if (navigator.audioSession) navigator.audioSessio
 async function startVoice() {
   audio();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Opnemen kan niet in deze browser. Open Arcade in Safari.'); return; }
+  let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+  if (inFrame) { showMicHelp('frame'); return; }
   setSession('play-and-record');
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); }
-  catch (e) { setSession('playback'); toast(e && e.name === 'NotAllowedError' ? '🎙️ De microfoon is geblokkeerd. Zet hem aan bij de instellingen.' : '🎙️ Microfoon werkt niet (' + (e && e.name || 'fout') + ')'); return; }
+  catch (e) { setSession('playback'); showMicHelp(e && e.name === 'NotAllowedError' ? 'denied' : 'other', e && e.name); return; }
   try { if (ac.state !== 'running') await ac.resume(); } catch (e) {}
   const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
   const chunks = []; let n = 0;
@@ -570,6 +572,15 @@ async function startVoice() {
   src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
   recState = {stream, src, proc, mute, chunks};
   $('vRec').classList.add('on'); $('vRec').innerHTML = '<i>⏹</i><span>STOP</span>'; $('vHint').textContent = '🔴 Praat of zing maar…';
+}
+function showMicHelp(kind, err) {
+  const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let h;
+  if (kind === 'frame') h = '<p>In deze weergave (bijvoorbeeld via de Claude-app) mag Arcade de microfoon niet gebruiken.</p><p><b>Oplossing:</b> open Arcade in Safari via <b>wfrd1978.github.io/arcade</b>, of via het Arcade-icoon op je beginscherm.</p>';
+  else if (kind === 'denied') h = app ? '<p>De microfoon is geweigerd voor de Arcade-app op je beginscherm.</p><p><b>Oplossing:</b> sluit Arcade helemaal af (omhoog vegen in het app-overzicht), open hem opnieuw en tik op <b>Sta toe</b> zodra de vraag komt.</p><p>Komt de vraag niet? Kijk bij Instellingen › Schermtijd › Inhoud- en privacybeperkingen › Microfoon.</p>'
+    : '<p>De microfoon is geweigerd voor deze website.</p><p><b>Oplossing in Safari:</b> tik links in de adresbalk op <b>aA</b> (of het icoontje met schuifjes) › <b>Website-instellingen</b> › <b>Microfoon</b> › <b>Sta toe</b>. Laad de pagina daarna opnieuw.</p><p>Staat er geen Microfoon? Kijk bij Instellingen › Apps › Safari › Microfoon, of bij Schermtijd › Inhoud- en privacybeperkingen.</p>';
+  else h = `<p>De microfoon start niet (${err || 'onbekend'}). Misschien gebruikt een andere app hem, zoals FaceTime of een spraakmemo.</p><p>Sluit die app en probeer het opnieuw.</p>`;
+  $('shT').textContent = '🎙️ Microfoon'; $('shB').innerHTML = `<div style="font-weight:600;line-height:1.45">${h}</div>`; $('sheet').hidden = false;
 }
 function liveWave(d) { const c = $('wave'), x = c.getContext('2d'); let m = 0; for (let i = 0; i < d.length; i += 8) m = Math.max(m, Math.abs(d[i])); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, 600, 160); x.fillStyle = '#ff3a5a'; const h = Math.min(150, 8 + m * 300); x.fillRect(300 - h, 80 - h / 4, h * 2, h / 2); }
 function stopVoice() {
