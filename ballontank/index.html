@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ballontank</title>
+<meta name="claude:search" content="Vrolijk tankspel: rij met je kleurige tank door heuvels en schiet met confettiballen op ballonnen. Gouden ballonnen geven extra tijd, regenboogballonnen geven drie schoten tegelijk. Acht levels met eigen landschap, sterren en confetti-feest. Kindvriendelijk: er wordt alleen op ballonnen geschoten.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8ad4ff;color:#fff;font:16px/1.35 'Chakra Petch',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+.hud{position:fixed;left:12px;right:70px;top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:6px;z-index:4;pointer-events:none;font:400 17px 'Russo One',sans-serif}
+.hud span{background:rgba(20,40,90,.55);border-radius:12px;padding:6px 10px}
+#pause{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:21;width:48px;height:48px;border-radius:14px;background:rgba(20,40,90,.55);border:2px solid rgba(255,255,255,.5);font:400 16px 'Russo One',sans-serif}
+.ctl{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;display:flex;gap:10px}
+.ctl.l{left:12px}.ctl.r{right:12px;align-items:flex-end}
+.cb{width:76px;height:76px;border-radius:50%;background:rgba(20,40,90,.45);border:3px solid rgba(255,255,255,.6);font:400 28px 'Russo One',sans-serif;touch-action:none}
+.cb.on{background:rgba(255,255,255,.4)}
+.cb.fire{width:96px;height:96px;background:radial-gradient(circle at 35% 30%,#ffe14a,#ff5a8a);font-size:15px;box-shadow:0 0 20px rgba(255,90,138,.6)}
+.aimc{display:flex;flex-direction:column;gap:8px}.aimc .cb{width:60px;height:60px;font-size:22px}
+.banner{position:fixed;left:0;right:0;top:36%;text-align:center;z-index:5;pointer-events:none;font:400 clamp(38px,12vw,64px)/1 'Russo One',sans-serif;text-shadow:0 4px 0 rgba(0,0,60,.35),0 0 30px #ff5ab8}
+.screen{position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:calc(env(safe-area-inset-top) + 70px) 16px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(180deg,rgba(40,70,160,.5),rgba(20,20,70,.88))}
+.logo{font:400 clamp(50px,16vw,86px)/.9 'Russo One',sans-serif;text-align:center;background:linear-gradient(180deg,#fff,#ffd23a 45%,#ff5ab8);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #3a1a6a)}
+.sub{font-weight:700;letter-spacing:4px;margin:12px 0 16px;color:#dff;text-align:center}
+.lvs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(420px,100%)}
+.lv{aspect-ratio:1;border-radius:18px;background:linear-gradient(180deg,#5ad8ff,#3a6aff);box-shadow:0 5px 0 #1a2a8a;font:400 24px 'Russo One',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lv small{font-size:13px;color:#ffe680}
+.lv:disabled{filter:grayscale(1) brightness(.6)}
+.tanks{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+.tk{width:62px;height:50px;border-radius:14px;border:3px solid rgba(255,255,255,.3);background:var(--c)}
+.tk[aria-pressed=true]{border-color:#fff;box-shadow:0 0 16px var(--c)}
+h1{font:400 clamp(40px,12vw,60px)/1 'Russo One',sans-serif;margin:0;color:#ffd23a;text-align:center}
+.stars{font-size:56px;color:#ffd23a;letter-spacing:6px;margin:8px 0}.stars i{font-style:normal;color:rgba(255,255,255,.25)}
+.big{display:block;width:min(340px,100%);border-radius:18px;padding:15px;font:400 21px 'Russo One',sans-serif;background:linear-gradient(180deg,#ffe14a,#ff9a1a);color:#3a1a00;box-shadow:0 5px 0 #8a4a00;margin-top:14px}
+.ghost{border-radius:14px;padding:10px 16px;background:rgba(0,0,40,.35);border:2px solid rgba(255,255,255,.35);font-weight:700;min-height:46px;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden><span id="hT">60</span><span id="hB">🎈 0/0</span><span id="hS">0</span></div>
+<button id="pause" hidden aria-label="Menu">II</button>
+<div class="ctl l" id="cL" hidden><button class="cb" id="bL" aria-label="Links">◀</button><button class="cb" id="bR" aria-label="Rechts">▶</button></div>
+<div class="ctl r" id="cR" hidden><div class="aimc"><button class="cb" id="bU" aria-label="Loop omhoog">⤴</button><button class="cb" id="bD" aria-label="Loop omlaag">⤵</button></div><button class="cb fire" id="bF">KNAL!</button></div>
+<div class="banner" id="ban" hidden></div>
+<div class="screen" id="sMenu"><div class="logo">BALLON<br>TANK</div><div class="sub">RIJ · MIK · PLOP!</div><div class="tanks" id="tanks"></div><div class="lvs" id="lvs"></div></div>
+<div class="screen" id="sEnd" hidden><h1 id="eT"></h1><div class="stars" id="eS"></div><div style="font:400 24px 'Russo One',sans-serif" id="eP"></div><button class="big" id="eN">VOLGEND LEVEL ▶</button><button class="big" id="eA">↻ OPNIEUW</button><button class="ghost" id="eM">Levels</button></div>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const store = {get(k, d) { try { const v = localStorage.getItem('btank.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('btank.' + k, JSON.stringify(v)); } catch (e) {} }};
+let W, H, dpr, SC;
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; SC = Math.min(W / 16, H / 22); }
+addEventListener('resize', resize); resize();
+let ac;
+function au() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, ty, v, sl, dl) { if (!ac) return; const t = ac.currentTime + (dl || 0), o = ac.createOscillator(), gn = ac.createGain(); o.type = ty || 'square'; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(sl, t + d); gn.gain.setValueAtTime(v || .05, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + d + .02); }
+const sfx = {fire() { tone(180, .18, 'sawtooth', .07, 60); tone(900, .1, 'triangle', .04, 300); }, pop(k) { tone(500 + k * 40, .08, 'square', .06, 1600); tone(1200, .05, 'triangle', .04, 0, .03); }, gold() { [784, 988, 1319].forEach((f, i) => tone(f, .12, 'triangle', .07, 0, i * .06)); }, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .2, 'square', .05, 0, i * .1)); }, end() { [500, 400, 300].forEach((f, i) => tone(f, .2, 'triangle', .06, 0, i * .15)); }, drive() { tone(70, .1, 'sawtooth', .015); }};
+const TANKS = [['#3ab83a', '#2a8a2a'], ['#ff5ab8', '#c83a8a'], ['#3aa8ff', '#2a6ad8'], ['#ffc23a', '#d0901a'], ['#9b5cff', '#6a3ac8']];
+const LV = [
+  {n: 'Bloemenwei', sky: ['#7ad0ff', '#e0f6ff'], gr: ['#7ad84a', '#4aa83a'], len: 60, t: 60, need: 12, bal: 18, move: 0, amp: 1.2},
+  {n: 'Zonnige heuvels', sky: ['#8ad4ff', '#fff0d0'], gr: ['#9ae05a', '#5ab83a'], len: 70, t: 60, need: 15, bal: 22, move: .4, amp: 2.2},
+  {n: 'Zandduinen', sky: ['#ffb46a', '#ffe8c0'], gr: ['#f4d48a', '#d8a85a'], len: 80, t: 65, need: 18, bal: 26, move: .6, amp: 2.6},
+  {n: 'Sneeuwland', sky: ['#a8d8ff', '#f0faff'], gr: ['#ffffff', '#c8e0f0'], len: 80, t: 65, need: 20, bal: 28, move: .8, amp: 2.2},
+  {n: 'Snoepbergen', sky: ['#ff9ad8', '#ffe8f6'], gr: ['#ffd0ec', '#ff8ac8'], len: 90, t: 70, need: 24, bal: 32, move: 1, amp: 3},
+  {n: 'Herfstbos', sky: ['#ffa86a', '#ffe0b0'], gr: ['#d8902a', '#a8581a'], len: 90, t: 70, need: 26, bal: 34, move: 1.2, amp: 2.8},
+  {n: 'Maanlandschap', sky: ['#1a1a4a', '#4a3a8a'], gr: ['#b8b8c8', '#7a7a8a'], len: 100, t: 75, need: 30, bal: 38, move: 1.4, amp: 3.2},
+  {n: 'Regenboogland', sky: ['#7ad0ff', '#ffd8f0'], gr: ['#9dff3a', '#3ab8a8'], len: 110, t: 80, need: 36, bal: 46, move: 1.6, amp: 3.4}
+];
+const BCOL = ['#ff3a5a', '#ff8a1a', '#ffd23a', '#3ad85a', '#3aa8ff', '#9b5cff', '#ff5ab8'];
+let S = null, state = 'menu', lvI = 0, tank = store.get('tank', 0), keys = {l: 0, r: 0, u: 0, d: 0};
+const ground = x => S ? S.base + Math.sin(x * .18 + S.ph) * S.amp + Math.sin(x * .07) * S.amp * .8 : 2;
+function start(i) {
+  au(); lvI = i; const L = LV[i]; let seed = i * 77 + 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  S = {L, base: 3, ph: i, amp: L.amp * .5, x: 3, vx: 0, ang: .8, time: L.t, score: 0, popped: 0, balls: [], bals: [], parts: [], pops: [], cool: 0, multi: 0, cam: 0, shake: 0, flags: [], t: 0};
+  for (let k = 0; k < L.bal; k++) { const x = 8 + rnd() * (L.len - 10), gy = 3 + Math.sin(x * .18 + i) * L.amp * .5; const kind = rnd() < .08 ? 'gold' : rnd() < .06 ? 'rainbow' : 'n'; S.bals.push({x, y: gy + 5 + rnd() * 9, y0: 0, c: BCOL[Math.floor(rnd() * BCOL.length)], k: kind, ph: rnd() * 6, mv: L.move * (rnd() - .5) * 2, x0: x, alive: true, r: kind === 'n' ? .7 : .8}); }
+  S.bals.forEach(b => b.y0 = b.y);
+  for (let x = 10; x < L.len; x += 6 + rnd() * 6) S.flags.push({x, k: Math.floor(rnd() * 4)});
+  state = 'play'; show(null); ['hud', 'pause', 'cL', 'cR'].forEach(id => $(id).hidden = false); banner(L.n); hud();
+}
+function hud() { $('hT').textContent = '⏱ ' + Math.ceil(S.time); $('hB').textContent = '🎈 ' + S.popped + '/' + S.L.need; $('hS').textContent = S.score; }
+function banner(t) { const e = $('ban'); e.textContent = t; e.hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => e.hidden = true, 1300); }
+function muzzle() { const gy = ground(S.x), a = S.ang; return {x: S.x + Math.cos(a) * 1.5, y: gy + 1.25 + Math.sin(a) * 1.5}; }
+function fire() {
+  if (state !== 'play' || S.cool > 0) return; au(); S.cool = .35; sfx.fire(); const m = muzzle(), sp = 17;
+  const shots = S.multi > 0 ? [-.12, 0, .12] : [0];
+  shots.forEach(d => S.balls.push({x: m.x, y: m.y, vx: Math.cos(S.ang + d) * sp + S.vx * .5, vy: Math.sin(S.ang + d) * sp, l: 3, c: BCOL[Math.floor(Math.random() * BCOL.length)]}));
+  for (let k = 0; k < 8; k++) S.parts.push({x: m.x, y: m.y, vx: Math.cos(S.ang) * 4 + (Math.random() - .5) * 3, vy: Math.sin(S.ang) * 4 + (Math.random() - .5) * 3, l: .4, c: '#fff', s: .15});
+  S.recoil = .15;
+}
+function popB(b) {
+  b.alive = false; S.popped++; const pts = b.k === 'gold' ? 300 : b.k === 'rainbow' ? 200 : 100; S.score += pts;
+  if (b.k === 'gold') { S.time += 8; sfx.gold(); S.pops.push({x: b.x, y: b.y + 1, s: '+8 sec', t: 0}); } else if (b.k === 'rainbow') { S.multi = 8; sfx.gold(); S.pops.push({x: b.x, y: b.y + 1, s: 'DRIEDUBBEL!', t: 0}); } else { sfx.pop(S.popped % 8); S.pops.push({x: b.x, y: b.y + 1, s: '+' + pts, t: 0}); }
+  for (let k = 0; k < 22; k++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 6; S.parts.push({x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 1.2, c: BCOL[k % BCOL.length], s: .18, conf: true, rot: Math.random() * 6}); }
+  try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+}
+function step(dt) {
+  S.t += dt; S.time -= dt; S.cool -= dt; S.multi = Math.max(0, S.multi - dt); S.recoil = Math.max(0, (S.recoil || 0) - dt);
+  const dir = keys.r - keys.l; S.vx += (dir * 14 - S.vx * 3) * dt; S.x = Math.max(1.5, Math.min(S.L.len - 1.5, S.x + S.vx * dt)); if (dir && Math.random() < .2) sfx.drive();
+  S.ang = Math.max(.1, Math.min(2.9, S.ang + (keys.u - keys.d) * 1.6 * dt));
+  S.cam += (S.x + 2 - S.cam) * Math.min(1, dt * 4);
+  S.bals.forEach(b => { if (!b.alive) return; b.ph += dt; b.y = b.y0 + Math.sin(b.ph * 1.3) * .5; b.x = b.x0 + Math.sin(b.ph * .6) * b.mv * 3; });
+  S.balls.forEach(p => { p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; if (p.y < ground(p.x)) { p.l = 0; for (let k = 0; k < 8; k++) S.parts.push({x: p.x, y: ground(p.x) + .1, vx: (Math.random() - .5) * 5, vy: Math.random() * 4, l: .6, c: p.c, s: .14}); }
+    S.bals.forEach(b => { if (b.alive && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .25) { popB(b); } }); });
+  S.balls = S.balls.filter(p => p.l > 0);
+  S.parts.forEach(p => { p.vy -= (p.conf ? 4 : 12) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.conf) { p.vx *= .97; p.rot += dt * 8; } p.l -= dt; }); S.parts = S.parts.filter(p => p.l > 0);
+  S.pops.forEach(p => p.t += dt); S.pops = S.pops.filter(p => p.t < 1);
+  hud();
+  if (S.popped >= S.L.need && !S.bals.some(b => b.alive)) return end();
+  if (S.time <= 0) end();
+}
+function end() {
+  if (state !== 'play') return; state = 'end'; const won = S.popped >= S.L.need;
+  const st = won ? 1 + (S.popped >= S.L.need + 4 ? 1 : 0) + (S.bals.every(b => !b.alive) ? 1 : 0) : 0;
+  if (won) { const b = store.get('st', []); b[lvI] = Math.max(b[lvI] || 0, st); store.set('st', b); sfx.win(); for (let k = 0; k < 80; k++) S.parts.push({x: S.cam + (Math.random() - .5) * 14, y: 22, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, l: 3, c: BCOL[k % 7], s: .2, conf: true, rot: 0}); } else sfx.end();
+  setTimeout(() => { $('eT').textContent = won ? 'FEEST!' : 'TIJD OP!'; $('eS').innerHTML = '★'.repeat(st) + `<i>${'★'.repeat(3 - st)}</i>`; $('eP').textContent = `🎈 ${S.popped} ballonnen · ${S.score} punten`; $('eN').hidden = !won || lvI >= LV.length - 1; ['hud', 'pause', 'cL', 'cR'].forEach(id => $(id).hidden = true); show('sEnd'); }, 1200);
+}
+// ---------- tekenen ----------
+const X = x => W / 2 + (x - S.cam) * SC - W * .15, Y = y => H - 110 - y * SC;
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawBalloon(b) {
+  const x = X(b.x), y = Y(b.y), r = b.r * SC;
+  g.strokeStyle = 'rgba(80,80,80,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + r * 1.15); g.quadraticCurveTo(x + Math.sin(S.t * 2 + b.ph) * 6, y + r * 1.8, x, y + r * 2.6); g.stroke();
+  let fill;
+  if (b.k === 'rainbow') { fill = g.createLinearGradient(x - r, y - r, x + r, y + r); BCOL.forEach((c, i) => fill.addColorStop(i / 6, c)); }
+  else { fill = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.2); fill.addColorStop(0, '#fff'); fill.addColorStop(.25, b.k === 'gold' ? '#ffe14a' : b.c); fill.addColorStop(1, b.k === 'gold' ? '#c88a00' : b.c); }
+  if (b.k === 'gold') { g.shadowColor = '#ffd23a'; g.shadowBlur = 20; }
+  g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, r * .88, r * 1.1, 0, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = b.k === 'gold' ? '#c88a00' : b.c; g.beginPath(); g.moveTo(x, y + r * 1.05); g.lineTo(x - r * .15, y + r * 1.25); g.lineTo(x + r * .15, y + r * 1.25); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(x - r * .35, y - r * .45, r * .15, r * .28, -.5, 0, 7); g.fill();
+  if (b.k === 'gold') { g.font = `${r * .9}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('⏱', x, y); }
+}
+function drawTank() {
+  const gy = ground(S.x), x = X(S.x), y = Y(gy), s = SC, [c1, c2] = TANKS[tank];
+  const slope = Math.atan2(ground(S.x + .5) - ground(S.x - .5), 1);
+  g.save(); g.translate(x, y); g.rotate(-slope); const rec = (S.recoil || 0) * 3;
+  // loop
+  g.save(); g.translate(0, -s * 1.25); g.rotate(-S.ang); g.fillStyle = '#555a6a'; rr(-rec * s * .3, -s * .16, s * 1.6, s * .32, s * .12); g.fill(); g.fillStyle = c1; rr(s * 1.3 - rec * s * .3, -s * .22, s * .35, s * .44, s * .1); g.fill(); g.restore();
+  // rupsband
+  g.fillStyle = '#2a2a34'; rr(-s * 1.4, -s * .6, s * 2.8, s * .65, s * .32); g.fill();
+  for (let k = 0; k < 5; k++) { const wx = -s * 1.1 + k * s * .55; g.fillStyle = '#6a6a7a'; g.beginPath(); g.arc(wx, -s * .28, s * .22, 0, 7); g.fill(); g.fillStyle = '#3a3a44'; g.save(); g.translate(wx, -s * .28); g.rotate(S.x * 3); g.fillRect(-s * .04, -s * .2, s * .08, s * .4); g.restore(); }
+  // romp
+  const gr = g.createLinearGradient(0, -s * 1.3, 0, -s * .5); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; rr(-s * 1.3, -s * 1.05, s * 2.6, s * .55, s * .2); g.fill();
+  g.fillStyle = c1; g.beginPath(); g.ellipse(0, -s * 1.15, s * .75, s * .5, 0, Math.PI, 0); g.fill();
+  // vrolijk gezichtje en vlaggetje
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-s * .25, -s * .8, s * .13, 0, 7); g.arc(s * .25, -s * .8, s * .13, 0, 7); g.fill(); g.fillStyle = '#123'; g.beginPath(); g.arc(-s * .22, -s * .8, s * .06, 0, 7); g.arc(s * .28, -s * .8, s * .06, 0, 7); g.fill();
+  g.strokeStyle = '#123'; g.lineWidth = 2; g.beginPath(); g.arc(0, -s * .72, s * .15, .2, Math.PI - .2); g.stroke();
+  g.strokeStyle = '#eee'; g.lineWidth = 2; g.beginPath(); g.moveTo(-s * .5, -s * 1.5); g.lineTo(-s * .5, -s * 2.4); g.stroke(); g.fillStyle = '#ff3a5a'; g.beginPath(); g.moveTo(-s * .5, -s * 2.4); g.lineTo(-s * .5 - s * .6, -s * 2.25 + Math.sin(S.t * 8) * 3); g.lineTo(-s * .5, -s * 2.1); g.fill();
+  g.restore();
+  // richtlijn
+  const m = muzzle(); let px = m.x, py = m.y, vx = Math.cos(S.ang) * 17, vy = Math.sin(S.ang) * 17; g.fillStyle = 'rgba(255,255,255,.75)';
+  for (let k = 0; k < 9; k++) { for (let j = 0; j < 3; j++) { vy -= 14 * .025; px += vx * .025; py += vy * .025; } g.globalAlpha = 1 - k / 9; g.beginPath(); g.arc(X(px), Y(py), 4, 0, 7); g.fill(); } g.globalAlpha = 1;
+}
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = S ? S.L : LV[0];
+  const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, L.sky[0]); sk.addColorStop(1, L.sky[1]); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+  if (!S) return;
+  if (lvI === 6) { g.fillStyle = '#fff'; for (let k = 0; k < 60; k++) g.fillRect((k * 97 - S.cam * 2) % W + (k * 97 - S.cam * 2 < 0 ? W : 0), (k * 53) % (H * .6), 2, 2); g.fillStyle = '#5ac8ff'; g.beginPath(); g.arc(W * .8, H * .16, 30, 0, 7); g.fill(); }
+  else { g.fillStyle = 'rgba(255,250,200,.95)'; g.beginPath(); g.arc(W * .82, H * .15, 32, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 5; k++) { const cx = ((k * 260 - S.cam * 6) % (W + 200) + W + 200) % (W + 200) - 100, cy = 120 + k * 41 % 140; g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.arc(cx + 28, cy + 6, 22, 0, 7); g.arc(cx - 26, cy + 8, 18, 0, 7); g.fill(); } }
+  if (lvI === 7) { [['#ff3a5a', 1], ['#ffd23a', .93], ['#3ad85a', .86], ['#3aa8ff', .79], ['#9b5cff', .72]].forEach(([c, k]) => { g.strokeStyle = c; g.globalAlpha = .35; g.lineWidth = 14; g.beginPath(); g.arc(W * .3 - S.cam * 3 % W, H * .65, W * .55 * k, Math.PI, 0); g.stroke(); }); g.globalAlpha = 1; }
+  // verre heuvels
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(0, H); for (let px = 0; px <= W; px += 16) g.lineTo(px, H * .62 - Math.abs(Math.sin((px + S.cam * SC * .3) * .006)) * 90); g.lineTo(W, H); g.fill();
+  // vlaggetjes en bloemen
+  S.flags.forEach(f => { const x = X(f.x), y = Y(ground(f.x)); if (x < -40 || x > W + 40) return; const em = ['🌷', '🌳', '🍄', '🌻'][f.k]; g.font = `${SC * 1.4}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#fff'; g.fillText(lvI === 3 ? '⛄' : lvI === 6 ? '🪨' : lvI === 2 ? '🌵' : em, x, y + 4); });
+  // grond
+  const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, L.gr[0]); gr.addColorStop(1, L.gr[1]); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, H); for (let px = -10; px <= W + 10; px += 8) { const wx = S.cam + (px - W / 2 + W * .15) / SC; g.lineTo(px, Y(ground(wx))); } g.lineTo(W, H); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.beginPath(); for (let px = -10; px <= W + 10; px += 8) { const wx = S.cam + (px - W / 2 + W * .15) / SC; px < 0 ? g.moveTo(px, Y(ground(wx))) : g.lineTo(px, Y(ground(wx))); } g.stroke();
+  // einde-paal
+  const ex = X(S.L.len); if (ex < W + 40) { g.fillStyle = '#fff'; g.fillRect(ex, Y(ground(S.L.len)) - SC * 4, 4, SC * 4); }
+  S.bals.forEach(b => { if (b.alive && X(b.x) > -60 && X(b.x) < W + 60) drawBalloon(b); });
+  S.balls.forEach(p => { g.fillStyle = p.c; g.beginPath(); g.arc(X(p.x), Y(p.y), SC * .25, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); });
+  drawTank();
+  S.parts.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.l * 2)); g.fillStyle = p.c; if (p.conf) { g.save(); g.translate(X(p.x), Y(p.y)); g.rotate(p.rot); g.fillRect(-SC * .12, -SC * .06, SC * .24, SC * .12); g.restore(); } else { g.beginPath(); g.arc(X(p.x), Y(p.y), SC * p.s, 0, 7); g.fill(); } }); g.globalAlpha = 1;
+  S.pops.forEach(p => { g.globalAlpha = 1 - p.t; g.font = `400 ${SC * .8}px 'Russo One',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,60,.5)'; g.strokeText(p.s, X(p.x), Y(p.y + p.t * 1.5)); g.fillStyle = '#fff'; g.fillText(p.s, X(p.x), Y(p.y + p.t * 1.5)); }); g.globalAlpha = 1;
+  // ballonnen buiten beeld: pijltjes
+  const ahead = S.bals.filter(b => b.alive && X(b.x) > W).length, behind = S.bals.filter(b => b.alive && X(b.x) < 0).length;
+  g.font = "400 18px 'Russo One',sans-serif"; g.textBaseline = 'middle';
+  if (ahead) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(ahead + ' 🎈 ▶', W - 12, H * .42); }
+  if (behind) { g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('◀ 🎈 ' + behind, 12, H * .42); }
+  if (S.multi > 0) { g.textAlign = 'center'; g.fillStyle = '#ffd23a'; g.fillText('🌈 DRIEDUBBEL ' + Math.ceil(S.multi), W / 2, 160); }
+}
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.033, (now - last) / 1000); last = now; if (state === 'play') step(dt); else if (S) { S.t += dt; S.parts.forEach(p => { p.vy -= 4 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot = (p.rot || 0) + dt * 8; p.l -= dt; }); S.parts = S.parts.filter(p => p.l > 0); } draw(); }
+// ---------- invoer ----------
+const bindHold = (id, k) => { const b = $(id); const on = e => { e.preventDefault(); au(); keys[k] = 1; b.classList.add('on'); }, off = () => { keys[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, off)); };
+bindHold('bL', 'l'); bindHold('bR', 'r'); bindHold('bU', 'u'); bindHold('bD', 'd');
+let fireHold = null;
+$('bF').addEventListener('pointerdown', e => { e.preventDefault(); fire(); clearInterval(fireHold); fireHold = setInterval(fire, 380); $('bF').classList.add('on'); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('bF').addEventListener(ev, () => { clearInterval(fireHold); $('bF').classList.remove('on'); }));
+// mikken door op de lucht te tikken
+cv.addEventListener('pointerdown', e => { if (state !== 'play') return; const m = muzzle(), dx = e.clientX - X(S.x), dy = Y(ground(S.x) + 1.25) - e.clientY; if (dy > 0) { S.ang = Math.max(.1, Math.min(2.9, Math.atan2(dy, dx))); fire(); } });
+addEventListener('keydown', e => { const m = {ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'}[e.key]; if (m) keys[m] = 1; if (e.key === ' ') fire(); });
+addEventListener('keyup', e => { const m = {ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'}[e.key]; if (m) keys[m] = 0; });
+// ---------- schermen ----------
+function show(id) { ['sMenu', 'sEnd'].forEach(s => $(s).hidden = s !== id); }
+function menu() {
+  state = 'menu'; show('sMenu'); ['hud', 'pause', 'cL', 'cR'].forEach(id => $(id).hidden = true); const st = store.get('st', []);
+  $('tanks').innerHTML = TANKS.map((t, i) => `<button class="tk" data-t="${i}" aria-pressed="${i === tank}" style="--c:${t[0]}" aria-label="Tank ${i + 1}"></button>`).join('');
+  $('lvs').innerHTML = LV.map((l, i) => { const open = i === 0 || st[i - 1]; return `<button class="lv" data-i="${i}" ${open ? '' : 'disabled'}>${open ? i + 1 : '🔒'}<small>${'★'.repeat(st[i] || 0)}${'☆'.repeat(3 - (st[i] || 0))}</small></button>`; }).join('');
+}
+$('tanks').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tank = +b.dataset.t; store.set('tank', tank); menu(); } };
+$('lvs').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled) start(+b.dataset.i); };
+$('eN').onclick = () => start(lvI + 1); $('eA').onclick = () => start(lvI); $('eM').onclick = menu; $('pause').onclick = menu;
+menu(); requestAnimationFrame(loop);
+window.__bt = {S: () => S, st: () => state, start, keys, fire};
+}
+</script>
+</body>
+</html>

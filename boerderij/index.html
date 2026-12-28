@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Zonnehoeve</title>
+<meta name="claude:search" content="Boerderijspel Zonnehoeve: zaai tarwe, wortels, maïs, aardbeien en pompoenen, oogst als ze rijp zijn, voer de kippen, koeien en schapen en verzamel eieren, melk en wol. Bak brood, pannenkoeken en taart in de keuken en lever bestellingen af voor munten en sterren. Alles groeit ook door als je even weg bent.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{--wood:#a0622a;--wood2:#7a4518;--soil:#8a5a2a;--soil2:#6a4018}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:#3a2a10;font:16px/1.35 'Chakra Petch',system-ui,sans-serif;user-select:none;-webkit-user-select:none;background:#8ad85a}
+body{background:radial-gradient(circle at 20% 10%,rgba(255,255,255,.25) 0 2px,transparent 3px) 0 0/34px 34px,linear-gradient(180deg,#9ae06a,#6ac04a)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top) + 62px) 12px 8px;background:linear-gradient(180deg,#7ac8ff 0%,#bfe8ff 70%,rgba(191,232,255,0));}
+.title{font:400 30px 'Russo One',sans-serif;text-align:center;color:#fff;text-shadow:0 3px 0 #c86a1a,0 0 14px rgba(255,180,60,.6);margin-bottom:6px}
+.stats{display:flex;gap:8px;justify-content:center;align-items:center}
+.pill{background:#fff8e8;border:3px solid var(--wood);border-radius:99px;padding:4px 12px;font:400 17px 'Russo One',sans-serif;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 var(--wood2)}
+.xp{width:70px;height:10px;border-radius:5px;background:#e8d8b8;overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,#ffd23a,#ff8a1a)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.tabs button{border-radius:14px;background:#fff8e8;border:3px solid var(--wood);box-shadow:0 3px 0 var(--wood2);font:700 12px 'Chakra Petch';display:flex;flex-direction:column;align-items:center;padding:4px 0;min-height:56px;position:relative}
+.tabs button i{font-style:normal;font-size:24px;line-height:1.15}
+.tabs button[aria-pressed=true]{background:#ffd23a}
+.tabs b.dot{position:absolute;top:-6px;right:-4px;background:#ff3a5a;color:#fff;border-radius:99px;min-width:22px;height:22px;font:400 12px 'Russo One';display:grid;place-items:center;padding:0 4px}
+main{padding:6px 12px calc(env(safe-area-inset-bottom) + 30px)}
+.fence{border:6px solid var(--wood);border-radius:20px;padding:10px;background:rgba(120,200,80,.35);box-shadow:inset 0 0 0 3px #c88a4a,0 4px 0 var(--wood2);margin-bottom:14px}
+h3{margin:0 0 8px;font:400 18px 'Russo One',sans-serif;color:#fff;text-shadow:0 2px 0 var(--wood2);display:flex;justify-content:space-between;align-items:center}
+.plots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plot{aspect-ratio:1;border-radius:18px;background:repeating-linear-gradient(180deg,var(--soil) 0 10px,var(--soil2) 10px 13px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.2),0 3px 0 rgba(0,0,0,.2);position:relative;display:grid;place-items:center;overflow:hidden}
+.plot .c{font-size:clamp(34px,11vw,52px);line-height:1;transition:transform .3s}
+.plot.ripe .c{animation:bob .6s infinite alternate;animation-delay:calc(var(--t,0) * -1s)}
+.plot.ripe{box-shadow:inset 0 -6px 0 rgba(0,0,0,.2),0 0 0 4px #ffd23a,0 0 18px #ffd23a}
+.plot .bar{position:absolute;left:10%;right:10%;bottom:8px;height:8px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden}.plot .bar i{display:block;height:100%;background:#9dff3a}
+.plot .t{position:absolute;top:6px;right:8px;font:400 12px 'Russo One';color:#fff;text-shadow:0 1px 2px #000}
+.plot.empty .c{font-size:30px;opacity:.75}
+.plot.buy{background:rgba(255,255,255,.35);border:3px dashed #fff;box-shadow:none;font:400 14px 'Russo One';color:#fff;text-shadow:0 1px 2px #6a4018;display:flex;flex-direction:column;align-items:center;justify-content:center}
+@keyframes bob{to{transform:translateY(-6px) scale(1.05)}}
+.pens{display:grid;gap:10px}
+.pen{display:flex;align-items:center;gap:10px;background:#d8f0b8;border:4px solid var(--wood);border-radius:18px;padding:10px;position:relative;min-height:92px}
+.pen .ani{font-size:40px;line-height:1;letter-spacing:-6px;flex:1}
+.pen .ani span{display:inline-block;animation:wig 1.2s infinite alternate;animation-delay:calc(var(--t,0) * -1s)}
+.pen .ani span:nth-child(2){animation-delay:calc(var(--t,0) * -1s - .3s)}.pen .ani span:nth-child(3){animation-delay:calc(var(--t,0) * -1s - .6s)}
+@keyframes wig{to{transform:translateY(-3px) rotate(4deg)}}
+.pen .act{border-radius:14px;padding:8px 10px;min-width:104px;font:400 14px 'Russo One',sans-serif;background:#fff8e8;border:3px solid var(--wood);box-shadow:0 3px 0 var(--wood2);text-align:center}
+.pen .act.go{background:#ffd23a;animation:bob .5s infinite alternate;animation-delay:calc(var(--t,0) * -1s)}
+.pen .act:disabled{opacity:.6}
+.pen small{display:block;font:700 12px 'Chakra Petch'}
+.pen .lock{position:absolute;inset:0;border-radius:14px;background:rgba(60,40,20,.55);display:grid;place-items:center;color:#fff;font:400 16px 'Russo One';text-align:center}
+.inv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.it{background:#fff8e8;border:3px solid var(--wood);border-radius:14px;text-align:center;padding:6px 2px;font:400 15px 'Russo One'}
+.it i{font-style:normal;font-size:30px;display:block;line-height:1.2}
+.it small{display:block;font:700 11px 'Chakra Petch'}
+.orders,.recipes{display:grid;gap:10px}
+.order{background:#fff8e8;border:4px solid var(--wood);border-radius:18px;padding:10px;display:flex;align-items:center;gap:10px}
+.order .who{font-size:38px}
+.order .need{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.order .need span{background:#f0e0c0;border-radius:10px;padding:2px 8px;font:400 16px 'Russo One'}
+.order .need span.ok{background:#b8f0a0}
+.order .rw{font:700 13px 'Chakra Petch';text-align:right}
+.order button{border-radius:14px;padding:10px 12px;font:400 15px 'Russo One';background:#9dff3a;border:3px solid #3a8a1a;box-shadow:0 3px 0 #2a6a1a}
+.order button:disabled{background:#ddd;border-color:#aaa;box-shadow:none;color:#888}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(40,20,0,.45);display:flex;align-items:flex-end}
+.sheet>div{width:100%;background:#fff8e8;border-top:6px solid var(--wood);border-radius:24px 24px 0 0;padding:16px 12px calc(env(safe-area-inset-bottom) + 16px)}
+.sheet h2{margin:0 0 10px;text-align:center;font:400 22px 'Russo One'}
+.seeds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seed{border-radius:16px;border:3px solid var(--wood);background:#fff;padding:8px 4px;text-align:center;font:700 13px 'Chakra Petch'}
+.seed i{font-style:normal;font-size:36px;display:block;line-height:1.2}
+.seed:disabled{opacity:.45}
+.fly{position:fixed;z-index:40;pointer-events:none;font:400 22px 'Russo One';color:#fff;text-shadow:0 2px 0 #6a4018,0 0 8px #000;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translateY(-70px);opacity:0}}
+.toast{position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:41;background:#fff8e8;border:4px solid var(--wood);border-radius:18px;padding:12px 20px;font:400 20px 'Russo One';box-shadow:0 6px 0 var(--wood2);text-align:center;pointer-events:none}
+.ghost{border-radius:14px;padding:10px 16px;border:3px solid var(--wood);background:#fff;font-weight:700;width:100%;margin-top:10px}
+.small{font:700 13px 'Chakra Petch';color:#fff;text-shadow:0 1px 2px #6a4018}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="title">🌻 ZONNEHOEVE</div>
+  <div class="stats"><span class="pill">🪙 <span id="coins">0</span></span><span class="pill">⭐ <span id="lvl">1</span><span class="xp"><i id="xp"></i></span></span></div>
+  <div class="tabs" id="tabs">
+    <button data-t="akker" aria-pressed="true"><i>🌾</i>Akker</button>
+    <button data-t="dieren"><i>🐔</i>Dieren</button>
+    <button data-t="keuken"><i>🍳</i>Keuken</button>
+    <button data-t="orders"><i>🚚</i>Bestellingen<b class="dot" id="odot" hidden></b></button>
+  </div>
+</div>
+<main id="main"></main>
+<div class="sheet" id="sheet" hidden><div><h2 id="shT">Wat ga je zaaien?</h2><div class="seeds" id="seeds"></div><button class="ghost" id="shX">Sluiten</button></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const now = () => Date.now();
+const CROPS = {
+  tarwe: {e: '🌾', n: 'Tarwe', t: 20, cost: 2, get: 2, xp: 1, lv: 1, sell: 2},
+  wortel: {e: '🥕', n: 'Wortel', t: 45, cost: 5, get: 2, xp: 2, lv: 2, sell: 5},
+  mais: {e: '🌽', n: 'Maïs', t: 70, cost: 8, get: 2, xp: 3, lv: 3, sell: 8},
+  aardbei: {e: '🍓', n: 'Aardbei', t: 100, cost: 12, get: 3, xp: 4, lv: 4, sell: 9},
+  zonnebloem: {e: '🌻', n: 'Zonnebloem', t: 80, cost: 10, get: 2, xp: 4, lv: 5, sell: 11},
+  pompoen: {e: '🎃', n: 'Pompoen', t: 150, cost: 18, get: 2, xp: 6, lv: 6, sell: 20}
+};
+const ANIM = {
+  kip: {e: '🐔', n: 'Kippen', p: 'ei', t: 30, food: 'tarwe', lv: 1, price: 0},
+  koe: {e: '🐄', n: 'Koeien', p: 'melk', t: 60, food: 'tarwe', lv: 2, price: 60},
+  schaap: {e: '🐑', n: 'Schapen', p: 'wol', t: 90, food: 'mais', lv: 3, price: 120},
+  bij: {e: '🐝', n: 'Bijen', p: 'honing', t: 120, food: 'zonnebloem', lv: 5, price: 200}
+};
+const ITEMS = {tarwe: '🌾', wortel: '🥕', mais: '🌽', aardbei: '🍓', zonnebloem: '🌻', pompoen: '🎃', ei: '🥚', melk: '🥛', wol: '🧶', honing: '🍯', brood: '🍞', pannenkoek: '🥞', taart: '🍰', soep: '🍲', trui: '🧥'};
+const NAMES = {tarwe: 'Tarwe', wortel: 'Wortel', mais: 'Maïs', aardbei: 'Aardbei', zonnebloem: 'Zonnebloem', pompoen: 'Pompoen', ei: 'Ei', melk: 'Melk', wol: 'Wol', honing: 'Honing', brood: 'Brood', pannenkoek: 'Pannenkoek', taart: 'Taart', soep: 'Soep', trui: 'Trui'};
+const VALUE = {ei: 6, melk: 10, wol: 16, honing: 22, brood: 12, pannenkoek: 30, taart: 55, soep: 45, trui: 50};
+const RECIPES = [
+  {id: 'brood', need: {tarwe: 3}, t: 20, lv: 1},
+  {id: 'pannenkoek', need: {tarwe: 2, ei: 1, melk: 1}, t: 40, lv: 2},
+  {id: 'soep', need: {wortel: 2, pompoen: 1}, t: 60, lv: 6},
+  {id: 'taart', need: {tarwe: 2, ei: 2, aardbei: 2}, t: 70, lv: 4},
+  {id: 'trui', need: {wol: 3}, t: 60, lv: 3}
+];
+const WHO = ['👵', '👨‍🍳', '👧', '🧑‍🌾', '👴', '🐻', '🦊', '🧒'];
+const xpNeed = l => 10 + l * 12;
+let F = (() => { try { return JSON.parse(localStorage.getItem('boer.v1')); } catch (e) { return null; } })();
+if (!F) F = {coins: 40, lv: 1, xp: 0, plots: [{}, {}, {}, {}, {}, {}], pens: {kip: {n: 2}}, inv: {tarwe: 4}, oven: null, orders: [], tab: 'akker'};
+const save = () => { try { localStorage.setItem('boer.v1', JSON.stringify(F)); } catch (e) {} };
+// ---------- geluid ----------
+let ac;
+function au() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, ty, v, sl, dl) { if (!ac) return; const t = ac.currentTime + (dl || 0), o = ac.createOscillator(), gn = ac.createGain(); o.type = ty || 'triangle'; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(sl, t + d); gn.gain.setValueAtTime(v || .07, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + d + .02); }
+const sfx = {plant() { tone(300, .1, 'sine', .08, 500); }, harvest() { tone(700, .08, 'square', .05); tone(1050, .12, 'square', .05, 0, .07); }, coin() { [988, 1319].forEach((f, i) => tone(f, .1, 'square', .04, 0, i * .07)); }, lvl() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .2, 'square', .05, 0, i * .1)); }, cluck() { tone(900, .06, 'square', .04, 600); tone(800, .06, 'square', .04, 500, .08); }, moo() { tone(150, .5, 'sawtooth', .05, 110); }, baa() { tone(380, .35, 'sawtooth', .04, 340); }, buzz() { tone(220, .3, 'sawtooth', .03, 240); }, no() { tone(200, .15, 'square', .05, 150); }};
+const voice = {kip: 'cluck', koe: 'moo', schaap: 'baa', bij: 'buzz'};
+// ---------- helpers ----------
+function toast(t) { const e = $('toast'); e.innerHTML = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 1600); }
+function fly(el, txt) { const r = el.getBoundingClientRect(), d = document.createElement('div'); d.className = 'fly'; d.textContent = txt; d.style.left = (r.left + r.width / 2 - 20) + 'px'; d.style.top = (r.top + 10) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
+const has = need => Object.entries(need).every(([k, v]) => (F.inv[k] || 0) >= v);
+const take = need => Object.entries(need).forEach(([k, v]) => F.inv[k] -= v);
+const add = (k, n) => F.inv[k] = (F.inv[k] || 0) + n;
+function gainXp(n) { F.xp += n; while (F.xp >= xpNeed(F.lv)) { F.xp -= xpNeed(F.lv); F.lv++; sfx.lvl(); toast(`⭐ LEVEL ${F.lv}!<br><small style="font-size:14px">${levelUnlocks(F.lv)}</small>`); } }
+function levelUnlocks(l) { const u = [...Object.values(CROPS).filter(c => c.lv === l).map(c => c.e + ' ' + c.n), ...Object.values(ANIM).filter(a => a.lv === l).map(a => a.e + ' ' + a.n), ...RECIPES.filter(r => r.lv === l).map(r => ITEMS[r.id] + ' ' + NAMES[r.id])]; return u.length ? 'Nieuw: ' + u.join(', ') : 'Goed bezig!'; }
+const fmt = s => s >= 60 ? Math.floor(s / 60) + 'm' + String(Math.ceil(s % 60)).padStart(2, '0') : Math.ceil(s) + 's';
+// ---------- bestellingen ----------
+function makeOrder() {
+  const pool = Object.keys(ITEMS).filter(k => (CROPS[k] && CROPS[k].lv <= F.lv) || (Object.values(ANIM).some(a => a.p === k && a.lv <= F.lv && F.pens[Object.keys(ANIM).find(x => ANIM[x].p === k)])) || (RECIPES.some(r => r.id === k && r.lv <= F.lv)));
+  const n = 1 + Math.min(2, Math.floor(Math.random() * (1 + F.lv / 3))), need = {};
+  for (let i = 0; i < n; i++) { const k = pool[Math.floor(Math.random() * pool.length)]; need[k] = (need[k] || 0) + 1 + Math.floor(Math.random() * (CROPS[k] ? 3 : 2)); }
+  const val = Object.entries(need).reduce((a, [k, v]) => a + (CROPS[k] ? CROPS[k].sell : VALUE[k]) * v, 0);
+  return {who: WHO[Math.floor(Math.random() * WHO.length)], need, coins: Math.round(val * 1.5 + 5), xp: Math.max(2, Math.round(val / 6))};
+}
+while (F.orders.length < 3) F.orders.push(makeOrder());
+// ---------- tekenen ----------
+function render() {
+  $('coins').textContent = F.coins; $('lvl').textContent = F.lv; $('xp').style.width = (F.xp / xpNeed(F.lv) * 100) + '%';
+  const ready = F.orders.filter(o => has(o.need)).length; $('odot').hidden = !ready; $('odot').textContent = ready;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === F.tab));
+  const t = now() / 1000; let h = '';
+  if (F.tab === 'akker') {
+    h += `<div class="fence"><h3>🌱 Akkers <span class="small">tik om te zaaien of te oogsten</span></h3><div class="plots">`;
+    F.plots.forEach((p, i) => {
+      if (!p.c) { h += `<button class="plot empty" data-p="${i}"><span class="c">➕</span></button>`; return; }
+      const C = CROPS[p.c], left = C.t - (t - p.at), k = Math.min(1, (t - p.at) / C.t);
+      if (left <= 0) h += `<button class="plot ripe" data-p="${i}"><span class="c">${C.e}</span></button>`;
+      else h += `<button class="plot" data-p="${i}"><span class="c" style="transform:scale(${.45 + k * .45})">${k < .35 ? '🌱' : k < .7 ? '🌿' : C.e}</span><span class="t">${fmt(left)}</span><span class="bar"><i style="width:${k * 100}%"></i></span></button>`;
+    });
+    const price = 30 + (F.plots.length - 6) * 25;
+    if (F.plots.length < 15) h += `<button class="plot buy" data-buy="1">➕ Akker<br>🪙 ${price}</button>`;
+    h += `</div></div>${invHtml()}`;
+  } else if (F.tab === 'dieren') {
+    h += `<div class="fence"><h3>🐾 Dieren <span class="small">voer ze en haal de producten op</span></h3><div class="pens">`;
+    Object.entries(ANIM).forEach(([k, A]) => {
+      const P = F.pens[k];
+      if (!P) { h += `<div class="pen"><div class="ani">${A.e}</div><div class="lock">${F.lv >= A.lv ? `<button class="act" data-adopt="${k}">${A.n} kopen<small>🪙 ${A.price}</small></button>` : '🔒 vanaf level ' + A.lv}</div></div>`; return; }
+      let act;
+      if (P.at) { const left = A.t - (t - P.at); act = left <= 0 ? `<button class="act go" data-col="${k}">Ophalen<small>${ITEMS[A.p]} ×${P.n}</small></button>` : `<button class="act" disabled>${ITEMS[A.p]} over ${fmt(left)}<small>ze zijn bezig</small></button>`; }
+      else act = `<button class="act" data-feed="${k}">Voeren<small>${ITEMS[A.food]} ×${P.n} (je hebt ${F.inv[A.food] || 0})</small></button>`;
+      h += `<div class="pen"><div class="ani">${'<span>' + A.e + '</span>'.repeat(1)}${Array(Math.min(4, P.n) - 1).fill('<span>' + A.e + '</span>').join('')}<div class="small" style="letter-spacing:0;color:#3a2a10;text-shadow:none">${A.n} · ${P.n} ${P.n < 6 ? `<button data-more="${k}" style="font-weight:700;text-decoration:underline">+1 (🪙 ${A.price ? Math.round(A.price / 2) : 15})</button>` : ''}</div></div>${act}</div>`;
+    });
+    h += `</div></div>${invHtml()}`;
+  } else if (F.tab === 'keuken') {
+    const O = F.oven; let ov = '<div class="small">De oven is vrij. Kies wat je wilt maken.</div>';
+    if (O) { const R = RECIPES.find(r => r.id === O.id), left = R.t - (t - O.at); ov = left <= 0 ? `<button class="order" data-oven="1" style="width:100%;justify-content:center;font:400 20px 'Russo One';background:#ffd23a">${ITEMS[O.id]} ${NAMES[O.id]} is klaar! Tik om te pakken</button>` : `<div class="order" style="justify-content:center;font:400 18px 'Russo One'">${ITEMS[O.id]} in de oven… ${fmt(left)}</div>`; }
+    h += `<div class="fence"><h3>🔥 Oven</h3>${ov}</div><div class="fence"><h3>📖 Recepten</h3><div class="recipes">`;
+    RECIPES.forEach(R => { const lock = F.lv < R.lv, ok = !lock && has(R.need) && !O; h += `<div class="order"><span class="who">${ITEMS[R.id]}</span><div class="need">${lock ? `<span>🔒 level ${R.lv}</span>` : Object.entries(R.need).map(([k, v]) => `<span class="${(F.inv[k] || 0) >= v ? 'ok' : ''}">${ITEMS[k]} ${F.inv[k] || 0}/${v}</span>`).join('')}</div><button data-cook="${R.id}" ${ok ? '' : 'disabled'}>Maak<br><small>${fmt(R.t)}</small></button></div>`; });
+    h += `</div></div>${invHtml()}`;
+  } else {
+    h += `<div class="fence"><h3>🚚 Bestellingen <span class="small">lever af voor munten en sterren</span></h3><div class="orders">`;
+    F.orders.forEach((o, i) => { const ok = has(o.need); h += `<div class="order"><span class="who">${o.who}</span><div class="need">${Object.entries(o.need).map(([k, v]) => `<span class="${(F.inv[k] || 0) >= v ? 'ok' : ''}">${ITEMS[k]} ${Math.min(F.inv[k] || 0, v)}/${v}</span>`).join('')}<div class="rw" style="width:100%;text-align:left">🪙 ${o.coins} · ⭐ ${o.xp}</div></div><div style="display:grid;gap:6px"><button data-deliver="${i}" ${ok ? '' : 'disabled'}>Lever</button><button data-skip="${i}" style="background:#fff;border-color:#c8a070;box-shadow:none;font-size:12px">Andere</button></div></div>`; });
+    h += `</div></div>${invHtml(true)}`;
+  }
+  $('main').style.setProperty('--t', ((now() / 1000) % 2.4).toFixed(3)); if (h !== render.last) { $('main').innerHTML = h; render.last = h; }
+}
+function invHtml(sell) {
+  const ks = Object.keys(ITEMS).filter(k => F.inv[k] > 0);
+  return `<div class="fence"><h3>🏚️ Schuur ${sell ? '<span class="small">tik om te verkopen</span>' : ''}</h3>${ks.length ? `<div class="inv">${ks.map(k => `<button class="it" ${sell ? `data-sell="${k}"` : ''}><i>${ITEMS[k]}</i>${F.inv[k]}<small>${sell ? '🪙 ' + (CROPS[k] ? CROPS[k].sell : VALUE[k]) : NAMES[k]}</small></button>`).join('')}</div>` : '<div class="small">Nog leeg. Oogst iets!</div>'}</div>`;
+}
+// ---------- acties ----------
+let selPlot = -1;
+$('main').addEventListener('click', e => {
+  au(); const b = e.target.closest('button'); if (!b) return; const t = now() / 1000;
+  if (b.dataset.p != null) {
+    const i = +b.dataset.p, p = F.plots[i];
+    if (!p.c) { selPlot = i; openSeeds(); return; }
+    const C = CROPS[p.c];
+    if (t - p.at >= C.t) { add(p.c, C.get); gainXp(C.xp); fly(b, '+' + C.get + ' ' + C.e); sfx.harvest(); F.plots[i] = {}; }
+    else toast(`${C.e} groeit nog… ${fmt(C.t - (t - p.at))}`);
+  }
+  if (b.dataset.buy) { const price = 30 + (F.plots.length - 6) * 25; if (F.coins >= price) { F.coins -= price; F.plots.push({}); sfx.coin(); } else { sfx.no(); toast('Nog niet genoeg 🪙'); } }
+  if (b.dataset.feed) { const k = b.dataset.feed, A = ANIM[k], P = F.pens[k]; if ((F.inv[A.food] || 0) >= P.n) { F.inv[A.food] -= P.n; P.at = t; sfx[voice[k]](); fly(b, '😋'); } else { sfx.no(); toast(`Je hebt ${P.n} ${ITEMS[A.food]} nodig. Zaai ${CROPS[A.food].n.toLowerCase()} op de akker!`); } }
+  if (b.dataset.col) { const k = b.dataset.col, A = ANIM[k], P = F.pens[k]; add(A.p, P.n); gainXp(P.n); P.at = null; sfx[voice[k]](); fly(b, '+' + P.n + ' ' + ITEMS[A.p]); }
+  if (b.dataset.adopt) { const k = b.dataset.adopt, A = ANIM[k]; if (F.coins >= A.price) { F.coins -= A.price; F.pens[k] = {n: 1}; sfx[voice[k]](); toast(A.e + ' Welkom op de boerderij!'); } else { sfx.no(); toast('Nog niet genoeg 🪙'); } }
+  if (b.dataset.more) { const k = b.dataset.more, A = ANIM[k], pr = A.price ? Math.round(A.price / 2) : 15; if (F.coins >= pr) { F.coins -= pr; F.pens[k].n++; sfx[voice[k]](); } else { sfx.no(); toast('Nog niet genoeg 🪙'); } }
+  if (b.dataset.cook) { const R = RECIPES.find(r => r.id === b.dataset.cook); if (has(R.need) && !F.oven) { take(R.need); F.oven = {id: R.id, at: t}; sfx.plant(); } }
+  if (b.dataset.oven) { const O = F.oven; add(O.id, 1); gainXp(5); fly(b, '+1 ' + ITEMS[O.id]); sfx.harvest(); F.oven = null; }
+  if (b.dataset.deliver) { const i = +b.dataset.deliver, o = F.orders[i]; if (has(o.need)) { take(o.need); F.coins += o.coins; gainXp(o.xp); sfx.coin(); fly(b, '+' + o.coins + ' 🪙'); F.orders[i] = makeOrder(); } }
+  if (b.dataset.skip) { F.orders[+b.dataset.skip] = makeOrder(); }
+  if (b.dataset.sell) { const k = b.dataset.sell; if (F.inv[k] > 0) { F.inv[k]--; const v = CROPS[k] ? CROPS[k].sell : VALUE[k]; F.coins += v; sfx.coin(); fly(b, '+' + v + ' 🪙'); } }
+  save(); render();
+});
+function openSeeds() {
+  $('seeds').innerHTML = Object.entries(CROPS).map(([k, C]) => { const lock = F.lv < C.lv; return `<button class="seed" data-s="${k}" ${lock || F.coins < C.cost ? 'disabled' : ''}><i>${lock ? '🔒' : C.e}</i>${C.n}<br>${lock ? 'level ' + C.lv : '🪙 ' + C.cost + ' · ' + fmt(C.t)}</button>`; }).join('');
+  $('sheet').hidden = false;
+}
+$('seeds').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; const C = CROPS[b.dataset.s]; F.coins -= C.cost; F.plots[selPlot] = {c: b.dataset.s, at: now() / 1000}; sfx.plant(); $('sheet').hidden = true;
+  // handig: zaai hetzelfde ook in de andere lege akkers als je genoeg munten hebt? Nee: kinderen kiezen zelf.
+  save(); render(); };
+$('shX').onclick = () => $('sheet').hidden = true; $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+$('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; au(); F.tab = b.dataset.t; save(); render(); scrollTo(0, 0); };
+// eerste keer: kleine uitleg
+if (!localStorage.getItem('boer.intro')) { setTimeout(() => toast('🌾 Tik op een akker om te zaaien.<br><small style="font-size:14px">Voer de kippen met tarwe!</small>'), 500); try { localStorage.setItem('boer.intro', '1'); } catch (e) {} }
+let busy = false; addEventListener('pointerdown', () => busy = true, true); ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, () => setTimeout(() => busy = false, 120), true));
+render(); setInterval(() => { if (!busy) render(); }, 1000);
+window.__boer = {F: () => F, render};
+}
+</script>
+</body>
+</html>
