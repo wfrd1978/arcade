@@ -3,6 +3,23 @@
  * alles blijft in localStorage op dit apparaat.
  */
 'use strict';
+// Geluid op iPhone/iPad: Safari start geluid pas na een afgeronde tik (touchend/click) en
+// dempt webgeluid in de stille modus. We onthouden elke AudioContext, maken ze wakker bij
+// iedere tik en vragen (waar mogelijk) om 'afspelen' zodat de stille modus geen geluid wegneemt.
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC || AC.__gz) return;
+  const list = [];
+  function GzAC(opts) { const c = opts ? new AC(opts) : new AC(); list.push(c); return c; }
+  GzAC.prototype = AC.prototype; GzAC.__gz = true;
+  window.AudioContext = GzAC; if (window.webkitAudioContext) window.webkitAudioContext = GzAC;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const unlock = () => list.forEach(c => {
+    if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    if (!c.__gzKick) { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); c.__gzKick = 1; } catch (e) {} }
+  });
+  ['touchend', 'click', 'pointerup', 'keydown'].forEach(ev => addEventListener(ev, unlock, {capture: true, passive: true}));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) list.forEach(c => { if (c.state === 'interrupted' || c.state === 'suspended') { try { c.resume(); } catch (e) {} } }); });
+})();
 {
   const store = {
     get(k, d) { try { const v = localStorage.getItem('gezin.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },

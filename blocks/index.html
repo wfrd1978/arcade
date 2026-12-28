@@ -41,9 +41,10 @@ button{font:inherit;cursor:pointer}
   <div class="card">
     <div class="logo"><b>NEON<br>BLOCKS</b><small>BLOKPUZZEL</small></div>
     <div class="nums"><span><b id="bestM">0</b>record</span></div>
-    <button class="big" id="play">SPELEN</button>
+    <button class="big" id="play">♾️ KLASSIEK</button>
+    <button class="big" id="adv" style="background:linear-gradient(90deg,#ffc23a,#ff7a1a);margin-top:10px">🗺️ AVONTUUR <span id="advL" style="font-size:15px"></span></button>
     <div class="row"><button class="ghost" id="cont" hidden>Verder met je potje</button><button class="ghost" id="soundBtn"></button></div>
-    <div class="help">Sleep de blokken op het veld. Een volle rij of kolom ontploft en levert punten op. Ruim je meerdere keren achter elkaar iets op, dan bouw je een combo op. Het spel stopt als er geen blok meer past.</div>
+    <div class="help">Sleep de blokken op het veld. Een volle rij of kolom ontploft en levert punten op. Ruim je meerdere keren achter elkaar iets op, dan bouw je een combo op. Het spel stopt als er geen blok meer past. In Avontuur verzamel je de 💎 🍓 ⭐ door de rijen waar ze in zitten weg te spelen.</div>
   </div>
 </div>
 <div class="screen" id="sOver" hidden>
@@ -51,7 +52,7 @@ button{font:inherit;cursor:pointer}
     <h1 id="overT">GAME OVER</h1>
     <p id="overS">Geen ruimte meer</p>
     <div class="nums"><span><b id="scoreO">0</b>punten</span><span><b id="bestO">0</b>record</span></div>
-    <button class="big" id="again">NOG EEN KEER</button>
+    <button class="big" id="again">NOG EEN KEER</button><button class="big" id="nextLv" hidden style="background:linear-gradient(90deg,#9dff3a,#22e6ff);color:#06101c">VOLGEND LEVEL ▶</button>
     <div class="row"><button class="ghost" id="toMenu">Menu</button></div>
   </div>
 </div>
@@ -138,7 +139,9 @@ function layout() {
 addEventListener('resize', layout);
 
 // ---------- Spelstatus ----------
-const G = {board: [], tray: [], score: 0, shown: 0, combo: 0, sinceClear: 0, drag: null, state: 'menu', parts: [], texts: [], flashes: [], shake: 0, t: 0, newBest: false};
+const GEMS = ['💎', '🍓', '⭐'];
+let advLv = store.get('adv', 0);
+const G = {mode: 'klassiek', gems: {}, goal: null, lv: 0, board: [], tray: [], score: 0, shown: 0, combo: 0, sinceClear: 0, drag: null, state: 'menu', parts: [], texts: [], flashes: [], shake: 0, t: 0, newBest: false};
 function emptyBoard() { return Array.from({length: N}, () => Array(N).fill(null)); }
 function fits(sh, gx, gy, board) {
   board = board || G.board;
@@ -146,28 +149,68 @@ function fits(sh, gx, gy, board) {
   return true;
 }
 function canPlaceAnywhere(sh, board) { for (let y = 0; y <= N - sh.ph; y++) for (let x = 0; x <= N - sh.pw; x++) if (fits(sh, x, y, board)) return true; return false; }
+function clearsLine(sh) {
+  for (let y = 0; y <= N - sh.ph; y++) for (let x = 0; x <= N - sh.pw; x++) if (fits(sh, x, y)) {
+    const tmp = G.board.map(r => r.slice()); for (const [a, b] of sh.cells) tmp[y + b][x + a] = 1;
+    if (tmp.some(r => r.every(Boolean)) || tmp[0].some((_, c) => tmp.every(r => r[c]))) return true;
+  }
+  return false;
+}
 function newTray() {
   let tries = 0, tray;
   do {
-    tray = [0, 1, 2].map(() => ({shape: randShape(), col: COLS[Math.floor(Math.random() * COLS.length)], used: false, pop: 0}));
+    const fill = G.board.flat().filter(Boolean).length / (N * N);
+    tray = [0, 1, 2].map(k => {
+      let sh = randShape();
+      // Bij een vol bord: vaker een stuk dat past, soms een stuk dat een rij afmaakt.
+      if (fill > .35) for (let t = 0; t < 12; t++) { const c = randShape(); if (canPlaceAnywhere(c) && (k > 0 || clearsLine(c) || t > 8)) { sh = c; break; } }
+      return {shape: sh, col: COLS[Math.floor(Math.random() * COLS.length)], used: false, pop: 0};
+    });
     tries++;
-  } while (tries < 30 && !tray.some(p => canPlaceAnywhere(p.shape)));
+  } while (tries < 30 && !tray.every(p => canPlaceAnywhere(p.shape)) && !(tries > 15 && tray.some(p => canPlaceAnywhere(p.shape))));
   G.tray = tray;
 }
-function save() { store.set('game', {board: G.board, score: G.score, combo: G.combo, sinceClear: G.sinceClear, tray: G.tray.map(p => p.used ? null : {i: SHAPES.indexOf(p.shape), col: p.col})}); }
+function save() { if (G.mode !== 'klassiek') return; store.set('game', {board: G.board, score: G.score, combo: G.combo, sinceClear: G.sinceClear, tray: G.tray.map(p => p.used ? null : {i: SHAPES.indexOf(p.shape), col: p.col})}); }
 function load() {
   const g = store.get('game', null); if (!g) return false;
   G.startBest = best; G.newBest = false;
   G.board = g.board; G.score = G.shown = g.score; G.combo = g.combo; G.sinceClear = g.sinceClear;
   G.tray = g.tray.map(p => p ? {shape: SHAPES[p.i], col: p.col, used: false, pop: 1} : {shape: SHAPES[0], col: COLS[0], used: true, pop: 1});
   if (G.tray.every(p => p.used)) newTray();
+  G.mode = 'klassiek'; G.gems = {}; G.goal = null;
   return true;
 }
 function startNew() {
-  audioInit();
+  audioInit(); G.mode = 'klassiek'; G.gems = {}; G.goal = null; $('nextLv').hidden = true;
   G.board = emptyBoard(); G.score = G.shown = 0; G.combo = 0; G.sinceClear = 0; G.parts = []; G.texts = []; G.flashes = []; G.newBest = false; G.startBest = best;
   newTray(); G.state = 'play'; save();
   show(null); $('menuBtn').hidden = false;
+}
+
+function startAdv(lv) {
+  audioInit(); G.mode = 'avontuur'; G.lv = lv; $('nextLv').hidden = true;
+  G.board = emptyBoard(); G.gems = {}; G.score = G.shown = 0; G.combo = 0; G.sinceClear = 0; G.parts = []; G.texts = []; G.flashes = []; G.newBest = false; G.startBest = 1e9;
+  let seed = lv * 9301 + 49297; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const dens = Math.min(.42, .14 + lv * .025), types = Math.min(3, 1 + Math.floor(lv / 3)), per = 2 + Math.min(4, Math.floor(lv / 2));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (rnd() < dens) G.board[y][x] = COLS[Math.floor(rnd() * COLS.length)];
+  for (let y = 0; y < N; y++) if (G.board[y].every(Boolean)) G.board[y][Math.floor(rnd() * N)] = null;
+  for (let x = 0; x < N; x++) if (G.board.every(r => r[x])) G.board[Math.floor(rnd() * N)][x] = null;
+  G.goal = {};
+  for (let t = 0; t < types; t++) {
+    let n = 0, tries = 0;
+    while (n < per && tries++ < 300) { const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N); if (G.board[y][x] && !G.gems[x + ',' + y]) { G.gems[x + ',' + y] = GEMS[t]; n++; } }
+    G.goal[GEMS[t]] = {need: n, got: 0};
+  }
+  newTray(); G.state = 'play'; show(null); $('menuBtn').hidden = false;
+  G.texts.push({x: W / 2, y: L.by + L.S * 0.45, s: 'LEVEL ' + (lv + 1), t: 0, big: true, col: '#ffc23a'});
+}
+function advWin() {
+  if (G.state !== 'play') return; G.state = 'over'; sfx.record();
+  advLv = Math.max(advLv, G.lv + 1); store.set('adv', advLv);
+  $('overT').textContent = 'LEVEL GEHAALD!'; $('overS').textContent = 'Alles verzameld. Knap!'; $('scoreO').textContent = G.score; $('bestO').textContent = 'Lv ' + (G.lv + 1);
+  $('nextLv').hidden = false; $('again').hidden = true;
+  for (let i = 0; i < 60; i++) G.parts.push({x: W / 2, y: L.by + L.S / 2, vx: (Math.random() - .5) * 16, vy: (Math.random() - .8) * 14, life: 1.4, max: 1.4, col: COLS[i % COLS.length], s: 8, sq: true});
+  setTimeout(() => { show('sOver'); $('menuBtn').hidden = true; }, 900);
 }
 
 // ---------- Plaatsen en wegspelen ----------
@@ -186,7 +229,9 @@ function place(p, gx, gy) {
     const cleared = new Set();
     rows.forEach(y => { for (let x = 0; x < N; x++) cleared.add(x + ',' + y); });
     cols.forEach(x => { for (let y = 0; y < N; y++) cleared.add(x + ',' + y); });
-    cleared.forEach(k => { const [x, y] = k.split(',').map(Number); explode(x, y, G.board[y][x], lines); G.board[y][x] = null; });
+    cleared.forEach(k => { const [x, y] = k.split(',').map(Number); explode(x, y, G.board[y][x], lines); G.board[y][x] = null;
+      const gm = G.gems[k]; if (gm) { delete G.gems[k]; if (G.goal && G.goal[gm]) { G.goal[gm].got = Math.min(G.goal[gm].need, G.goal[gm].got + 1); G.texts.push({x: L.bx + (x + .5) * L.cell, y: L.by + (y + .5) * L.cell, s: gm, t: 0, big: false, col: '#ffc23a', fly: true}); } } });
+    if (G.goal && Object.values(G.goal).every(o => o.got >= o.need)) setTimeout(advWin, 500);
     rows.forEach(y => G.flashes.push({type: 'row', i: y, t: 0}));
     cols.forEach(x => G.flashes.push({type: 'col', i: x, t: 0}));
     const gain = lines * 10 * N * (lines > 1 ? lines : 1) / 2 * Math.min(G.combo, 10);
@@ -204,12 +249,12 @@ function place(p, gx, gy) {
     if (G.sinceClear >= 3 && G.combo) { G.combo = 0; }
   }
   G.score += pts;
-  if (G.score > best) { best = G.score; store.set('best', best); }
+  if (G.mode === 'klassiek' && G.score > best) { best = G.score; store.set('best', best); }
   if (!G.newBest && G.startBest > 0 && G.score > G.startBest) { G.newBest = true; sfx.record(); G.texts.push({x: W / 2, y: L.by + L.S * 0.25, s: 'NIEUW RECORD', t: 0, big: true, col: '#9dff3a', small: true}); }
   if (G.tray.every(q => q.used)) newTray();
   save();
   // Past er nog iets?
-  if (!G.tray.some(q => !q.used && canPlaceAnywhere(q.shape))) setTimeout(gameOver, 700);
+  if (!G.tray.some(q => !q.used && canPlaceAnywhere(q.shape))) setTimeout(() => { if (!(G.goal && Object.values(G.goal).every(o => o.got >= o.need))) gameOver(); }, 700);
 }
 function explode(x, y, col, lines) {
   const cx = L.bx + (x + 0.5) * L.cell, cy = L.by + (y + 0.5) * L.cell;
@@ -225,8 +270,9 @@ function gameOver() {
   G.state = 'over'; sfx.over();
   store.set('game', null);
   $('scoreO').textContent = G.score; $('bestO').textContent = best;
-  $('overT').textContent = G.newBest ? 'NIEUW RECORD' : 'GAME OVER';
-  $('overS').textContent = G.newBest ? 'Je hebt je eigen record verbroken.' : 'Er past geen blok meer.';
+  $('overT').textContent = G.mode === 'avontuur' ? 'BIJNA!' : G.newBest ? 'NIEUW RECORD' : 'GAME OVER';
+  $('overS').textContent = G.mode === 'avontuur' ? 'Er past niets meer. Probeer het nog eens!' : G.newBest ? 'Je hebt je eigen record verbroken.' : 'Er past geen blok meer.';
+  $('again').hidden = false; $('nextLv').hidden = true; if (G.mode === 'avontuur') $('bestO').textContent = 'Lv ' + (G.lv + 1);
   setTimeout(() => { show('sOver'); $('menuBtn').hidden = true; }, 600);
 }
 
@@ -306,9 +352,14 @@ function draw(dt) {
   G.shown += (G.score - G.shown) * Math.min(1, dt * 10);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#b9addf'; ctx.font = '600 13px "Chakra Petch", sans-serif';
+  if (G.mode === 'avontuur' && G.goal) {
+    ctx.fillText('LEVEL ' + (G.lv + 1), W / 2, 66);
+    const ks = Object.keys(G.goal), wdt = 96; ks.forEach((k, i) => { const o = G.goal[k], x = W / 2 + (i - (ks.length - 1) / 2) * wdt; ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(x - 42, 80, 84, 38, 12); ctx.fill(); ctx.font = '24px serif'; ctx.fillStyle = '#fff'; ctx.fillText(k, x - 18, 100); ctx.font = '400 18px "Russo One", sans-serif'; ctx.fillStyle = o.got >= o.need ? '#9dff3a' : '#fff'; ctx.fillText(o.got >= o.need ? '✓' : (o.need - o.got), x + 18, 100); ctx.fillStyle = '#b9addf'; });
+  } else {
   ctx.fillText('RECORD ' + best, W / 2, 66);
   ctx.font = `400 ${Math.min(46, W * 0.11)}px "Russo One", sans-serif`; ctx.fillStyle = '#fff'; ctx.shadowColor = '#22e6ff'; ctx.shadowBlur = 18;
   ctx.fillText(Math.round(G.shown), W / 2, 98); ctx.shadowBlur = 0;
+  }
   if (G.combo > 1) { ctx.font = '400 14px "Russo One", sans-serif'; ctx.fillStyle = '#ff2e88'; ctx.fillText('COMBO ×' + G.combo, W / 2 + Math.min(110, W * 0.26), 98); }
   // Bord
   const {bx, by, S, cell} = L;
@@ -327,7 +378,9 @@ function draw(dt) {
       for (const [x, y] of p.shape.cells) block(bx + (tg.gx + x) * cell, by + (tg.gy + y) * cell, cell, p.col, 0.32, 0);
     }
   }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = G.board[y][x]; if (c) block(bx + x * cell, by + y * cell, cell, c); }
+  let lineSet = null;
+  if (tg && tg.ok) { const p = G.tray[G.drag.i], tmp = G.board.map(r => r.slice()); for (const [x, y] of p.shape.cells) tmp[tg.gy + y][tg.gx + x] = p.col; lineSet = new Set(); for (let y = 0; y < N; y++) if (tmp[y].every(c => c)) for (let x = 0; x < N; x++) lineSet.add(x + ',' + y); for (let x = 0; x < N; x++) if (tmp.every(r => r[x])) for (let y = 0; y < N; y++) lineSet.add(x + ',' + y); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = G.board[y][x]; if (c) { const hit = lineSet && lineSet.has(x + ',' + y); block(bx + x * cell, by + y * cell, cell, hit ? G.tray[G.drag.i].col : c, 1, hit ? cell * .6 : null); const gm = G.gems[x + ',' + y]; if (gm) { ctx.fillStyle = '#fff'; ctx.globalAlpha = 1; ctx.font = `${cell * .62}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(gm, bx + (x + .5) * cell, by + (y + .54) * cell + Math.sin(G.t * 4 + x + y) * cell * .04); } } }
   // Lichtflits over gewiste rijen/kolommen
   for (let i = G.flashes.length - 1; i >= 0; i--) {
     const f = G.flashes[i]; f.t += dt; const k = 1 - f.t / 0.45; if (k <= 0) { G.flashes.splice(i, 1); continue; }
@@ -376,15 +429,18 @@ const easeOut = k => 1 - Math.pow(1 - k, 3);
 // ---------- Menu ----------
 function show(id) { ['sMenu', 'sOver'].forEach(s => $(s).hidden = s !== id); }
 function renderMenu() {
-  G.state = 'menu'; $('bestM').textContent = best;
+  G.state = 'menu'; $('bestM').textContent = best; $('advL').textContent = '· level ' + (advLv + 1);
   $('cont').hidden = !store.get('game', null);
   $('soundBtn').textContent = soundOn ? 'Geluid: aan' : 'Geluid: uit';
   $('menuBtn').hidden = true; show('sMenu');
 }
 $('play').addEventListener('click', startNew);
-$('again').addEventListener('click', startNew);
+$('adv').addEventListener('click', () => startAdv(advLv));
+$('nextLv').addEventListener('click', () => startAdv(G.lv + 1));
+$('again').addEventListener('click', () => G.mode === 'avontuur' ? startAdv(G.lv) : startNew());
 $('toMenu').addEventListener('click', renderMenu);
 $('menuBtn').addEventListener('click', () => { save(); renderMenu(); });
+window.__bl = {G, startAdv, place: (i, x, y) => place(G.tray[i], x, y), fits};
 $('cont').addEventListener('click', () => { audioInit(); if (load()) { G.state = 'play'; show(null); $('menuBtn').hidden = false; } });
 $('soundBtn').addEventListener('click', () => { soundOn = !soundOn; store.set('sound', soundOn); renderMenu(); });
 

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Neon Slang</title>
+<meta name="claude:search" content="Slangenspel in neonstijl: stuur de slang met vegen of pijltjes, eet fruit om te groeien en ontwijk je eigen staart. Drie spelvormen (Klassiek, Zonder muren, Doolhof), gouden sterren voor bonuspunten, vijf slangkleuren en records per spelvorm.">
+<link rel="stylesheet" href="../common/fonts.css">
+<script src="../common/gezin.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#050a14;--ink:#eafff4;--muted:#8fb8a8;--lime:#9dff3a;--cyan:#22e6ff;--pink:#ff3ab4;--gold:#ffc23a;--glass:rgba(10,24,30,.8)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.35 'Chakra Petch',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+body{background:radial-gradient(80% 50% at 50% 0%,#0a3a2a,transparent 70%),radial-gradient(70% 40% at 100% 100%,#2a0a3a,transparent 70%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+[hidden]{display:none!important}
+.hud{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;justify-content:space-between;z-index:4;pointer-events:none}
+.hud div{background:var(--glass);border:1px solid rgba(157,255,58,.3);border-radius:12px;padding:6px 12px;font:700 11px 'Chakra Petch';letter-spacing:2px;color:var(--muted)}
+.hud b{display:block;font:400 24px 'Russo One',sans-serif;color:#fff;letter-spacing:0}
+#c{position:fixed;left:50%;transform:translateX(-50%);display:block;border-radius:18px;box-shadow:0 0 0 2px rgba(157,255,58,.35),0 0 40px rgba(157,255,58,.18)}
+.pad{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,60px);gap:8px;z-index:4}
+.pad button{border-radius:18px;background:var(--glass);border:2px solid rgba(157,255,58,.35);font-size:28px;touch-action:none}
+.pad button:active{background:rgba(157,255,58,.3)}
+#pU{grid-column:2}#pL{grid-column:1;grid-row:2}#pD{grid-column:2;grid-row:2}#pR{grid-column:3;grid-row:2}
+#pause{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:21;width:48px;height:48px;border-radius:14px;background:var(--glass);border:2px solid rgba(255,255,255,.3);font:400 16px 'Russo One',sans-serif}
+.screen{position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:calc(env(safe-area-inset-top) + 70px) 16px calc(env(safe-area-inset-bottom) + 20px);background:rgba(3,8,14,.86);backdrop-filter:blur(4px)}
+.logo{font:400 clamp(54px,17vw,88px)/.9 'Russo One',sans-serif;text-align:center;color:#fff;text-shadow:0 0 18px var(--lime),0 0 46px #0f8}
+.logo small{display:block;font:700 14px 'Chakra Petch';letter-spacing:8px;color:var(--lime);margin-top:10px;text-shadow:none}
+h2{font:400 14px 'Russo One',sans-serif;letter-spacing:4px;color:var(--muted);margin:18px 0 8px;text-align:center}
+.modes{display:grid;gap:10px;width:min(420px,100%)}
+.mode{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px 16px;background:var(--glass);border:2px solid rgba(255,255,255,.14);text-align:left;min-height:70px}
+.mode i{font-style:normal;font-size:34px}.mode b{display:block;font:400 19px 'Russo One',sans-serif}.mode small{color:var(--muted);font-weight:600}.mode span{margin-left:auto;color:var(--gold);font-weight:700;white-space:nowrap}
+.skins{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.skin{width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.2);background:var(--c)}
+.skin[aria-pressed=true]{border-color:#fff;box-shadow:0 0 16px var(--c)}
+h1{font:400 clamp(40px,12vw,58px)/1 'Russo One',sans-serif;margin:0;color:var(--lime);text-shadow:0 0 18px var(--lime);text-align:center}
+.big{display:block;width:min(360px,100%);border-radius:18px;padding:16px;font:400 22px 'Russo One',sans-serif;background:linear-gradient(90deg,#3aff8a,var(--lime));color:#062010;box-shadow:0 0 26px rgba(157,255,58,.45);margin-top:16px}
+.ghost{border-radius:14px;padding:10px 16px;background:var(--glass);border:2px solid rgba(255,255,255,.2);font-weight:700;min-height:46px;margin-top:10px}
+.res{font:400 54px 'Russo One',sans-serif;color:#fff;margin:6px 0}
+.rec{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden><div>SCORE<b id="sc">0</b></div><div style="text-align:right">LENGTE<b id="ln">3</b></div></div>
+<div class="pad" id="pad" hidden><button id="pU" aria-label="Omhoog">▲</button><button id="pL" aria-label="Links">◀</button><button id="pD" aria-label="Omlaag">▼</button><button id="pR" aria-label="Rechts">▶</button></div>
+<button id="pause" hidden aria-label="Pauze">II</button>
+<div class="screen" id="sMenu">
+  <div class="logo">NEON<br>SLANG<small>EET · GROEI · KRONKEL</small></div>
+  <h2>KIES JE SLANG</h2><div class="skins" id="skins"></div>
+  <h2>KIES HOE JE SPEELT</h2><div class="modes" id="modes"></div>
+</div>
+<div class="screen" id="sEnd" hidden><h1 id="eT">AU!</h1><div class="res" id="eS">0</div><div class="rec" id="eR"></div><button class="big" id="again">NOG EEN KEER</button><button class="ghost" id="toMenu">Menu</button></div>
+<div class="screen" id="sPause" hidden><h1>PAUZE</h1><button class="big" id="resume">VERDER</button><button class="ghost" id="quit">Stoppen</button></div>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const store = {get(k, d) { try { const v = localStorage.getItem('slang.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('slang.' + k, JSON.stringify(v)); } catch (e) {} }};
+const N = 17;
+const MODES = [
+  {id: 'klassiek', i: '🐍', n: 'Klassiek', t: 'Pas op voor de muren'},
+  {id: 'vrij', i: '🌀', n: 'Zonder muren', t: 'Ga erdoor en kom er aan de andere kant uit'},
+  {id: 'doolhof', i: '🧱', n: 'Doolhof', t: 'Kronkel tussen de blokken door'}
+];
+const SKINS = [['#9dff3a', '#22e6a0'], ['#22e6ff', '#3a6aff'], ['#ff3ab4', '#9b5cff'], ['#ffc23a', '#ff6a1a'], ['#ffffff', '#9aa6d6']];
+const FRUIT = ['🍎', '🍌', '🍇', '🍓', '🍉', '🍒', '🍑', '🥝'];
+let skin = store.get('skin', 0), mode = 0, S = null, state = 'menu';
+let W, H, dpr, cell, size;
+function resize() {
+  dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  const top = 130, bottom = 160; size = Math.floor(Math.min(W - 20, H - top - bottom) / N) * N; cell = size / N;
+  cv.width = size * dpr; cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px'; cv.style.top = Math.max(top, (H - bottom + top - size) / 2) + 'px';
+}
+addEventListener('resize', resize); resize();
+let ac;
+function au() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (ac.state === 'suspended') ac.resume(); }
+function tone(f, d, ty, v, sl, dl) { if (!ac) return; const t = ac.currentTime + (dl || 0), o = ac.createOscillator(), gn = ac.createGain(); o.type = ty || 'square'; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.exponentialRampToValueAtTime(sl, t + d); gn.gain.setValueAtTime(v || .05, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + d + .02); }
+const sfx = {eat(n) { tone(520 + n * 12, .08, 'square', .05, 900 + n * 12); }, star() { [784, 988, 1319, 1568].forEach((f, i) => tone(f, .12, 'triangle', .07, 0, i * .06)); }, die() { tone(300, .5, 'sawtooth', .07, 60); }, turn() { tone(200, .02, 'sine', .02); }};
+
+function free(x, y) { return !S.walls.has(x + ',' + y) && !S.body.some(p => p.x === x && p.y === y) && !(S.food && S.food.x === x && S.food.y === y) && !(S.star && S.star.x === x && S.star.y === y); }
+function spot() { for (let k = 0; k < 500; k++) { const x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * N); if (free(x, y)) return {x, y}; } return {x: 0, y: 0}; }
+function start(m) {
+  au(); mode = m; const mid = Math.floor(N / 2);
+  S = {body: [{x: 5, y: mid}, {x: 4, y: mid}, {x: 3, y: mid}], dir: {x: 1, y: 0}, q: [], grow: 0, score: 0, eaten: 0, t: 0, step: .17, acc: 0, walls: new Set(), food: null, star: null, starT: 0, parts: [], pops: [], prev: null, dead: false, flash: 0};
+  if (MODES[m].id === 'doolhof') {
+    const add = (x, y) => S.walls.add(x + ',' + y);
+    for (let i = 3; i < 7; i++) { add(i, 3); add(3, i); add(N - 1 - i, 3); add(N - 4, i); add(i, N - 4); add(3, N - 1 - i); add(N - 1 - i, N - 4); add(N - 4, N - 1 - i); }
+    for (let i = 7; i < 10; i++) add(i, mid - 4), add(i, mid + 4);
+  }
+  S.prev = S.body.map(p => ({...p}));
+  S.food = {...spot(), f: FRUIT[0]};
+  state = 'play'; show(null); $('hud').hidden = $('pad').hidden = $('pause').hidden = false; upd();
+}
+function upd() { $('sc').textContent = S.score; $('ln').textContent = S.body.length; }
+function turn(x, y) {
+  if (state !== 'play') return; au();
+  const last = S.q.length ? S.q[S.q.length - 1] : S.dir;
+  if (last.x === -x && last.y === -y) return; if (last.x === x && last.y === y) return;
+  if (S.q.length < 3) { S.q.push({x, y}); sfx.turn(); }
+}
+function tick() {
+  if (S.q.length) S.dir = S.q.shift();
+  S.prev = S.body.map(p => ({...p}));
+  const h = S.body[0]; let nx = h.x + S.dir.x, ny = h.y + S.dir.y;
+  const wrap = MODES[mode].id === 'vrij';
+  if (wrap) { nx = (nx + N) % N; ny = (ny + N) % N; }
+  const tailMoves = S.grow === 0;
+  const hitSelf = S.body.some((p, i) => p.x === nx && p.y === ny && !(tailMoves && i === S.body.length - 1));
+  if (nx < 0 || ny < 0 || nx >= N || ny >= N || hitSelf || S.walls.has(nx + ',' + ny)) return die();
+  S.body.unshift({x: nx, y: ny}); S.prev.unshift({x: h.x, y: h.y});
+  if (S.grow > 0) S.grow--; else { S.body.pop(); }
+  if (S.prev.length > S.body.length) S.prev.length = S.body.length;
+  if (S.food && nx === S.food.x && ny === S.food.y) {
+    S.eaten++; S.grow += 2; const pts = 10 + Math.floor(S.eaten / 5) * 5; S.score += pts; sfx.eat(S.eaten); burst(nx, ny, SKINS[skin][0], 14); S.pops.push({x: nx, y: ny, s: '+' + pts, t: 0});
+    S.food = {...spot(), f: FRUIT[S.eaten % FRUIT.length]}; S.step = Math.max(.075, .17 - S.eaten * .004);
+    if (!S.star && S.eaten % 5 === 0) { S.star = spot(); S.starT = 7; }
+    try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+  }
+  if (S.star && nx === S.star.x && ny === S.star.y) { S.score += 100; sfx.star(); burst(nx, ny, '#ffc23a', 30); S.pops.push({x: nx, y: ny, s: '⭐ +100', t: 0}); S.star = null; S.flash = .4; }
+  upd();
+}
+function die() {
+  S.dead = true; state = 'over'; sfx.die(); S.body.forEach((p, i) => setTimeout(() => burst(p.x, p.y, SKINS[skin][i % 2], 6), i * 30));
+  try { navigator.vibrate && navigator.vibrate(150); } catch (e) {}
+  setTimeout(() => {
+    const k = 'best.' + MODES[mode].id, best = store.get(k, 0), rec = S.score > best; if (rec) store.set(k, S.score);
+    $('eT').textContent = rec ? 'RECORD!' : 'AU!'; $('eS').textContent = S.score; $('eR').textContent = rec ? '🏆 Nieuw record!' : '🏆 Record: ' + best;
+    show('sEnd'); $('pad').hidden = $('pause').hidden = true;
+  }, 1100);
+}
+function burst(x, y, c, n) { for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 4; S.parts.push({x: x + .5, y: y + .5, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: .7, c}); } }
+
+// ---------- tekenen ----------
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function draw(dt) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#06121a'; g.fillRect(0, 0, size, size);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { g.fillStyle = (x + y) % 2 ? 'rgba(157,255,58,.035)' : 'rgba(34,230,255,.03)'; g.fillRect(x * cell, y * cell, cell, cell); }
+  if (!S) return;
+  const now = performance.now() / 1000;
+  // muren
+  S.walls.forEach(k => { const [x, y] = k.split(',').map(Number); const gr = g.createLinearGradient(x * cell, y * cell, x * cell, (y + 1) * cell); gr.addColorStop(0, '#5a4aa8'); gr.addColorStop(1, '#2a1a6a'); g.fillStyle = gr; rr(x * cell + 1, y * cell + 1, cell - 2, cell - 2, cell * .18); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x * cell + 3, y * cell + 3, cell - 6, 3); });
+  if (MODES[mode].id === 'vrij') { g.strokeStyle = `rgba(34,230,255,${.25 + .15 * Math.sin(now * 3)})`; g.setLineDash([6, 6]); g.lineWidth = 2; g.strokeRect(1, 1, size - 2, size - 2); g.setLineDash([]); }
+  // eten
+  const bob = Math.sin(now * 5) * cell * .06;
+  if (S.food) { g.save(); const fx = (S.food.x + .5) * cell, fy = (S.food.y + .5) * cell, gr = g.createRadialGradient(fx, fy, 1, fx, fy, cell * .8); gr.addColorStop(0, 'rgba(255,90,140,.55)'); gr.addColorStop(1, 'rgba(255,90,140,0)'); g.fillStyle = gr; g.beginPath(); g.arc(fx, fy, cell * .8, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = `${cell * .82}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.food.f, (S.food.x + .5) * cell, (S.food.y + .55) * cell + bob); g.restore(); }
+  if (S.star) { const sx = (S.star.x + .5) * cell, sy = (S.star.y + .5) * cell; g.save(); g.translate(sx, sy); g.rotate(now * 2); g.shadowColor = '#ffc23a'; g.shadowBlur = 20; g.fillStyle = S.starT < 2 && Math.floor(now * 8) % 2 ? 'rgba(255,194,58,.4)' : '#ffc23a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 - 1.57, r = k % 2 ? cell * .2 : cell * .48; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+  // slang (vloeiend tussen vakjes)
+  const k = state === 'play' ? Math.min(1, S.acc / S.step) : 1, [c1, c2] = SKINS[skin];
+  const pts = S.body.map((p, i) => { const q = S.prev[i] || p; let dx = p.x - q.x, dy = p.y - q.y; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) return {x: p.x, y: p.y}; return {x: q.x + dx * k, y: q.y + dy * k}; });
+  const n = pts.length;
+  for (let i = n - 1; i >= 0; i--) {
+    const p = pts[i], t = i / Math.max(1, n - 1), r = cell * (.46 - t * .14);
+    const cx = (p.x + .5) * cell, cy = (p.y + .5) * cell;
+    if (i < n - 1) { const q = pts[i + 1]; if (Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1) { g.strokeStyle = i % 2 ? c1 : c2; g.lineWidth = r * 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo((q.x + .5) * cell, (q.y + .5) * cell); g.stroke(); } }
+    g.fillStyle = i % 2 ? c1 : c2; g.shadowColor = c1; g.shadowBlur = i === 0 ? 18 : 6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.shadowBlur = 0;
+    if (i % 3 === 1) { g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(cx - r * .3, cy - r * .3, r * .3, 0, 7); g.fill(); }
+  }
+  if (n) {
+    const h = pts[0], d = S.q[0] && false ? S.q[0] : S.dir, hx = (h.x + .5) * cell, hy = (h.y + .5) * cell;
+    const px = -d.y, py = d.x;
+    [-1, 1].forEach(s => { const ex = hx + d.x * cell * .12 + px * s * cell * .2, ey = hy + d.y * cell * .12 + py * s * cell * .2; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, cell * .14, 0, 7); g.fill(); g.fillStyle = '#0a1a14'; g.beginPath(); g.arc(ex + d.x * cell * .05, ey + d.y * cell * .05, cell * .07, 0, 7); g.fill(); });
+    if (Math.sin(now * 6) > .6 && !S.dead) { g.strokeStyle = '#ff3a5a'; g.lineWidth = 2; g.beginPath(); const tx = hx + d.x * cell * .45, ty = hy + d.y * cell * .45; g.moveTo(tx, ty); g.lineTo(tx + d.x * cell * .25 + px * cell * .08, ty + d.y * cell * .25 + py * cell * .08); g.moveTo(tx + d.x * cell * .16, ty + d.y * cell * .16); g.lineTo(tx + d.x * cell * .25 - px * cell * .08, ty + d.y * cell * .25 - py * cell * .08); g.stroke(); }
+  }
+  // deeltjes
+  S.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .94; p.vy *= .94; p.l -= dt; g.globalAlpha = Math.max(0, p.l / .7); g.fillStyle = p.c; g.fillRect(p.x * cell - 2, p.y * cell - 2, 4, 4); }); g.globalAlpha = 1; S.parts = S.parts.filter(p => p.l > 0);
+  S.pops.forEach(p => { p.t += dt; g.globalAlpha = Math.max(0, 1 - p.t); g.font = `400 ${cell * .6}px 'Russo One',sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(p.s, (p.x + .5) * cell, (p.y - p.t * 1.5) * cell); }); g.globalAlpha = 1; S.pops = S.pops.filter(p => p.t < 1);
+  if (S.flash > 0) { S.flash -= dt; g.fillStyle = `rgba(255,194,58,${S.flash * .5})`; g.fillRect(0, 0, size, size); }
+}
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') { S.acc += dt; if (S.star) { S.starT -= dt; if (S.starT <= 0) S.star = null; } while (S.acc >= S.step && state === 'play') { S.acc -= S.step; tick(); } }
+  draw(dt);
+}
+// ---------- besturing ----------
+const DIRS = {pU: [0, -1], pD: [0, 1], pL: [-1, 0], pR: [1, 0]};
+Object.entries(DIRS).forEach(([id, [x, y]]) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); turn(x, y); }));
+addEventListener('keydown', e => { const m = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0]}[e.key]; if (m) { e.preventDefault(); turn(...m); } if (e.key === 'Escape') pause(); });
+let sw = null;
+addEventListener('pointerdown', e => { if (state !== 'play' || e.target.closest('.pad,button')) return; sw = {x: e.clientX, y: e.clientY}; });
+addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.hypot(dx, dy) > 24) { Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); sw = {x: e.clientX, y: e.clientY}; } });
+addEventListener('pointerup', () => sw = null);
+// ---------- schermen ----------
+function show(id) { ['sMenu', 'sEnd', 'sPause'].forEach(s => $(s).hidden = s !== id); }
+function menu() {
+  state = 'menu'; show('sMenu'); $('hud').hidden = $('pad').hidden = $('pause').hidden = true;
+  $('skins').innerHTML = SKINS.map((s, i) => `<button class="skin" data-s="${i}" aria-pressed="${i === skin}" style="--c:linear-gradient(135deg,${s[0]},${s[1]})" aria-label="Kleur ${i + 1}"></button>`).join('');
+  $('modes').innerHTML = MODES.map((m, i) => `<button class="mode" data-m="${i}"><i>${m.i}</i><div><b>${m.n}</b><small>${m.t}</small></div><span>🏆 ${store.get('best.' + m.id, 0)}</span></button>`).join('');
+}
+$('skins').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; skin = +b.dataset.s; store.set('skin', skin); menu(); };
+$('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) start(+b.dataset.m); };
+$('again').onclick = () => start(mode); $('toMenu').onclick = menu;
+function pause() { if (state !== 'play') return; state = 'pause'; show('sPause'); }
+$('pause').onclick = pause; $('resume').onclick = () => { state = 'play'; show(null); last = performance.now(); }; $('quit').onclick = menu;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+// demo-slang op de achtergrond
+S = {body: [{x: 8, y: 8}, {x: 7, y: 8}, {x: 6, y: 8}, {x: 5, y: 8}], prev: [], dir: {x: 1, y: 0}, q: [], walls: new Set(), food: {x: 12, y: 8, f: '🍎'}, star: null, parts: [], pops: [], acc: 0, step: .2};
+menu(); requestAnimationFrame(loop);
+window.__sl = {S: () => S, turn, st: () => state};
+}
+</script>
+</body>
+</html>
